@@ -3,11 +3,12 @@ import React from "react";
 type FieldViewProps = {
   label: string;
   value: string;
+  className?: string;
 };
 
-const FieldView = ({ label, value }: FieldViewProps) => {
+const FieldView = ({ label, value, className }: FieldViewProps) => {
   return (
-    <div className="space-y-1">
+    <div className={`space-y-1 ${className}`}>
       <p className="text-xs uppercase tracking-wide text-foreground/60">
         {label}
       </p>
