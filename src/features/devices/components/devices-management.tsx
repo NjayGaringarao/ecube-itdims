@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Armchair, Headphones, Keyboard, MapPin, Monitor, Mouse, Plus, RobotArm, Router } from "lucide-react";
+import { MapPin, Monitor, Plus } from "lucide-react";
+import { DeviceIcon } from "@/features/shared/utils/device-icon";
 import { ManagementContainer } from "@/components/layout/management-container";
 import ListItemSmall from "@/components/ui/list-item-small";
 import { FilterChipGroup } from "@/components/ui/filter-chip-group";
@@ -40,6 +41,7 @@ type Device = {
   type: DeviceType;
   brand: string;
   model: string;
+  bundle_id: string | null;
   serial_no: string;
   condition: ConditionType;
   status: DeviceStatus;
@@ -53,6 +55,7 @@ const initialDevices: Device[] = [
     brand: "Hailan",
     model: "X6",
     serial_no: "MEWMTCWEJ09",
+    bundle_id: null,
     condition: "Good",
     status: "Inventory",
   },
@@ -62,6 +65,7 @@ const initialDevices: Device[] = [
     brand: "Logitech",
     model: "MX Keys",
     serial_no: "LG-MX-0001",
+    bundle_id: null,
     condition: "Good",
     status: "Inventory",
   },
@@ -71,6 +75,7 @@ const initialDevices: Device[] = [
     brand: "Logitech",
     model: "S24R350",
     serial_no: "SM-S24-0001",
+    bundle_id: null,
     condition: "Good",
     status: "Inventory",
   },
@@ -80,6 +85,7 @@ const initialDevices: Device[] = [
     brand: "Logitech",
     model: "H390",
     serial_no: "LG-H390-0001",
+    bundle_id: null,
     condition: "Good",
     status: "Inventory",
   },
@@ -89,6 +95,7 @@ const initialDevices: Device[] = [
     brand: "Generic",
     model: "N/A",
     serial_no: "C-7010-0001",
+    bundle_id: null,
     condition: "Good",
     status: "Inventory",
   },
@@ -98,21 +105,14 @@ const initialDevices: Device[] = [
     brand: "Sophos Firewall",
     model: "N/A",
     serial_no: "C-7010-0001",
+    bundle_id: null,
     condition: "Good",
     status: "Inventory",
   }
 ];
 const deviceTitle = (device: Device) => `${device.brand} ${device.model}`;
 
-function DeviceIcon({ type }: { type: DeviceType }) {
-  const Icon = type == "Network Device" ? Router : type == "Chair" ? Armchair : type === "Machine" ? Monitor :
-    type === "Keyboard"
-      ? Keyboard
-      : type === "Headset"
-        ? Headphones : type === "Mouse" ? Mouse
-          : RobotArm;
-  return <Icon className="size-6 text-background" />;
-}
+
 
 export default function DevicesManagement() {
   const [devices, setDevices] = useState(initialDevices);
@@ -387,6 +387,7 @@ function DeviceForm({
       brand: brand.trim(),
       model: model.trim(),
       serial_no: serial.trim(),
+      bundle_id: device?.bundle_id ?? null,
       condition,
       status,
     });
@@ -487,4 +488,7 @@ function DeviceForm({
     </form>
   );
 }
+
+
+
 
