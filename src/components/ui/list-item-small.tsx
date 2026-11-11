@@ -41,7 +41,7 @@ const ListItemSmall = ({
   return (
     <div
       className={cn(
-        "flex flex-row rounded-sm border transition items-center",
+        "flex flex-row rounded-sm border border-foreground/30 transition items-center",
         "min-h-14 overflow-hidden",
         "hover:bg-foreground/5 hover:border-foreground/30 ",
         isSelected && "bg-foreground/10 border-foreground/40 font-semibold",
