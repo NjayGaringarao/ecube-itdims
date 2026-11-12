@@ -197,8 +197,8 @@ export default function UsersManagement() {
           content:
             mode === "view" && selected ? (
               <div className="flex flex-col gap-4">
-                <FieldView label="Full name" value={selected.name} />
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
+                  <FieldView label="Full name" value={selected.name} />
                   <FieldView label="Role" value={roleName(selected.roleId)} />
                   <FieldView label="Username" value={selected.username} />
                 </div>
@@ -271,6 +271,7 @@ function UserForm({
   }
   return (
     <form onSubmit={submit} className="space-y-5">
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
       <div className="space-y-2">
         <Label htmlFor="user-name">Full name</Label>
         <Input
@@ -358,6 +359,7 @@ function UserForm({
             ? "For security reasons, current password cannot be shown."
             : "At least 8 characters."}
         </p>
+      </div>
       </div>
       {error && (
         <p role="alert" className="text-sm text-destructive">

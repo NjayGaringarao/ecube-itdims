@@ -277,13 +277,11 @@ export default function DevicesManagement() {
           content:
             mode === "view" && selected ? (
               <div className="flex flex-col gap-4">
-                <FieldView label="Type" value={selected.type} />
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
+                  <FieldView label="Type" value={selected.type} />
                   <FieldView label="Brand" value={selected.brand} />
                   <FieldView label="Model" value={selected.model} />
-                </div>
                 <FieldView label="Serial number" value={selected.serial_no} />
-                <div className="grid grid-cols-2 gap-4">
                   <FieldView label="Condition" value={selected.condition} />
                   <FieldView label="Status" value={selected.status} />
                 </div>
@@ -396,7 +394,7 @@ function DeviceForm({
   return (
     <form onSubmit={submit} className="space-y-5">
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
 
       <div className="space-y-2">
         <Label htmlFor="device-type">Type</Label>
