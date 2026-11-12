@@ -26,15 +26,15 @@ const ListItem = ({
   const isSubtitleAnElement = React.isValidElement(subtitle);
 
   return (
-    <button
-      onClick={onClick}
+    <div
       className={cn(
-        "flex flex-row rounded-sm border transition items-center min-h-20",
+        "flex flex-row rounded-sm border border-foreground/30 transition items-center min-h-20",
         "overflow-hidden",
         "hover:bg-foreground/5 hover:border-foreground/30 ",
         isSelected && "bg-foreground/10 border-foreground/40 font-semibold",
       )}
     >
+      <button type="button" onClick={onClick} className="flex min-w-0 flex-1 items-center text-left">
       <div
         className={cn(
           "h-20 min-w-20 bg-foreground/80 ",
@@ -50,7 +50,6 @@ const ListItem = ({
           <p className="text-base font-semibold text-start line-clamp-1">
             {title}
           </p>
-          {annotations && annotations}
         </div>
 
         {/* Subtitle rows */}
@@ -68,9 +67,11 @@ const ListItem = ({
         )}
         {isSubtitleAnElement && subtitle}
       </div>
+      </button>
+      {annotations && <div className="shrink-0 p-2">{annotations}</div>}
 
       {isSelected && <ChevronRight className="h-10 w-10 text-foreground/70" />}
-    </button>
+    </div>
   );
 };
 
