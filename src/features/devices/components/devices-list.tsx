@@ -1,0 +1,105 @@
+"use client";
+
+import { MapPin, Plus } from "lucide-react";
+import { DeviceIcon } from "@/features/shared/utils/device-icon";
+import ListItemSmall from "@/components/ui/list-item-small";
+import { FilterChipGroup } from "@/components/ui/filter-chip-group";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { deviceTypes } from "@/features/devices/lib/types";
+import { useDevices } from "@/features/devices/context/use-devices";
+
+export function DevicesList() {
+  const {
+    devices,
+    filtered,
+    query,
+    type,
+    selectedId,
+    notice,
+    setQuery,
+    setType,
+    selectDevice,
+    openCreate,
+    clearFilters,
+  } = useDevices();
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-4">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-xl font-semibold">Devices</h2>
+        <Button
+          size="sm"
+          onClick={() => {
+            openCreate();
+          }}
+        >
+          <Plus />
+          Create device
+        </Button>
+      </div>
+      <Input
+        aria-label="Search devices"
+        placeholder="Search by brand, model, or serial number"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+      />
+      <FilterChipGroup
+        value={type}
+        onChange={setType}
+        options={[
+          { value: "all", label: "All", count: devices.length },
+          ...deviceTypes.map((item) => ({
+            value: item,
+            label: item,
+            count: devices.filter((device) => device.type === item).length,
+          })),
+        ]}
+      />
+      <div className="min-h-0 flex-1 space-y-1 overflow-y-auto pb-4">
+        {filtered.map((device) => (
+          <ListItemSmall
+            key={device.id}
+            title={`${device.id} ${device.brand} ${device.model}`}
+            subtitle={[device.serial_no]}
+            icon={<DeviceIcon type={device.type} />}
+            annotations={
+              <div className="flex flex-row items-center gap-1">
+                <MapPin className="size-3 text-muted-foreground" />
+                <span className="text-[10px] text-muted-foreground">
+                  {device.status}
+                </span>
+              </div>
+            }
+            isSelected={selectedId === device.id}
+            onClick={() => {
+              selectDevice(device);
+            }}
+          />
+        ))}
+        {!filtered.length && (
+          <div className="py-12 text-center">
+            <p className="font-medium">No devices found</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Try another search or device type.
+            </p>
+            <Button
+              variant="outline"
+              className="mt-3"
+              onClick={() => {
+                clearFilters();
+              }}
+            >
+              Clear filters
+            </Button>
+          </div>
+        )}
+      </div>
+      <p role="status" className="text-sm text-accent-foreground">
+        {notice}
+      </p>
+      <p className="text-xs text-muted-foreground">
+        Showing {filtered.length} of {devices.length} devices
+      </p>
+    </div>
+  );
+}
