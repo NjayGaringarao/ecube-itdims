@@ -68,11 +68,11 @@ export default function UsersManagement() {
   );
   const close = () => setMode(null);
 
-  function save(values: Omit<User, "id">) {
+  function save(values: User) {
     const creating = mode === "create";
     const saved = {
       ...values,
-      id: creating ? crypto.randomUUID() : selected!.id,
+      id: creating ? values.id : selected!.id,
     };
     setUsers((current) =>
       creating
@@ -198,6 +198,7 @@ export default function UsersManagement() {
             mode === "view" && selected ? (
               <div className="flex flex-col gap-4">
                 <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
+                  <FieldView label="User ID" value={selected.id} />
                   <FieldView label="Full name" value={selected.name} />
                   <FieldView label="Role" value={roleName(selected.roleId)} />
                   <FieldView label="Username" value={selected.username} />
@@ -232,9 +233,10 @@ function UserForm({
 }: {
   user: User | null;
   users: User[];
-  onSave: (values: Omit<User, "id">) => void;
+  onSave: (values: User) => void;
   onCancel: () => void;
 }) {
+  const [id, setId] = useState(() => user?.id ?? crypto.randomUUID());
   const [name, setName] = useState(user?.name ?? "");
   const [username, setUsername] = useState(user?.username ?? "");
   const [roleId, setRoleId] = useState(user?.roleId ?? roles[1].id);
@@ -249,6 +251,9 @@ function UserForm({
     password.length > 0;
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!id.trim()) return setError("Enter a user ID.");
+    if (!user && users.some((item) => item.id.toLowerCase() === id.trim().toLowerCase()))
+      return setError("This user ID is already taken.");
     const normalized = username.trim().toLowerCase();
     if (!name.trim()) return setError("Enter a full name.");
     if (!/^[a-z0-9]+(?:[._][a-z0-9]+)*$/.test(normalized))
@@ -267,11 +272,12 @@ function UserForm({
     if (!roles.some((item) => item.id === roleId))
       return setError("Select a valid role.");
     // Password is validated and discarded for this UI preview; never stored in profile state.
-    onSave({ name: name.trim(), username: normalized, roleId });
+    onSave({ id: id.trim(), name: name.trim(), username: normalized, roleId });
   }
   return (
     <form onSubmit={submit} className="space-y-5">
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
+      <div className="space-y-2"><Label htmlFor="user-id">User ID</Label><Input id="user-id" value={id} onChange={(event) => setId(event.target.value)} disabled={!!user} required maxLength={120} /></div>
       <div className="space-y-2">
         <Label htmlFor="user-name">Full name</Label>
         <Input
@@ -377,3 +383,4 @@ function UserForm({
     </form>
   );
 }
+

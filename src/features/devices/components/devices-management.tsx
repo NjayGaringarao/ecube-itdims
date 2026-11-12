@@ -46,7 +46,7 @@ type Device = {
   condition: ConditionType;
   status: DeviceStatus;
 };
-type DeviceValues = Omit<Device, "id">;
+type DeviceValues = Device;
 // UI preview data only; no inventory or assignment operations are sent to a backend.
 const initialDevices: Device[] = [
   {
@@ -136,7 +136,7 @@ export default function DevicesManagement() {
     const creating = mode === "create";
     const saved = {
       ...values,
-      id: creating ? crypto.randomUUID() : selected!.id,
+      id: creating ? values.id : selected!.id,
     };
     setDevices((current) =>
       creating
@@ -278,6 +278,7 @@ export default function DevicesManagement() {
             mode === "view" && selected ? (
               <div className="flex flex-col gap-4">
                 <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
+                  <FieldView label="Device ID" value={selected.id} />
                   <FieldView label="Type" value={selected.type} />
                   <FieldView label="Brand" value={selected.brand} />
                   <FieldView label="Model" value={selected.model} />
@@ -345,6 +346,7 @@ function DeviceForm({
   onSave: (values: DeviceValues) => void;
   onCancel: () => void;
 }) {
+  const [id, setId] = useState(() => device?.id ?? crypto.randomUUID());
   const [type, setType] = useState<DeviceType>(device?.type ?? "Machine");
   const [brand, setBrand] = useState(device?.brand ?? "");
   const [model, setModel] = useState(device?.model ?? "");
@@ -363,6 +365,9 @@ function DeviceForm({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!id.trim()) return setError("Enter a device ID.");
+    if (!device && devices.some((item) => item.id.toLowerCase() === id.trim().toLowerCase()))
+      return setError("This device ID is already taken.");
     if (!deviceStatuses.includes(status)) return setError("Select a valid device status.");
     if (!conditionTypes.includes(condition))
       return setError("Select a valid device condition.");
@@ -381,6 +386,7 @@ function DeviceForm({
         "This serial number is already registered to another device.",
       );
     onSave({
+      id: id.trim(),
       type,
       brand: brand.trim(),
       model: model.trim(),
@@ -396,6 +402,7 @@ function DeviceForm({
 
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
 
+      <div className="space-y-2"><Label htmlFor="device-id">Device ID</Label><Input id="device-id" value={id} onChange={(event) => setId(event.target.value)} disabled={!!device} required maxLength={120} /></div>
       <div className="space-y-2">
         <Label htmlFor="device-type">Type</Label>
         <Select
@@ -486,6 +493,7 @@ function DeviceForm({
     </form>
   );
 }
+
 
 
 
