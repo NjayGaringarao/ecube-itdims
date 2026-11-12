@@ -8,6 +8,7 @@ import type {
   UserBundle,
   BundleDraft,
 } from "@/features/bundles/lib/types";
+import { deviceTypes } from "@/features/devices/constant/devices";
 import { BundlesContext } from "./bundles-context";
 // Inline fixtures for this page's UI preview; changes reset on reload.
 const users: BundleUser[] = [
@@ -278,7 +279,7 @@ export function BundlesProvider({ children }: { children: ReactNode }) {
         linkedDevices,
         availableUsers,
         availableDevices,
-        deviceTypes: Array.from(new Set(devices.map((device) => device.type))),
+        deviceTypes: [...deviceTypes],
         choosingUser,
         choosingDevice,
         userQuery,
@@ -373,3 +374,4 @@ export function BundlesProvider({ children }: { children: ReactNode }) {
     </BundlesContext.Provider>
   );
 }
+

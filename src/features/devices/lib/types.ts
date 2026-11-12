@@ -1,22 +1,7 @@
-export const deviceTypes = [
-  "Machine",
-  "Mouse",
-  "Keyboard",
-  "Headset",
-  "Webcam",
-  "Chair",
-  "Network Device",
-  "Other",
-] as const;
-
-export const conditionTypes = ["New", "Good", "Fair", "Poor"] as const;
+import { deviceTypes, conditionTypes, deviceStatuses } from "@/features/devices/constant/devices";
+export { deviceTypes, conditionTypes, deviceStatuses };
 
 export type DeviceType = (typeof deviceTypes)[number];
-export const deviceStatuses = [
-  "Inventory",
-  "For Disposal",
-  "Disposed",
-] as const;
 export type DeviceStatus = (typeof deviceStatuses)[number];
 
 export type ConditionType = (typeof conditionTypes)[number];
@@ -31,3 +16,4 @@ export type Device = {
   status: DeviceStatus;
 };
 export type DeviceValues = Device;
+
