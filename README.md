@@ -1,36 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# eCube ITDIMS
+
+IT Device Inventory Management System for eCube Solutions. Provides administration workspaces for users, devices, and bundles of assigned equipment.
+
+## Current Scope
+
+The application is a UI prototype. Feature providers keep inline sample data and in-memory state; changes reset when the workspace remounts or the page reloads. Users, Devices, and Bundles have independent preview records.
+
+Supabase configuration is included for future integration. Authentication, persistent CRUD, database constraints, role seeding, and audit logging are not connected. The sign-in screen and authenticated route group do not enforce access control yet. Location is deferred.
 
 ## Getting Started
 
-First, run the development server:
+Requires Node.js 20.9 or later and npm.
 
-```bash
+```sh
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. Preview workspaces are available directly at `/users`, `/devices`, and `/bundles`; `/home` is a placeholder.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+No Supabase service or environment variables are required for the current UI preview. Keep local credentials in `.env.local`, which is ignored by Git.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Commands
 
-## Learn More
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run lint` | Run ESLint |
+| `npx tsc --noEmit` | Check TypeScript |
+| `npm run build` | Create a production build |
+| `npm start` | Serve the production build |
 
-To learn more about Next.js, take a look at the following resources:
+## Features
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **Users:** search and role filters, profile details, and account creation/editing forms.
+- **Devices:** inventory search, type filters, identity and serial validation, condition/status editing, and confirmed deletion.
+- **Bundles:** unique named groups with optional users and devices, searchable assignment pickers, timestamps, and confirmed deletion.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Users may belong to multiple bundles through `USER_BUNDLE` records. Each device has an optional `bundle_id` and belongs to at most one bundle. Removing a bundle releases its device links and removes user assignments without deleting those users or devices.
 
-## Deploy on Vercel
+## Structure
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```text
+src/
+  app/                  Routes, application shell, and global styles
+  components/
+    layout/             Responsive management panels and dialogs
+    ui/                 Shared visual primitives
+  features/
+    users/              User workspace
+    devices/            Device workspace
+    bundles/            Bundle workspace and relationship management
+    shared/             Shared pickers, hooks, and device icons
+  utils/                General utilities
+supabase/               Backend development configuration
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Each feature separates presentation components, context/provider state, and domain types. Providers own workspace actions and drafts so unsaved edits survive switching between desktop panels and mobile dialogs. Shared pickers accept data and callbacks rather than depending on a feature context.
+
+Read the feature guides for responsibilities and constraints: [Users](src/features/users/README.md), [Devices](src/features/devices/README.md), and [Bundles](src/features/bundles/README.md).
+
+## Development Guidelines
+
+- Keep preview fixtures inline within their feature providers until backend integration.
+- Keep drafts separate from saved records; clear them when editing ends or its target changes.
+- Decompose by responsibility rather than file length.
+- Validate in the UI, and enforce authorization and integrity at the backend when connected.
+- Never expose existing passwords or store passwords in profile records.
+- Follow [AGENTS.md](AGENTS.md) and consult the installed Next.js documentation before changing framework-dependent code.
+
+Built with Next.js App Router, React, TypeScript, Tailwind CSS, Radix UI, and Lucide icons.
