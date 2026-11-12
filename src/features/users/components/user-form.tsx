@@ -1,32 +1,18 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { type FormEvent } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
-import type { User, Role } from "@/features/users/lib/types";
-export function UserForm({
-  roles,
-  user,
-  users,
-  onSave,
-  onCancel,
-}: {
-  roles: Role[];
-  user: User | null;
-  users: User[];
-  onSave: (values: User) => void;
-  onCancel: () => void;
-}) {
-  const [id, setId] = useState(() => user?.id ?? crypto.randomUUID());
-  const [name, setName] = useState(user?.name ?? "");
-  const [username, setUsername] = useState(user?.username ?? "");
-  const [roleId, setRoleId] = useState(user?.roleId ?? roles[1].id);
-  const [password, setPassword] = useState("");
-  const [visible, setVisible] = useState(false);
-  const [error, setError] = useState("");
+import { useUsers } from "@/features/users/context/use-users";
+
+export function UserForm() {
+  const { roles, users, selected, mode, save: onSave, cancelForm: onCancel, draft, updateDraft } = useUsers();
+  const user = mode === "create" ? null : selected;
+  const { id, name, username, roleId, password, visible, error } = draft;
+  const setError = (error: string) => updateDraft({ error });
   const dirty =
     !user ||
     name.trim() !== user.name ||
@@ -61,7 +47,7 @@ export function UserForm({
   return (
     <form onSubmit={submit} className="space-y-5">
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
-      <div className="space-y-2"><Label htmlFor="user-id">User ID</Label><Input id="user-id" value={id} onChange={(event) => setId(event.target.value)} disabled={!!user} required maxLength={120} /></div>
+      <div className="space-y-2"><Label htmlFor="user-id">User ID</Label><Input id="user-id" value={id} onChange={(event) => updateDraft({ id: event.target.value })} disabled={!!user} required maxLength={120} /></div>
       <div className="space-y-2">
         <Label htmlFor="user-name">Full name</Label>
         <Input
@@ -70,7 +56,7 @@ export function UserForm({
           maxLength={120}
           autoComplete="name"
           value={name}
-          onChange={(event) => setName(event.target.value)}
+          onChange={(event) => updateDraft({ name: event.target.value })}
           placeholder="Full name"
         />
       </div>
@@ -84,7 +70,7 @@ export function UserForm({
           autoCapitalize="none"
           spellCheck={false}
           value={username}
-          onChange={(event) => setUsername(event.target.value)}
+          onChange={(event) => updateDraft({ username: event.target.value })}
           placeholder="e.g. andrea.reyes"
           aria-describedby="username-hint"
         />
@@ -94,7 +80,7 @@ export function UserForm({
         <Select
           id="user-role"
           value={roleId}
-          onChange={(event) => setRoleId(event.target.value)}
+          onChange={(event) => updateDraft({ roleId: event.target.value })}
         >
           {roles.map((role) => (
             <option key={role.id} value={role.id}>
@@ -117,7 +103,7 @@ export function UserForm({
             required={!user}
             minLength={8}
             value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            onChange={(event) => updateDraft({ password: event.target.value })}
             aria-describedby="password-hint"
           />
           <Input
@@ -129,7 +115,7 @@ export function UserForm({
             required={!user}
             minLength={8}
             value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            onChange={(event) => updateDraft({ password: event.target.value })}
             aria-describedby="password-hint"
           />
           <Button
@@ -139,7 +125,7 @@ export function UserForm({
             className="absolute top-0.5 right-1"
             aria-label={visible ? "Hide password" : "Show password"}
             aria-pressed={visible}
-            onClick={() => setVisible(!visible)}
+            onClick={() => updateDraft({ visible: !visible })}
           >
             {visible ? <EyeOff /> : <Eye />}
           </Button>
@@ -167,5 +153,7 @@ export function UserForm({
     </form>
   );
 }
+
+
 
 

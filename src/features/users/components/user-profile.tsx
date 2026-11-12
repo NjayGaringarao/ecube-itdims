@@ -2,11 +2,11 @@
 
 import FieldView from "@/components/ui/field-view";
 import { Button } from "@/components/ui/button";
-import type { User, Role } from "@/features/users/lib/types";
+import { useUsers } from "@/features/users/context/use-users";
 
-type UserProfileProps = { user: User; roles: Role[]; onEdit: () => void };
-
-export function UserProfile({ user, roles, onEdit }: UserProfileProps) {
+export function UserProfile() {
+  const { selected: user, roles, openEdit: onEdit } = useUsers();
+  if (!user) return null;
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
@@ -25,3 +25,4 @@ export function UserProfile({ user, roles, onEdit }: UserProfileProps) {
     </div>
   );
 }
+

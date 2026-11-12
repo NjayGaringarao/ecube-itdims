@@ -1,5 +1,10 @@
 import UsersManagement from "@/features/users/components/users-management";
+import { UsersProvider } from "@/features/users/context/users-provider";
 
 export default function UsersPage() {
-  return <UsersManagement />;
+  return (
+    <UsersProvider>
+      <UsersManagement />
+    </UsersProvider>
+  );
 }

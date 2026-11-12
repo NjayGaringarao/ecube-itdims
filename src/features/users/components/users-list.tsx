@@ -5,23 +5,10 @@ import ListItemSmall from "@/components/ui/list-item-small";
 import { FilterChipGroup } from "@/components/ui/filter-chip-group";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { User, Role } from "@/features/users/lib/types";
+import { useUsers } from "@/features/users/context/use-users";
 
-type UsersListProps = {
-  users: User[];
-  filtered: User[];
-  roles: Role[];
-  query: string;
-  role: string;
-  selectedId: string | null;
-  onQueryChange: (value: string) => void;
-  onRoleChange: (value: string) => void;
-  onSelect: (user: User) => void;
-  onCreate: () => void;
-  onClearFilters: () => void;
-};
-
-export function UsersList({ users, filtered, roles, query, role, selectedId, onQueryChange, onRoleChange, onSelect, onCreate, onClearFilters }: UsersListProps) {
+export function UsersList() {
+  const { users, filtered, roles, query, role, selectedId, setQuery: onQueryChange, setRole: onRoleChange, selectUser: onSelect, openCreate: onCreate, clearFilters: onClearFilters } = useUsers();
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
   <div className="flex items-center justify-between gap-3">
@@ -101,4 +88,5 @@ export function UsersList({ users, filtered, roles, query, role, selectedId, onQ
 </div>
   );
 }
+
 
