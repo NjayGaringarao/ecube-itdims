@@ -66,8 +66,8 @@ const initialDevices: BundleDevice[] = [
     bundle_id: null,
   },
 ];
-type Bundle = { id: string; name: string; created_at: string };
-type UserBundle = { id: string; user_id: string; bundle_id: string };
+type Bundle = { id: string; name: string; created_at: string; updated_at: string };
+type UserBundle = { id: string; user_id: string; bundle_id: string; created_at: string };
 type BundleWithRelations = Bundle & {
   users: BundleUser[];
   devices: BundleDevice[];
@@ -79,6 +79,7 @@ const initialBundles: Bundle[] = [
     id: "1",
     name: "W 2024-002",
     created_at: "2026-11-01T00:00:00.000Z",
+    updated_at: "2026-11-01T00:00:00.000Z",
   },
 ];
 
@@ -90,7 +91,7 @@ export default function BundlesManagement() {
   const [devices, setDevices] = useState(initialDevices);
 
   const [userBundles, setUserBundles] = useState<UserBundle[]>([
-    { id: "ub-1", user_id: users[0].id, bundle_id: "1" },
+    { id: "ub-1", user_id: users[0].id, bundle_id: "1", created_at: "2026-11-01T00:00:00.000Z" },
   ]);
   const bundlesWithRelations = bundles.map((bundle) => ({
     ...bundle,
@@ -134,9 +135,11 @@ export default function BundlesManagement() {
   function save(values: BundleDraft) {
     if (mode !== "create" && !selected) return;
     const creating = mode === "create";
+    const now = new Date().toISOString();
     const saved = {
       name: values.name,
-      created_at: creating ? new Date().toISOString() : selected!.created_at,
+      created_at: creating ? now : selected!.created_at,
+      updated_at: now,
       id: creating ? crypto.randomUUID() : selected!.id,
     };
     setBundles((current) =>
@@ -162,6 +165,7 @@ export default function BundlesManagement() {
           )?.id ?? crypto.randomUUID(),
         user_id: userId,
         bundle_id: saved.id,
+        created_at: current.find((link) => link.bundle_id === saved.id && link.user_id === userId)?.created_at ?? now,
       })),
     ]);
     setSelectedId(saved.id);
@@ -300,6 +304,14 @@ export default function BundlesManagement() {
                       timeStyle: "short",
                       timeZone: "Asia/Manila",
                     }).format(new Date(selected.created_at))}
+                  />
+                  <FieldView
+                    label="Updated at"
+                    value={new Intl.DateTimeFormat("en-PH", {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                      timeZone: "Asia/Manila",
+                    }).format(new Date(selected.updated_at))}
                   />
                 </div>
                 <section className="space-y-3" aria-label="Bundle users">
