@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import ListItemSmall from "@/components/ui/list-item-small";
+import { enumLabel } from "@/features/shared/utils/enum-label";
 import { DeviceIcon } from "@/features/shared/utils/device-icon";
 
 type PickerDevice = {
@@ -73,7 +74,7 @@ export function ModalDevicePicker<T extends PickerDevice>({
               <option value="all">All types</option>
               {types.map((type) => (
                 <option key={type} value={type}>
-                  {type}
+                  {enumLabel(type)}
                 </option>
               ))}
             </Select>
@@ -88,7 +89,7 @@ export function ModalDevicePicker<T extends PickerDevice>({
               icon={<DeviceIcon type={device.type} />}
               annotations={
                 <span className="text-xs text-muted-foreground">
-                  {device.type}
+                  {enumLabel(device.type)}
                 </span>
               }
               onClick={() => onSelect(device)}

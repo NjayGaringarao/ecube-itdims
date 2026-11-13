@@ -3,6 +3,7 @@
 import { User, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { AddTile } from "@/components/ui/add-tile";
 import ListItem from "@/components/ui/list-item";
@@ -17,6 +18,8 @@ export function BundleForm() {
     draft,
     dirty,
     setName,
+    deployments,
+    setDeployment,
     save,
     cancelForm,
     linkedUsers,
@@ -70,6 +73,7 @@ export function BundleForm() {
             placeholder="e.g. Agent workstation 01"
           />
         </div>
+        <div className="space-y-2"><Label htmlFor="bundle-deployment">Deployment (optional)</Label><Select id="bundle-deployment" value={draft.deployment_id ?? ""} onChange={(event) => setDeployment(event.target.value || null)}><option value="">Undeployed</option>{deployments.map((item) => <option key={item.id} value={item.id}>{item.name} - {item.room_name}</option>)}</Select></div>
       </div>
       <section className="space-y-3" aria-label="Bundle users">
         <h3 className="text-sm font-medium">Users (optional)</h3>

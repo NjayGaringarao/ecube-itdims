@@ -7,10 +7,12 @@ import type {
   BundleUser,
   BundleDevice,
   BundleDraft,
+  BundleDeployment,
 } from "@/features/bundles/lib/types";
 
 export type BundlesContextValue = {
   bundles: Bundle[];
+  deployments: BundleDeployment[];
   filtered: BundleWithRelations[];
   selected: BundleWithRelations | null;
   selectedId: string | null;
@@ -38,6 +40,7 @@ export type BundlesContextValue = {
   setDeviceQuery: (value: string) => void;
   setDeviceType: (value: string) => void;
   setName: (value: string) => void;
+  setDeployment: (value: string | null) => void;
   selectBundle: (bundle: BundleWithRelations) => void;
   addUser: (user: BundleUser) => void;
   removeUser: (id: string) => void;

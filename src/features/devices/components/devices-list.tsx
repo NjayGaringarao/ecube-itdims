@@ -7,6 +7,7 @@ import { FilterChipGroup } from "@/components/ui/filter-chip-group";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { deviceTypes } from "@/features/devices/lib/types";
+import { enumLabel } from "@/features/shared/utils/enum-label";
 import { useDevices } from "@/features/devices/context/use-devices";
 
 export function DevicesList() {
@@ -50,7 +51,7 @@ export function DevicesList() {
           { value: "all", label: "All", count: devices.length },
           ...deviceTypes.map((item) => ({
             value: item,
-            label: item,
+            label: enumLabel(item),
             count: devices.filter((device) => device.type === item).length,
           })),
         ]}
@@ -66,7 +67,7 @@ export function DevicesList() {
               <div className="flex flex-row items-center gap-1">
                 <MapPin className="size-3 text-muted-foreground" />
                 <span className="text-[10px] text-muted-foreground">
-                  {device.status}
+                  {enumLabel(device.status)}
                 </span>
               </div>
             }

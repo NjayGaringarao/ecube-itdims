@@ -6,18 +6,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import { userStatuses } from "@/features/users/constant/users";
+import type { RoleEnum, UserStatusEnum } from "@/features/users/lib/types";
 import { useUsers } from "@/features/users/context/use-users";
 
 export function UserForm() {
   const { roles, users, selected, mode, save: onSave, cancelForm: onCancel, draft, updateDraft } = useUsers();
   const user = mode === "create" ? null : selected;
-  const { id, name, username, roleId, password, visible, error } = draft;
+  const { id, name, username, role: roleValue, status, password, visible, error } = draft;
   const setError = (error: string) => updateDraft({ error });
   const dirty =
     !user ||
     name.trim() !== user.name ||
     username.trim().toLowerCase() !== user.username ||
-    roleId !== user.roleId ||
+    roleValue !== user.role || status !== user.status ||
     password.length > 0;
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,10 +41,11 @@ export function UserForm() {
       return setError("This username is already taken.");
     if ((!user || password) && (password.length < 8 || !password.trim()))
       return setError("Use a password with at least 8 characters.");
-    if (!roles.some((item) => item.id === roleId))
+    if (!roles.some((item) => item.id === roleValue))
       return setError("Select a valid role.");
+    if (!userStatuses.includes(status)) return setError("Select a valid user status.");
     // Password is validated and discarded for this UI preview; never stored in profile state.
-    onSave({ id: id.trim(), name: name.trim(), username: normalized, roleId });
+    onSave({ id: id.trim(), name: name.trim(), username: normalized, role: roleValue, status });
   }
   return (
     <form onSubmit={submit} className="space-y-5">
@@ -79,8 +82,8 @@ export function UserForm() {
         <Label htmlFor="user-role">Role</Label>
         <Select
           id="user-role"
-          value={roleId}
-          onChange={(event) => updateDraft({ roleId: event.target.value })}
+          value={roleValue}
+          onChange={(event) => updateDraft({ role: event.target.value as RoleEnum })}
         >
           {roles.map((role) => (
             <option key={role.id} value={role.id}>
@@ -89,6 +92,7 @@ export function UserForm() {
           ))}
         </Select>
       </div>
+      <div className="space-y-2"><Label htmlFor="user-status">Status</Label><Select id="user-status" value={status} onChange={(event) => updateDraft({ status: event.target.value as UserStatusEnum })}>{userStatuses.map((value) => <option key={value} value={value}>{value === "ACTIVE" ? "Active" : "Inactive"}</option>)}</Select></div>
       <div className="space-y-2">
         <Label htmlFor="user-password">
           {user ? "Update password" : "Password"}
@@ -153,7 +157,3 @@ export function UserForm() {
     </form>
   );
 }
-
-
-
-

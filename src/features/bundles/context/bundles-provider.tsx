@@ -7,6 +7,7 @@ import type {
   BundleDevice,
   UserBundle,
   BundleDraft,
+  BundleDeployment,
 } from "@/features/bundles/lib/types";
 import { deviceTypes } from "@/features/devices/constant/devices";
 import { BundlesContext } from "./bundles-context";
@@ -17,10 +18,15 @@ const users: BundleUser[] = [
   { id: "2026-07-0002", name: "Isabella Cruz", username: "icruz" },
   { id: "2026-07-0003", name: "Gabriel Mendoza", username: "gmendoza" },
 ];
+const deployments: BundleDeployment[] = [
+  { id: "D-0001", name: "Workstation 01", type: "WORKSTATION", room_name: "Operations" },
+  { id: "D-0002", name: "Workstation 02", type: "WORKSTATION", room_name: "Operations" },
+  { id: "D-0003", name: "Network Rack 01", type: "NETWORK", room_name: "Network Room" },
+];
 const initialDevices: BundleDevice[] = [
   {
     id: "M-0012",
-    type: "Machine",
+    type: "MACHINE",
     brand: "Hailan",
     model: "X6",
     serial_no: "MEWMTCWEJ09",
@@ -28,7 +34,7 @@ const initialDevices: BundleDevice[] = [
   },
   {
     id: "K-0002",
-    type: "Keyboard",
+    type: "KEYBOARD",
     brand: "Logitech",
     model: "MX Keys",
     serial_no: "LG-MX-0001",
@@ -36,7 +42,7 @@ const initialDevices: BundleDevice[] = [
   },
   {
     id: "M-0023",
-    type: "Mouse",
+    type: "MOUSE",
     brand: "Logitech",
     model: "S24R350",
     serial_no: "SM-S24-0001",
@@ -44,7 +50,7 @@ const initialDevices: BundleDevice[] = [
   },
   {
     id: "H-0025",
-    type: "Headset",
+    type: "HEADSET",
     brand: "Logitech",
     model: "H390",
     serial_no: "LG-H390-0001",
@@ -55,6 +61,7 @@ const initialBundles: Bundle[] = [
   {
     id: "1",
     name: "W 2024-002",
+    deployment_id: "D-0001",
     created_at: "2026-11-01T00:00:00.000Z",
     updated_at: "2026-11-01T00:00:00.000Z",
   },
@@ -63,6 +70,7 @@ const initialBundles: Bundle[] = [
 const emptyDraft = (): BundleDraft => ({
   id: "",
   name: "",
+  deployment_id: null,
   user_ids: [],
   device_ids: [],
   error: "",
@@ -96,6 +104,7 @@ export function BundlesProvider({ children }: { children: ReactNode }) {
   ]);
   const bundlesWithRelations = bundles.map((bundle) => ({
     ...bundle,
+    deployment: deployments.find((item) => item.id === bundle.deployment_id) ?? null,
     users: users.filter((user) =>
       userBundles.some(
         (link) => link.bundle_id === bundle.id && link.user_id === user.id,
@@ -138,6 +147,7 @@ export function BundlesProvider({ children }: { children: ReactNode }) {
     const saved: Bundle = {
       id: creating ? values.id : selected!.id,
       name: values.name,
+      deployment_id: values.deployment_id,
       created_at: creating ? now : selected!.created_at,
       updated_at: now,
     };
@@ -201,6 +211,7 @@ export function BundlesProvider({ children }: { children: ReactNode }) {
     mode === "create" ||
     (!!selected &&
       (draft.name.trim() !== selected.name ||
+        draft.deployment_id !== selected.deployment_id ||
         draft.user_ids.length !== originalUsers.length ||
         draft.user_ids.some(
           (id) => !originalUsers.some((user) => user.id === id),
@@ -213,6 +224,7 @@ export function BundlesProvider({ children }: { children: ReactNode }) {
     if (mode !== "create" && (mode !== "edit" || !selected)) return;
     const fail = (error: string) =>
       setDraft((current) => ({ ...current, error }));
+    if (draft.deployment_id !== null && !deployments.some((item) => item.id === draft.deployment_id)) return fail("Select a valid deployment.");
     if (!draft.name.trim()) return fail("Enter a bundle name.");
     if (
       bundles.some(
@@ -266,6 +278,7 @@ export function BundlesProvider({ children }: { children: ReactNode }) {
     <BundlesContext.Provider
       value={{
         bundles,
+        deployments,
         filtered,
         selected,
         mode,
@@ -292,6 +305,7 @@ export function BundlesProvider({ children }: { children: ReactNode }) {
         setUserQuery,
         setDeviceQuery,
         setDeviceType,
+        setDeployment: (deployment_id) => setDraft((current) => ({ ...current, deployment_id })),
         setName: (name) => setDraft((current) => ({ ...current, name })),
         selectBundle: (bundle) => {
           resetDraft();
@@ -311,6 +325,7 @@ export function BundlesProvider({ children }: { children: ReactNode }) {
             setDraft({
               id: selected.id,
               name: selected.name,
+              deployment_id: selected.deployment_id,
               user_ids: selected.users.map((user) => user.id),
               device_ids: selected.devices.map((device) => device.id),
               error: "",
@@ -374,4 +389,3 @@ export function BundlesProvider({ children }: { children: ReactNode }) {
     </BundlesContext.Provider>
   );
 }
-

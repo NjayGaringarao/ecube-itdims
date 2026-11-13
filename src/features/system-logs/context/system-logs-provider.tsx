@@ -16,7 +16,7 @@ const initialSystemLogs: SystemLog[] = [
     metadata: {
       actor: { id: "2026-07-0001", name: "Mathew Espejo" },
       entity: { type: "USER", id: "2026-07-0002" },
-      values: { name: "Isabella Cruz", username: "icruz", role: "Agents" },
+      values: { name: "Isabella Cruz", username: "icruz", role: "AGENT" },
     },
   },
   {
@@ -28,12 +28,12 @@ const initialSystemLogs: SystemLog[] = [
       actor: { id: "2026-07-0001", name: "Mathew Espejo" },
       entity: { type: "DEVICE", id: "M-0012" },
       values: {
-        type: "Machine",
+        type: "MACHINE",
         brand: "Hailan",
         model: "X6",
         serial_no: "MEWMTCWEJ09",
-        condition: "Good",
-        status: "Inventory",
+        condition: "GOOD",
+        status: "INVENTORY",
       },
     },
   },
@@ -81,7 +81,7 @@ const initialSystemLogs: SystemLog[] = [
     metadata: {
       actor: { id: "2026-07-0001", name: "Mathew Espejo" },
       entity: { type: "DEVICE", id: "H-0025" },
-      changes: { condition: { before: "Good", after: "Fair" } },
+      changes: { condition: { before: "GOOD", after: "FAIR" } },
     },
   },
   {
@@ -92,7 +92,7 @@ const initialSystemLogs: SystemLog[] = [
     metadata: {
       actor: { id: "2026-07-0001", name: "Mathew Espejo" },
       entity: { type: "DEVICE", id: "H-0025" },
-      changes: { status: { before: "Inventory", after: "For Disposal" } },
+      changes: { status: { before: "INVENTORY", after: "FOR_DISPOSAL" } },
     },
   },
   {
@@ -103,7 +103,7 @@ const initialSystemLogs: SystemLog[] = [
     metadata: {
       actor: { id: "2026-07-0001", name: "Mathew Espejo" },
       entity: { type: "USER", id: "2026-07-0003" },
-      changes: { status: { before: "Active", after: "Disabled" } },
+      changes: { status: { before: "ACTIVE", after: "INACTIVE" } },
     },
   },
   {

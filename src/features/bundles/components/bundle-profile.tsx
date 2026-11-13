@@ -17,6 +17,8 @@ export function BundleProfile() {
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
         <FieldView label="Bundle ID" value={selected.id} />
         <FieldView label="Bundle name" value={selected.name} />
+        <FieldView label="Deployment" value={selected.deployment?.name ?? "Undeployed"} />
+        <FieldView label="Room" value={selected.deployment?.room_name ?? "Not assigned"} />
         <FieldView
           label="Created at"
           value={new Intl.DateTimeFormat("en-PH", {

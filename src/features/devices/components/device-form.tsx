@@ -13,6 +13,7 @@ import {
   type ConditionType,
   type DeviceStatus,
 } from "@/features/devices/lib/types";
+import { enumLabel } from "@/features/shared/utils/enum-label";
 import { useDevices } from "@/features/devices/context/use-devices";
 
 export function DeviceForm() {
@@ -109,7 +110,7 @@ export function DeviceForm() {
           >
             {deviceTypes.map((item) => (
               <option key={item} value={item}>
-                {item}
+                {enumLabel(item)}
               </option>
             ))}
           </Select>
@@ -161,7 +162,7 @@ export function DeviceForm() {
           >
             {conditionTypes.map((item) => (
               <option key={item} value={item}>
-                {item}
+                {enumLabel(item)}
               </option>
             ))}
           </Select>
@@ -177,7 +178,7 @@ export function DeviceForm() {
           >
             {deviceStatuses.map((item) => (
               <option key={item} value={item}>
-                {item}
+                {enumLabel(item)}
               </option>
             ))}
           </Select>

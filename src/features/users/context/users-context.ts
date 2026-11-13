@@ -13,6 +13,8 @@ export type UsersContextValue = {
   filtered: User[];
   query: string;
   role: string;
+  statusFilter: string;
+  setStatusFilter: (value: string) => void;
   selected: User | null;
   selectedId: string | null;
   mode: "view" | "edit" | "create" | null;
@@ -25,7 +27,7 @@ export type UsersContextValue = {
   cancelForm: () => void;
   clearFilters: () => void;
   save: (user: User) => void;
+  toggleStatus: () => void;
 };
 
 export const UsersContext = createContext<UsersContextValue | null>(null);
-

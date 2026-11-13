@@ -4,11 +4,14 @@ import { UserRound, UserPlus } from "lucide-react";
 import ListItemSmall from "@/components/ui/list-item-small";
 import { FilterChipGroup } from "@/components/ui/filter-chip-group";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
+import { userStatuses } from "@/features/users/constant/users";
+import { enumLabel } from "@/features/shared/utils/enum-label";
 import { Input } from "@/components/ui/input";
 import { useUsers } from "@/features/users/context/use-users";
 
 export function UsersList() {
-  const { users, filtered, roles, query, role, selectedId, setQuery: onQueryChange, setRole: onRoleChange, selectUser: onSelect, openCreate: onCreate, clearFilters: onClearFilters } = useUsers();
+  const { statusFilter, setStatusFilter, users, filtered, roles, query, role, selectedId, setQuery: onQueryChange, setRole: onRoleChange, selectUser: onSelect, openCreate: onCreate, clearFilters: onClearFilters } = useUsers();
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
   <div className="flex items-center justify-between gap-3">
@@ -38,10 +41,11 @@ export function UsersList() {
       ...roles.map((item) => ({
         value: item.id,
         label: item.type,
-        count: users.filter((user) => user.roleId === item.id).length,
+        count: users.filter((user) => user.role === item.id).length,
       })),
     ]}
   />
+<Select aria-label="Filter by user status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="all">All statuses</option>{userStatuses.map((value) => <option key={value} value={value}>{enumLabel(value)}</option>)}</Select>
   <div className="min-h-0 flex-1 space-y-1 overflow-y-auto pb-4">
     {filtered.map((user) => (
       <ListItemSmall
@@ -51,7 +55,7 @@ export function UsersList() {
         icon={<UserRound className="size-6 text-background" />}
         annotations={
           <span className="text-[10px] text-muted-foreground">
-            {roles.find((role) => role.id === user.roleId)?.type ?? "Unknown role"}
+            {roles.find((role) => role.id === user.role)?.type ?? "Unknown role"}<br />{enumLabel(user.status)}
           </span>
         }
         isSelected={
@@ -88,5 +92,3 @@ export function UsersList() {
 </div>
   );
 }
-
-

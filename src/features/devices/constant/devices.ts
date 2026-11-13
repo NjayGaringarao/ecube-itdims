@@ -1,18 +1,5 @@
 export const deviceTypes = [
-  "Machine",
-  "Mouse",
-  "Keyboard",
-  "Headset",
-  "Webcam",
-  "Chair",
-  "Network Device",
-  "Other",
+  "MACHINE", "KEYBOARD", "MOUSE", "HEADSET", "WEBCAM", "ROUTER", "SWITCH", "FIREWALL", "LOAD_BALANCER", "CHAIR", "NETWORK_CABINET",
 ] as const;
-
-export const conditionTypes = ["New", "Good", "Fair", "Poor"] as const;
-
-export const deviceStatuses = [
-  "Inventory",
-  "For Disposal",
-  "Disposed",
-] as const;
+export const conditionTypes = ["NEW", "GOOD", "FAIR", "POOR"] as const;
+export const deviceStatuses = ["INVENTORY", "FOR_DISPOSAL", "DISPOSED"] as const;

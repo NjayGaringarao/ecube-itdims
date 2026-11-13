@@ -1,17 +1,21 @@
+import type { DeviceType } from "@/features/devices/lib/types";
+
 export type BundleUser = { id: string; name: string; username: string };
 export type BundleDevice = {
   id: string;
-  type: string;
+  type: DeviceType;
   brand: string;
   model: string;
   serial_no: string;
   bundle_id: string | null;
 };
+export type BundleDeployment = { id: string; name: string; type: "WORKSTATION" | "NETWORK"; room_name: string };
 export type Bundle = {
   id: string;
   name: string;
   created_at: string;
   updated_at: string;
+  deployment_id: string | null;
 };
 export type UserBundle = {
   id: string;
@@ -20,12 +24,14 @@ export type UserBundle = {
   created_at: string;
 };
 export type BundleWithRelations = Bundle & {
+  deployment: BundleDeployment | null;
   users: BundleUser[];
   devices: BundleDevice[];
 };
 export type BundleDraft = {
   id: string;
   name: string;
+  deployment_id: string | null;
   user_ids: string[];
   device_ids: string[];
   error: string;

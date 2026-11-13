@@ -8,7 +8,7 @@ Provides an administration workspace for finding users and managing their profil
 
 - Browse, search, and filter users.
 - View profiles and create or edit user accounts.
-- Assign roles from the available role definitions.
+- Assign enum roles and manage user activation status.
 
 ## Decomposition Rules
 
@@ -26,6 +26,7 @@ Draft changes remain separate from saved records until submission. Preserve draf
 
 ## Constraints
 
+- Roles and statuses use the feature constants, not role-table IDs.
 - Never display existing passwords or include passwords in profile records.
 - Validate input before saving; persistence must also enforce identity and relationship constraints.
 - UI visibility does not replace authorization at the data boundary.

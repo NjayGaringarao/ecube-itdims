@@ -9,6 +9,7 @@ Groups devices and user assignments into named inventory bundles.
 - Browse and search bundles, including their users and devices.
 - Create, view, edit, and delete bundles.
 - Add or remove user assignments and device links through searchable pickers.
+- Select or clear a deployment target.
 
 ## Decomposition Rules
 
@@ -25,7 +26,8 @@ Draft assignments remain separate from saved relationships until submission. Pre
 
 ## Constraints
 
-- Bundle names must be unique; empty bundles are allowed.
+- Bundle names must be unique; empty and undeployed bundles are allowed.
+- A deployment reference must resolve to an available deployment record.
 - Users can belong to multiple bundles through assignment records.
 - A device belongs to at most one bundle; pickers exclude devices linked elsewhere.
 - Preserve creation and existing assignment timestamps; update the bundle modification timestamp on save.
