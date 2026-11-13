@@ -12,6 +12,11 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  allowedDevOrigins: [
+    "http://localhost:3000",
+    "http://localhost:3001",
+    "192.168.137.1",
+  ],
 };
 
 export default nextConfig;
