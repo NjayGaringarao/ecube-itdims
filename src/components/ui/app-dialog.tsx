@@ -36,10 +36,10 @@ export function AppDialog({
     variant === "full-screen"
       ? "fixed inset-0 z-50 w-screen h-screen rounded-none border-0 bg-background shadow-none"
       : variant === "floating-large"
-        ? "fixed left-1/2 top-1/2 z-50 h-auto max-h-[95vh] w-[95vw] max-w-6xl -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-sm border bg-background shadow-lg"
+        ? "fixed left-1/2 top-1/2 z-50 h-auto max-h-[90vh] w-[95vw] max-w-6xl -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-sm border bg-background shadow-lg"
         : variant === "floating-medium"
-          ? "fixed left-1/2 top-1/2 z-50 h-auto max-h-[95vh] w-[95vw] max-w-3xl -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-sm border bg-background shadow-lg"
-          : "fixed left-1/2 top-1/2 z-50 h-auto max-h-[95vh] w-[95vw] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-sm border bg-background shadow-lg";
+          ? "fixed left-1/2 top-1/2 z-50 h-auto max-h-[90vh] w-[95vw] max-w-3xl -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-sm border bg-background shadow-lg"
+          : "fixed left-1/2 top-1/2 z-50 h-auto max-h-[90vh] w-[95vw] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-sm border bg-background shadow-lg";
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -49,7 +49,9 @@ export function AppDialog({
           <div
             className={cn(
               "flex items-center justify-between gap-2 p-4",
-              variant === "full-screen" ? "bg-foreground/80 text-background" : "bg-foreground/5 text-foreground",
+              variant === "full-screen"
+                ? "bg-foreground/80 text-background"
+                : "bg-foreground/5 text-foreground",
             )}
           >
             {variant === "full-screen" && (
