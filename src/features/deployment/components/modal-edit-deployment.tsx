@@ -85,7 +85,12 @@ export function ModalEditDeployment() {
               value={cell ? `${cell.x}, ${cell.y}` : ""}
             />
             <div className="space-y-2">
-              <Label className="text-foreground/60" htmlFor="edit-placement-name">Deployment name</Label>
+              <Label
+                className="text-foreground/60"
+                htmlFor="edit-placement-name"
+              >
+                Deployment name
+              </Label>
               <Input
                 id="edit-placement-name"
                 required
@@ -97,7 +102,12 @@ export function ModalEditDeployment() {
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-foreground/60" htmlFor="edit-placement-type">Type</Label>
+              <Label
+                className="text-foreground/60"
+                htmlFor="edit-placement-type"
+              >
+                Type
+              </Label>
               <Select
                 id="edit-placement-type"
                 value={draft.deploymentType}
@@ -115,7 +125,9 @@ export function ModalEditDeployment() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label className="text-foreground/60" htmlFor="edit-bundle-name">Bundle name</Label>
+              <Label className="text-foreground/60" htmlFor="edit-bundle-name">
+                Bundle name
+              </Label>
               <Input
                 id="edit-bundle-name"
                 required
@@ -210,7 +222,7 @@ export function ModalEditDeployment() {
             className="w-full border-destructive  bg-background"
             onClick={() => setIsModalRemoveDeploymentVisible(true)}
           >
-            Remove from map
+            Remove from Map
           </Button>
           {draft.error && (
             <p role="alert" className="text-sm text-destructive">
