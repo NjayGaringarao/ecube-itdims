@@ -3,10 +3,11 @@
 import { User } from "lucide-react";
 import { AppDialog } from "@/components/ui/app-dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import ListItemSmall from "@/components/ui/list-item-small";
+import { enumLabel } from "@/features/shared/utils/enum-label";
+import type { User as UserRecord } from "@/features/users/lib/types";
 
-type PickerUser = { id: string; name: string; username: string };
+type PickerUser = Pick<UserRecord, "id" | "name" | "username" | "role">;
 type Props<T> = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -34,25 +35,23 @@ export function ModalUserPicker<T extends PickerUser>({
       open={open}
       onOpenChange={onOpenChange}
       title="Add user"
-      description="Choose a user to add."
       variant="floating-medium"
     >
       <div className="space-y-4 p-4">
-        <div className="space-y-2">
-          <Label htmlFor="user-picker-search">Search users</Label>
-          <Input
-            id="user-picker-search"
-            placeholder="Search by name, username, or ID"
-            value={query}
-            onChange={(event) => onQueryChange(event.target.value)}
-          />
-        </div>
-        <div className="grid grid-cols-2 gap-3">
+        <Input
+          id="user-picker-search"
+          aria-label="Search users"
+          placeholder="Search by name, username, or ID"
+          value={query}
+          onChange={(event) => onQueryChange(event.target.value)}
+        />
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {filtered.map((user) => (
             <ListItemSmall
               key={user.id}
               title={user.name}
-              subtitle={[user.username]}
+              subtitle={[enumLabel(user.role)]}
               icon={<User className="size-6 text-background" />}
               onClick={() => onSelect(user)}
             />

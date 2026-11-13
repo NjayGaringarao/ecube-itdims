@@ -7,7 +7,7 @@ import { AppNavigation } from "./app-navigation";
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
-    <div className="flex h-full min-h-128 flex-col overflow-hidden bg-background">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
       <header className="flex h-16 shrink-0 items-center justify-between gap-4 bg-surface px-4 shadow sm:px-6">
         <AppBrand />
         <div className="flex shrink-0 items-center gap-2 sm:gap-4">

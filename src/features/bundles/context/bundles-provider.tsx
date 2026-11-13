@@ -13,10 +13,10 @@ import { deviceTypes } from "@/features/devices/constant/devices";
 import { BundlesContext } from "./bundles-context";
 // Inline fixtures for this page's UI preview; changes reset on reload.
 const users: BundleUser[] = [
-  { id: "2024-11-0001", name: "Enrique Corpus", username: "ecorpus" },
-  { id: "2026-07-0001", name: "Mathew Espejo", username: "mespejo" },
-  { id: "2026-07-0002", name: "Isabella Cruz", username: "icruz" },
-  { id: "2026-07-0003", name: "Gabriel Mendoza", username: "gmendoza" },
+  { id: "2024-11-0001", name: "Enrique Corpus", username: "ecorpus", role: "EXECUTIVE" },
+  { id: "2026-07-0001", name: "Mathew Espejo", username: "mespejo", role: "IT" },
+  { id: "2026-07-0002", name: "Isabella Cruz", username: "icruz", role: "AGENT" },
+  { id: "2026-07-0003", name: "Gabriel Mendoza", username: "gmendoza", role: "AGENT" },
 ];
 const deployments: BundleDeployment[] = [
   { id: "D-0001", name: "Workstation 01", type: "WORKSTATION", room_name: "Operations" },

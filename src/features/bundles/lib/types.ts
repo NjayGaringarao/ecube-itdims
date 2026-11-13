@@ -1,6 +1,7 @@
 import type { DeviceType } from "@/features/devices/lib/types";
+import type { RoleEnum } from "@/features/users/lib/types";
 
-export type BundleUser = { id: string; name: string; username: string };
+export type BundleUser = { id: string; name: string; username: string; role: RoleEnum };
 export type BundleDevice = {
   id: string;
   type: DeviceType;

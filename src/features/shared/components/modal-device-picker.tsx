@@ -50,13 +50,11 @@ export function ModalDevicePicker<T extends PickerDevice>({
       open={open}
       onOpenChange={onOpenChange}
       title="Add device"
-      description="Choose an available device to add."
       variant="floating-medium"
     >
       <div className="space-y-4 p-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_180px]">
           <div className="space-y-2">
-            <Label htmlFor="device-picker-search">Search devices</Label>
             <Input
               id="device-picker-search"
               placeholder="Search by ID, brand, model, or serial"
@@ -65,7 +63,6 @@ export function ModalDevicePicker<T extends PickerDevice>({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="device-picker-type">Type</Label>
             <Select
               id="device-picker-type"
               value={typeFilter}
@@ -80,7 +77,7 @@ export function ModalDevicePicker<T extends PickerDevice>({
             </Select>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {filtered.map((device) => (
             <ListItemSmall
               key={device.id}

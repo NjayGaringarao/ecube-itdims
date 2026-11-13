@@ -32,9 +32,11 @@ export const ConfirmDialog = ({
       open={open}
       onOpenChange={onOpenChange}
       title={title}
-      description={description}
-      contentClassName="w-full max-w-md"
+      contentClassName="w-full flex flex-col gap-4 max-w-md p-4"
     >
+      {description && (
+        <p className="text-sm text-muted-foreground">{description}</p>
+      )}
       <div className="flex justify-end gap-2 pt-2">
         <Button variant="outline" onClick={() => onOpenChange(false)}>
           {cancelLabel}
