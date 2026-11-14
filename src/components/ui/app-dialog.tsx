@@ -20,6 +20,7 @@ type AppDialogProps = {
   variant?: AppDialogVariant;
   contentClassName?: string;
   headerActions?: ReactNode;
+  onCloseAutoFocus?: (event: Event) => void;
 };
 
 export function AppDialog({
@@ -31,6 +32,7 @@ export function AppDialog({
   variant = "floating-small",
   contentClassName,
   headerActions,
+  onCloseAutoFocus,
 }: AppDialogProps) {
   const contentModeClassName =
     variant === "full-screen"
@@ -45,7 +47,7 @@ export function AppDialog({
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-overlay" />
-        <Dialog.Content className={cn("flex flex-col", contentModeClassName)}>
+        <Dialog.Content onCloseAutoFocus={onCloseAutoFocus} className={cn("flex flex-col", contentModeClassName)}>
           <div
             className={cn(
               "flex items-center justify-between gap-2 p-4",

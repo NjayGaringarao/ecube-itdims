@@ -4,9 +4,9 @@ import Link from "next/link";
 export function AppBrand() {
   return (
     <Link
-      href="/home"
+      href="/dashboard"
       className="flex min-w-0 items-center gap-2 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      aria-label="eCube home"
+      aria-label="eCube dashboard"
     >
       <Image
         alt="eCube Solutions"

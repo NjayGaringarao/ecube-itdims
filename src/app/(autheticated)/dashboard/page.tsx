@@ -1,7 +1,10 @@
-import React from "react";
+import DashboardWorkspace from "@/features/dashboard/components/dashboard-workspace";
+import { DashboardProvider } from "@/features/dashboard/context/dashboard-provider";
 
-const DashboardPage = () => {
-  return <div></div>;
-};
-
-export default DashboardPage;
+export default function DashboardPage() {
+  return (
+    <DashboardProvider>
+      <DashboardWorkspace />
+    </DashboardProvider>
+  );
+}

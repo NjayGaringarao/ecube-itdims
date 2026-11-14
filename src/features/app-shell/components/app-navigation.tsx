@@ -4,11 +4,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Popover } from "radix-ui";
-import { Boxes, Home, LayoutGrid, Monitor, ScrollText, Users, MapPin } from "lucide-react";
+import { Boxes, LayoutDashboard, LayoutGrid, Monitor, ScrollText, Users, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const navigationItems = [
-  { href: "/home", label: "Home", icon: Home },
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/users", label: "Users", icon: Users },
   { href: "/devices", label: "Devices", icon: Monitor },
   { href: "/bundles", label: "Bundles", icon: Boxes },
