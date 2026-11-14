@@ -1,6 +1,6 @@
 # Database setup
 
-The schema follows [the database contract](../docs/database-contract.md) and [migration plan](../docs/migrations-and-seeds-plan.md). Feature providers still use their existing inline data.
+The schema follows [the database contract](../docs/BP00-database-contract.md) and [migration plan](../docs/BP01-migrations-and-seeds-plan.md). Feature providers still use their existing inline data.
 
 ## Local setup
 

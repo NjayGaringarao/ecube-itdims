@@ -156,7 +156,7 @@ Bundle edits must atomically update the bundle, user links, device assignments, 
 
 ## Remaining integration decisions
 
-- IT and Executive can perform all existing management actions and read system logs. Every active user can edit their own picture, name, username, and password, but not their own ID, role, or status through My Profile. TL/Agent page access is limited to Dashboard and My Profile. See the [authorization plan](authentication-and-authorization-plan.md); dashboard data integration is deferred.
+- IT and Executive can perform all existing management actions and read system logs. Every active user can edit their own picture, name, username, and password, but not their own ID, role, or status through My Profile. TL/Agent page access is limited to Dashboard and My Profile. See the [authorization plan](BP02-authentication-and-authorization-plan.md); dashboard data integration is deferred.
 - Username syntax follows My Profile validation: lowercase letters/digits separated by single dots or underscores. Login trims and lowercases input; account provisioning confirms Auth email without sending verification mail.
 - Choose a concurrency strategy for stale form saves, such as checking the original `updated_at` on bundle updates.
 

@@ -1,13 +1,13 @@
 # Versioned Migrations and Seeds Plan
 
-Implement the [database contract](database-contract.md) as reproducible Supabase migrations. This phase creates the database foundation; feature providers and their inline mock data remain unchanged.
+Implement the [database contract](BP00-database-contract.md) as reproducible Supabase migrations. This phase creates the database foundation; feature providers and their inline mock data remain unchanged.
 
 ## Prerequisites
 
 - Use an admin-supplied text USER.id and a unique, required UUID USER.auth_id referencing Auth. Application user foreign keys use the text business ID; session authorization resolves through auth_id.
 - Inspect the existing Supabase configuration and migration history before generating files. The current `supabase/migration/` directory is singular; use the CLI-standard `supabase/migrations/` for versioned SQL.
 - Confirm room seed names from the deployment workspace and assign stable UUIDs. Existing sample room IDs are not UUIDs.
-- Follow the confirmed [authorization matrix](authentication-and-authorization-plan.md): IT/Executive management access and active users' self-profile access. Dashboard data integration remains deferred.
+- Follow the confirmed [authorization matrix](BP02-authentication-and-authorization-plan.md): IT/Executive management access and active users' self-profile access. Dashboard data integration remains deferred.
 
 ## Files and migration order
 
