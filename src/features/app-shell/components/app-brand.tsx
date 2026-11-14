@@ -4,9 +4,11 @@ import Link from "next/link";
 export function AppBrand() {
   return (
     <Link
-      href="/dashboard"
+      href="https://ecubebpo.solutions/"
+      target="_blank"
+      rel="noopener noreferrer"
       className="flex min-w-0 items-center gap-2 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      aria-label="eCube dashboard"
+      aria-label="eCube Official Website"
     >
       <Image
         alt="eCube Solutions"
