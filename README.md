@@ -17,7 +17,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. Preview workspaces are available directly at `/dashboard`, `/users`, `/devices`, `/bundles`, `/deployment`, and `/system-logs`.
+Open http://localhost:3000. Preview workspaces are available directly at `/me`, `/dashboard`, `/users`, `/devices`, `/bundles`, `/deployment`, and `/system-logs`.
 
 No Supabase service or environment variables are required for the current UI preview. Keep local credentials in `.env.local`, which is ignored by Git.
 
@@ -35,6 +35,7 @@ No Supabase service or environment variables are required for the current UI pre
 
 ## Features
 
+- **Me:** personal picture, name, username, and password form with change tracking, reset, and session-only saving. Username derives from the Auth email.
 - **Dashboard:** available inventory counts by device type with dialog lists. Only unbundled devices with inventory status are counted.
 - **Users:** enum roles (Executive, Team Leader, IT, Agent), Active/Inactive status, search and filters, profile editing, and activation/deactivation. IDs are editable during creation and read-only afterward.
 - **Devices:** inventory search, type filters, editable IDs during creation, identity and serial validation, condition/status editing, and confirmed deletion.

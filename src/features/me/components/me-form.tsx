@@ -1,0 +1,149 @@
+"use client";
+
+import { useRef } from "react";
+import { Upload, Trash2, CircleUserRound } from "lucide-react";
+import { Popover } from "radix-ui";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useMe } from "../context/use-me";
+import { Picture } from "@/components/ui/picture";
+import { roleOptions } from "@/features/users/constant/users";
+
+export function MeForm() {
+  const {
+    profile,
+    draft,
+    dirty,
+    error,
+    message,
+    updateDraft,
+    choosePicture,
+    reset,
+    save,
+  } = useMe();
+  const pictureInputRef = useRef<HTMLInputElement>(null);
+  return (
+    <form
+      aria-label="Profile"
+      className="flex flex-col gap-6"
+      onSubmit={(event) => {
+        event.preventDefault();
+        save();
+      }}
+      onReset={() => {
+        reset();
+      }}
+    >
+      <div className="space-y-3">
+        <input
+          ref={pictureInputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          aria-label="Choose picture"
+          hidden
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) choosePicture(file);
+            event.target.value = "";
+          }}
+        />
+        <Picture
+          src={draft.picture}
+          alt={draft.picture?.name || "Profile picture"}
+          size="xl"
+          fallback={
+            <CircleUserRound className="size-1/2 text-muted-foreground" />
+          }
+          options={
+            <div className="flex flex-col gap-1">
+              <Popover.Close asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="w-full justify-start"
+                  onClick={() => pictureInputRef.current?.click()}
+                >
+                  <Upload className="size-4" />
+                  {draft.picture ? "Change picture" : "Upload picture"}
+                </Button>
+              </Popover.Close>
+              {draft.picture && (
+                <Popover.Close asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="w-full justify-start"
+                    onClick={() => updateDraft({ picture: null })}
+                  >
+                    <Trash2 className="size-4" />
+                    Remove picture
+                  </Button>
+                </Popover.Close>
+              )}
+            </div>
+          }
+        />
+      </div>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor="me-id">User ID</Label>
+          <Input id="me-id" value={profile.id} disabled />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="me-role">Role</Label>
+          <Input
+            id="me-role"
+            value={
+              roleOptions.find((role) => role.id === profile.role)?.type ??
+              profile.role
+            }
+            disabled
+          />
+        </div>
+        <div className="space-y-2 2xl:col-span-2">
+          <Label htmlFor="me-name">Full Name</Label>
+          <Input
+            id="me-name"
+            value={draft.name}
+            onChange={(event) => updateDraft({ name: event.target.value })}
+            required
+            maxLength={120}
+            autoComplete="name"
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="me-username">Username</Label>
+          <Input
+            id="me-username"
+            value={draft.username}
+            onChange={(event) => updateDraft({ username: event.target.value })}
+            required
+            maxLength={64}
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+          />
+        </div>
+      </div>
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      {message && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {message}
+        </p>
+      )}
+      {dirty && (
+        <div className="mt-auto flex justify-end gap-2 border-t border-border pt-4">
+          <Button type="reset" variant="outline">
+            Reset
+          </Button>
+          <Button type="submit">Save</Button>
+        </div>
+      )}
+    </form>
+  );
+}
