@@ -57,18 +57,38 @@ export function DevicesList() {
           value={type}
           onChange={(event) => setType(event.target.value)}
         >
-          <option value="all">All types ({devices.length})</option>
+          <option value="all">All types</option>
           {deviceTypes.map((item) => (
             <option key={item} value={item}>
-              {enumLabel(item)} ({devices.filter((device) => device.type === item).length})
+              {enumLabel(item)}
             </option>
           ))}
         </Select>
-        <Select size="xs" className="w-auto" aria-label="Filter by device status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+        <Select
+          size="xs"
+          className="w-auto"
+          aria-label="Filter by device status"
+          value={statusFilter}
+          onChange={(event) => setStatusFilter(event.target.value)}
+        >
           <option value="all">All statuses</option>
-          {deviceStatuses.map((status) => <option key={status} value={status}>{enumLabel(status)}</option>)}
+          {deviceStatuses.map((status) => (
+            <option key={status} value={status}>
+              {enumLabel(status)}
+            </option>
+          ))}
         </Select>
-        <Select size="xs" className="w-auto" aria-label="Filter by device availability" value={availabilityFilter} onChange={(event) => setAvailabilityFilter(event.target.value as typeof availabilityFilter)}>
+        <Select
+          size="xs"
+          className="w-auto"
+          aria-label="Filter by device availability"
+          value={availabilityFilter}
+          onChange={(event) =>
+            setAvailabilityFilter(
+              event.target.value as typeof availabilityFilter,
+            )
+          }
+        >
           <option value="all">All availability</option>
           <option value="available">Available</option>
           <option value="in-use">On Use</option>
@@ -79,7 +99,9 @@ export function DevicesList() {
           <ListItemSmall
             key={device.id}
             title={`${device.id} ${device.brand} ${device.model}`}
-            subtitle={[device.serial_no, device.bundle?.name].filter(Boolean).join(" | ")}
+            subtitle={[device.serial_no, device.bundle?.name]
+              .filter(Boolean)
+              .join(" | ")}
             icon={<DeviceIcon type={device.type} />}
             annotations={
               <div className="flex flex-row items-center gap-1">

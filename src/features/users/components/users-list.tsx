@@ -53,11 +53,10 @@ export function UsersList() {
           value={role}
           onChange={(event) => onRoleChange(event.target.value)}
         >
-          <option value="all">All roles ({users.length})</option>
+          <option value="all">All roles</option>
           {roles.map((item) => (
             <option key={item.id} value={item.id}>
-              {item.type} (
-              {users.filter((user) => user.role === item.id).length})
+              {item.type}
             </option>
           ))}
         </Select>

@@ -37,11 +37,18 @@ export function BundlesList() {
         onChange={(event) => setQuery(event.target.value)}
       />
       <div className="flex flex-wrap items-center gap-2 -mt-2">
-        <Select size="xs" className="w-auto" aria-label="Filter by bundle deployment" value={deploymentFilter}
-          onChange={(event) => setDeploymentFilter(event.target.value as typeof deploymentFilter)}>
-          <option value="all">All bundles ({bundles.length})</option>
-          <option value="deployed">Deployed ({bundles.filter((bundle) => bundle.deployment_id !== null).length})</option>
-          <option value="undeployed">Undeployed ({bundles.filter((bundle) => bundle.deployment_id === null).length})</option>
+        <Select
+          size="xs"
+          className="w-auto"
+          aria-label="Filter by bundle deployment"
+          value={deploymentFilter}
+          onChange={(event) =>
+            setDeploymentFilter(event.target.value as typeof deploymentFilter)
+          }
+        >
+          <option value="all">All bundles</option>
+          <option value="deployed">Deployed </option>
+          <option value="undeployed">Undeployed</option>
         </Select>
       </div>
       <div className="min-h-0 flex-1 flex flex-col gap-0.5 overflow-y-auto pb-4">
