@@ -1,0 +1,88 @@
+"use client";
+
+import { Boxes, RobotArm } from "lucide-react";
+import { AppDialog } from "@/components/ui/app-dialog";
+import { Input } from "@/components/ui/input";
+import ListItemSmall from "@/components/ui/list-item-small";
+
+type PickerBundle = {
+  id: string;
+  name: string;
+  users: { name: string }[];
+  devices: { id: string }[];
+};
+type Props<T> = {
+  open: boolean;
+  onOpenChange: (isOpen: boolean) => void;
+  bundles: T[];
+  selectedBundleId?: string;
+  query: string;
+  onQueryChange: (query: string) => void;
+  onSelect: (bundle: T) => void;
+};
+
+export function ModalBundlePicker<T extends PickerBundle>({
+  open: isModalBundlePickerVisible,
+  onOpenChange,
+  bundles,
+  selectedBundleId,
+  query,
+  onQueryChange,
+  onSelect,
+}: Props<T>) {
+  const filtered = bundles.filter((bundle) =>
+    `${bundle.id} ${bundle.name}`
+      .toLowerCase()
+      .includes(query.trim().toLowerCase()),
+  );
+
+  return (
+    <AppDialog
+      open={isModalBundlePickerVisible}
+      onOpenChange={onOpenChange}
+      title="Select Bundle"
+      variant="floating-medium"
+    >
+      <div className="space-y-4 p-4">
+        <Input
+          id="bundle-picker-search"
+          aria-label="Search bundles"
+          placeholder="Search by bundle name or ID"
+          value={query}
+          onChange={(event) => onQueryChange(event.target.value)}
+        />
+
+        <div className="grid grid-cols-1 gap-x-3 gap-y-0.5 sm:grid-cols-2">
+          {filtered.map((bundle) => (
+            <ListItemSmall
+              key={bundle.id}
+              title={bundle.name}
+              subtitle={[
+                bundle.users.map((user) => user.name).join(", ") || "No users",
+              ]}
+              annotations={
+                <div
+                  className="flex flex-row text-sm items-center gap-1 text-muted-foreground"
+                  aria-label={`${bundle.devices.length} devices`}
+                >
+                  <RobotArm className="size-4 " />
+                  {bundle.devices.length}
+                </div>
+              }
+              icon={<Boxes className="size-6 text-background" />}
+              listType="modal"
+              isSelected={selectedBundleId === bundle.id}
+              onClick={() => onSelect(bundle)}
+            />
+          ))}
+        </div>
+        {!filtered.length && (
+          <p className="py-6 text-center text-sm text-muted-foreground">
+            No undeployed bundles match your search. Create a bundle in Bundles
+            first if needed.
+          </p>
+        )}
+      </div>
+    </AppDialog>
+  );
+}
