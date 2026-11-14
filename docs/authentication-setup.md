@@ -1,0 +1,36 @@
+# Authentication Setup
+
+## Configuration
+
+Use `.env.local` (see `.env.example`):
+
+- `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for server/browser clients.
+- Existing server variables `SUPABASE_PROJECT_URL` and `SUPABASE_PUBLISHABLE_KEY` are also supported for server-rendered login.
+- `SUPABASE_SECRET_KEY` is server-only and needed only for administrative operations. Never prefix it with `NEXT_PUBLIC`.
+
+Apply local migrations and provision an IT/Executive account using the [database setup](../supabase/README.md). Restart the development server after changing environment variables. Public signup and account provisioning are separate: users sign in with an administrator-created account.
+
+Local Auth configuration disables public signup. Restart an already-running local Supabase stack to apply that configuration change; mirror the disabled-signup setting when configuring a hosted project. Existing accounts and Admin API provisioning remain supported.
+
+## Behavior
+
+Login trims and lowercases usernames, accepts letters/digits separated by single dots or underscores, and appends `@gmail.com`. Passwords are passed unchanged to Supabase. No verification email flow is introduced. Logout signs out the current session.
+
+The proxy refreshes cookie sessions. Server pages verify Auth and resolve the active public user by auth_id. IT/Executive can open every workspace; TL/Agent can open Dashboard and My Profile only. Each protected page checks access independently of the shared layout. Navigation visibility follows the same role rules. Changes to role/status are checked on subsequent requests.
+
+App Shell provides the verified actor to client presentation. My Profile starts from that identity, but its saves/password updates/uploads remain local until the scheduled Me integration. Other feature providers retain their independent inline fixtures. Dashboard backend data and role-specific components remain deferred in the UI backlog.
+
+## Validation
+
+With Docker and local Supabase running:
+
+```powershell
+npx.cmd playwright test tests/browser/auth.spec.ts --project=desktop
+Get-Content supabase/tests/authorization.sql -Raw | docker exec -i supabase_db_ecube-itdims psql -U postgres -d postgres -v ON_ERROR_STOP=1
+```
+
+Browser tests create and clean up temporary local Auth/profile records. Existing workspace browser tests use a local IT session fixture. Run against the local stack configured in `.env.local`; do not point these tests at a hosted project.
+
+Auth tests cover denied anonymous access, invalid credentials, all four role routes/navigation, profile identity, session persistence across reload, logout, missing profiles, role/status changes, and server refresh after the cached session expiry is forced into the past. SQL tests cover self-profile access, denied role escalation, restricted inventory reads/writes, privileged RPC denial, and inactive accounts. Actual JWT-expiry timing and backend feature CRUD tests remain future integration checks.
+
+Implementation follows the [Supabase SSR guide](https://supabase.com/docs/guides/auth/server-side/nextjs) and the installed Next.js guides for Proxy, cookies, request-time rendering, and Suspense.

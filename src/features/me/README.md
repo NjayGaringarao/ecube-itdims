@@ -22,6 +22,6 @@ Username is derived from Auth email; saving maps it to username@gmail.com. Never
 
 ## Persistence Contract
 
-The current implementation owns inline data and saves only for the mounted session. Auth updates and file uploads are not connected; passwords are validated and discarded.
+The provider starts from the verified App Shell actor and Auth email. Changes still save only for the mounted session. Auth updates and file uploads are not connected; passwords are validated and discarded. Profile images accept JPEG, PNG, and WebP up to 20 MiB.
 
 For integration, add nullable USER.picture_file_id referencing FILE.id. FILE supports all content types with id, bucket, path, original_name, mime_type, size_bytes, nullable uploaded_by referencing USER.id, and created_at. Enforce unique (bucket, path). Store object locations, not expiring URLs. A picture must reference an allowed image type; upload success supplies picture_file_id. File removal/replacement must account for other references before deleting stored objects.

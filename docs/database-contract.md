@@ -156,8 +156,8 @@ Bundle edits must atomically update the bundle, user links, device assignments, 
 
 ## Remaining integration decisions
 
-- IT and Executive can create users. Define the remaining role/action permission matrix before implementing RLS; no other privileges are implied yet.
-- Define exact username syntax and normalization before account provisioning. Keep the existing no-verification login intention consistent across Auth configuration and server operations.
+- IT and Executive can perform all existing management actions and read system logs. Every active user can edit their own picture, name, username, and password, but not their own ID, role, or status through My Profile. TL/Agent page access is limited to Dashboard and My Profile. See the [authorization plan](authentication-and-authorization-plan.md); dashboard data integration is deferred.
+- Username syntax follows My Profile validation: lowercase letters/digits separated by single dots or underscores. Login trims and lowercases input; account provisioning confirms Auth email without sending verification mail.
 - Choose a concurrency strategy for stale form saves, such as checking the original `updated_at` on bundle updates.
 
 These decisions do not require additional entities in the ERD.

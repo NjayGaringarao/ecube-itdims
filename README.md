@@ -4,9 +4,9 @@ IT Device Inventory Management System for eCube Solutions. Provides administrati
 
 ## Current Scope
 
-The application is a UI prototype. Each feature owns its inline sample data and local preview state, which resets when that feature unmounts or the page reloads. Users, Devices, Bundles, and Deployment are independent; no centralized record store or cross-feature persistence mechanism is imposed. System Logs remains a read-only fixture viewer.
+Authentication is connected to Supabase. Management features still own their inline sample data and local state, which resets when that feature unmounts or the page reloads. Users, Devices, Bundles, and Deployment remain independent; no centralized record store or cross-feature persistence mechanism is imposed. System Logs remains a read-only fixture viewer.
 
-Supabase configuration is included for future integration. Authentication, persistent CRUD, database constraints, room seeding, and audit logging are not connected. The sign-in screen and authenticated route group do not enforce access control yet. Deployment is an interactive room map backed by its own preview records.
+Versioned database migrations, constraints, room seeds, and backend transaction functions are included. Real login/logout and server-side page access are enforced: IT/Executive can open all workspaces; TL/Agent can open Dashboard and My Profile. Feature CRUD and audit-log views are not connected to database records yet. Dashboard data integration is deferred.
 
 ## Getting Started
 
@@ -17,9 +17,9 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. Preview workspaces are available directly at `/me`, `/dashboard`, `/users`, `/devices`, `/bundles`, `/deployment`, and `/system-logs`.
+Open http://localhost:3000 and sign in with an administrator-provisioned account. Workspaces are protected according to the current actor's active status and role.
 
-No Supabase service or environment variables are required for the current UI preview. Keep local credentials in `.env.local`, which is ignored by Git.
+Configure Supabase and bootstrap the first administrator using the [authentication setup](docs/authentication-setup.md) and [database setup](supabase/README.md). Keep credentials in `.env.local`, which is ignored by Git.
 
 ## Commands
 
@@ -57,6 +57,7 @@ src/
     ui/                 Shared visual primitives
   features/
     dashboard/          Available inventory overview
+    app-shell/          Session identity, access, navigation, and application frame
     users/              User workspace
     devices/            Device workspace
     bundles/            Bundle workspace and relationship management
@@ -83,7 +84,7 @@ Read the feature guides for responsibilities and constraints: [Dashboard](src/fe
 - Keep system logs read-only and exclude secrets from metadata; generate audit records at the mutation boundary during backend integration.
 - Follow [AGENTS.md](AGENTS.md) and consult the installed Next.js documentation before changing framework-dependent code.
 
-Browser checks use Playwright with an installed Chrome on Windows (set `PLAYWRIGHT_CHANNEL` to override). On other platforms, run `npx playwright install chromium` first. The test runner reuses a running development server or starts one.
+Browser checks require local Supabase with migrations applied and use temporary test accounts. They use Playwright with an installed Chrome on Windows (set `PLAYWRIGHT_CHANNEL` to override). On other platforms, run `npx playwright install chromium` first. The test runner reuses a running development server or starts one.
 
 The map follows [the deployment plan](docs/deployment-map-plan.md). Domain tests cover finite bounds, coordinate conversion, occupancy, swapping, removal, and relationship integrity.
 

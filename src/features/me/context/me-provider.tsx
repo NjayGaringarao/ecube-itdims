@@ -1,18 +1,15 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { passwordPattern } from "@/constants/regex";
 import type { MeAuth, MeDraft, MeProfile } from "../lib/types";
+import { useActor } from "@/features/app-shell/context/use-actor";
 import { MeContext } from "./me-context";
 
-const initialProfile: MeProfile = {
-  id: "1",
-  name: "Enrique Corpus",
-  role: "EXECUTIVE",
-  picture_file_id: null,
-};
-const initialAuth: MeAuth = { email: "ecorpus@gmail.com" };
-
 export function MeProvider({ children }: { children: ReactNode }) {
+  const actor = useActor();
+  const initialProfile: MeProfile = { id: actor.id, name: actor.name, role: actor.role, picture_file_id: actor.picture_file_id };
+  const initialAuth: MeAuth = { email: actor.email };
   const [profile, setProfile] = useState(initialProfile);
   const [auth, setAuth] = useState(initialAuth);
   const [picture, setPicture] = useState<File | null>(null);
@@ -29,9 +26,8 @@ export function MeProvider({ children }: { children: ReactNode }) {
   const [passwordMessage, setPasswordMessage] = useState("");
   const passwordDirty =
     draft.password.length > 0 || draft.repeatPassword.length > 0;
-  // Existing rule: at least eight characters, with at least one non-whitespace character.
   const passwordValid =
-    /^(?=[\s\S]{8,}$)(?=[\s\S]*\S)[\s\S]*$/.test(draft.password) &&
+    passwordPattern.test(draft.password) &&
     draft.password === draft.repeatPassword;
   const dirty =
     draft.name !== profile.name ||
@@ -55,8 +51,8 @@ export function MeProvider({ children }: { children: ReactNode }) {
       setError("Choose a JPG, PNG, or WebP image.");
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setError("Choose an image no larger than 5 MB.");
+    if (file.size > 20 * 1024 * 1024) {
+      setError("Choose an image no larger than 20 MB.");
       return;
     }
     updateDraft({ picture: file });

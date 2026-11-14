@@ -1,6 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useActionState } from "react";
+import { useActor } from "../context/use-actor";
+import { canAccessPage } from "../lib/access";
+import { signOut } from "../actions/auth";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Popover } from "radix-ui";
@@ -28,6 +31,8 @@ const navigationItems = [
 ];
 
 export function AppNavigation() {
+  const actor = useActor();
+  const [logoutState, logoutAction, logoutPending] = useActionState(signOut, { error: "" });
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 
@@ -53,7 +58,7 @@ export function AppNavigation() {
           className="z-50 w-56 max-w-[calc(100vw-24px)] rounded-sm border border-border bg-surface p-2 shadow-lg"
         >
           <nav aria-label="Main navigation" className="flex flex-col gap-1">
-            {navigationItems.map(({ href, label, icon: Icon }) => {
+            {navigationItems.filter(item => canAccessPage(actor.role, item.href)).map(({ href, label, icon: Icon }) => {
               const active =
                 pathname === href || pathname.startsWith(`${href}/`);
               return (
@@ -75,12 +80,13 @@ export function AppNavigation() {
               );
             })}
             <div className="mt-1 border-t border-border pt-1">
-              <Button asChild variant="ghost" className="w-full justify-start">
-                <Link href="/" onClick={() => setOpen(false)}>
+              <form action={logoutAction}>
+              <Button type="submit" disabled={logoutPending} variant="ghost" className="w-full justify-start">
                   <LogOut className="size-4" />
-                  Logout
-                </Link>
+                  {logoutPending ? "Signing out…" : "Logout"}
               </Button>
+              {logoutState.error && <p role="alert" className="text-sm text-destructive">{logoutState.error}</p>}
+              </form>
             </div>
           </nav>
           <Popover.Arrow className="fill-surface" />

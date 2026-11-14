@@ -1,6 +1,19 @@
 // Run only on a trusted server/terminal. No credentials are stored in this file.
+import { existsSync } from "node:fs";
+import { loadEnvFile } from "node:process";
+import { fileURLToPath } from "node:url";
+
+// Resolve from the script so this also works outside the project directory.
+// Existing terminal variables take precedence over values in these files.
+for (const name of [".env.local", ".env"]) {
+  const path = fileURLToPath(new URL(`../${name}`, import.meta.url));
+  if (existsSync(path)) loadEnvFile(path);
+}
+const env = process.env;
+const supabaseUrl = env.SUPABASE_URL || env.SUPABASE_PROJECT_URL || env.NEXT_PUBLIC_SUPABASE_URL;
+if (!supabaseUrl)
+  throw new Error("Missing SUPABASE_URL, SUPABASE_PROJECT_URL, or NEXT_PUBLIC_SUPABASE_URL");
 const required = [
-  "SUPABASE_URL",
   "SUPABASE_SECRET_KEY",
   "BOOTSTRAP_USER_ID",
   "BOOTSTRAP_USERNAME",
@@ -10,12 +23,12 @@ const required = [
 ];
 for (const name of required)
   if (!process.env[name]) throw new Error(`Missing ${name}`);
-const env = process.env;
+
 if (!["IT", "EXECUTIVE"].includes(env.BOOTSTRAP_ROLE))
   throw new Error("Bootstrap role must be IT or EXECUTIVE");
-if (!/^[a-z0-9._-]+$/.test(env.BOOTSTRAP_USERNAME))
+if (!/^[a-z0-9]+(?:[._][a-z0-9]+)*$/.test(env.BOOTSTRAP_USERNAME))
   throw new Error(
-    "Use a lowercase username containing letters, digits, dots, underscores or hyphens",
+    "Use lowercase letters/digits separated by single dots or underscores",
   );
 if (env.BOOTSTRAP_PASSWORD.length < 8 || !/\S/.test(env.BOOTSTRAP_PASSWORD))
   throw new Error(
@@ -24,7 +37,7 @@ if (env.BOOTSTRAP_PASSWORD.length < 8 || !/\S/.test(env.BOOTSTRAP_PASSWORD))
 for (const name of ["BOOTSTRAP_USER_ID", "BOOTSTRAP_NAME"])
   if (!env[name].trim() || env[name] !== env[name].trim())
     throw new Error(`${name} must be nonempty and trimmed`);
-const base = env.SUPABASE_URL.replace(/\/$/, "");
+const base = supabaseUrl.replace(/\/$/, "");
 const headers = {
   apikey: env.SUPABASE_SECRET_KEY,
   "Content-Type": "application/json",

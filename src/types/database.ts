@@ -1,307 +1,527 @@
-﻿
-export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+﻿export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
 
 export type Database = {
-  
-  "public": {
-          Tables: {
-            "bundle": {
-                  Row: {
-                    "created_at": string,"deployment_id": string | null,"id": string,"name": string,"updated_at": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"deployment_id"?: string | null,"id"?: string,"name": string,"updated_at"?: string
-                  }
-                  Update: {
-                    "created_at"?: string,"deployment_id"?: string | null,"id"?: string,"name"?: string,"updated_at"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "bundle_deployment_fk"
-      columns: ["deployment_id"]
-isOneToOne: true
-      referencedRelation: "deployment"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"deployment": {
-                  Row: {
-                    "coordinate_x": number,"coordinate_y": number,"id": string,"name": string,"room_id": string,"type": Database["public"]['Enums']["deployment_type_enum"]
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "coordinate_x": number,"coordinate_y": number,"id"?: string,"name": string,"room_id": string,"type": Database["public"]['Enums']["deployment_type_enum"]
-                  }
-                  Update: {
-                    "coordinate_x"?: number,"coordinate_y"?: number,"id"?: string,"name"?: string,"room_id"?: string,"type"?: Database["public"]['Enums']["deployment_type_enum"]
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "deployment_room_fk"
-      columns: ["room_id"]
-isOneToOne: false
-      referencedRelation: "room"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"device": {
-                  Row: {
-                    "brand": string,"bundle_id": string | null,"condition": Database["public"]['Enums']["device_condition_enum"],"id": string,"model": string,"serial_no": string,"status": Database["public"]['Enums']["device_status_enum"],"type": Database["public"]['Enums']["device_type_enum"]
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "brand": string,"bundle_id"?: string | null,"condition": Database["public"]['Enums']["device_condition_enum"],"id": string,"model": string,"serial_no": string,"status"?: Database["public"]['Enums']["device_status_enum"],"type": Database["public"]['Enums']["device_type_enum"]
-                  }
-                  Update: {
-                    "brand"?: string,"bundle_id"?: string | null,"condition"?: Database["public"]['Enums']["device_condition_enum"],"id"?: string,"model"?: string,"serial_no"?: string,"status"?: Database["public"]['Enums']["device_status_enum"],"type"?: Database["public"]['Enums']["device_type_enum"]
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "device_bundle_fk"
-      columns: ["bundle_id"]
-isOneToOne: false
-      referencedRelation: "bundle"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"file": {
-                  Row: {
-                    "bucket": string,"created_at": string,"id": string,"mime_type": string,"original_name": string,"path": string,"size_bytes": number,"uploaded_by": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "bucket": string,"created_at"?: string,"id"?: string,"mime_type": string,"original_name": string,"path": string,"size_bytes": number,"uploaded_by"?: string | null
-                  }
-                  Update: {
-                    "bucket"?: string,"created_at"?: string,"id"?: string,"mime_type"?: string,"original_name"?: string,"path"?: string,"size_bytes"?: number,"uploaded_by"?: string | null
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "file_uploader_fk"
-      columns: ["uploaded_by"]
-isOneToOne: false
-      referencedRelation: "user"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"room": {
-                  Row: {
-                    "id": string,"name": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "id"?: string,"name": string
-                  }
-                  Update: {
-                    "id"?: string,"name"?: string
-                  }
-                  Relationships: [
-                    
-                  ]
-                },"system_log": {
-                  Row: {
-                    "created_at": string,"id": string,"metadata": NonNullable<Json>,"title": string,"type": Database["public"]['Enums']["system_log_type_enum"]
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"id"?: string,"metadata"?: NonNullable<Json>,"title": string,"type": Database["public"]['Enums']["system_log_type_enum"]
-                  }
-                  Update: {
-                    "created_at"?: string,"id"?: string,"metadata"?: NonNullable<Json>,"title"?: string,"type"?: Database["public"]['Enums']["system_log_type_enum"]
-                  }
-                  Relationships: [
-                    
-                  ]
-                },"user": {
-                  Row: {
-                    "auth_id": string,"id": string,"name": string,"picture_file_id": string | null,"role": Database["public"]['Enums']["role_enum"],"status": Database["public"]['Enums']["user_status_enum"]
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "auth_id": string,"id": string,"name": string,"picture_file_id"?: string | null,"role": Database["public"]['Enums']["role_enum"],"status"?: Database["public"]['Enums']["user_status_enum"]
-                  }
-                  Update: {
-                    "auth_id"?: string,"id"?: string,"name"?: string,"picture_file_id"?: string | null,"role"?: Database["public"]['Enums']["role_enum"],"status"?: Database["public"]['Enums']["user_status_enum"]
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "user_picture_fk"
-      columns: ["picture_file_id"]
-isOneToOne: false
-      referencedRelation: "file"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"user_bundle": {
-                  Row: {
-                    "bundle_id": string,"created_at": string,"id": string,"user_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "bundle_id": string,"created_at"?: string,"id"?: string,"user_id": string
-                  }
-                  Update: {
-                    "bundle_id"?: string,"created_at"?: string,"id"?: string,"user_id"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "user_bundle_bundle_fk"
-      columns: ["bundle_id"]
-isOneToOne: false
-      referencedRelation: "bundle"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "user_bundle_user_fk"
-      columns: ["user_id"]
-isOneToOne: false
-      referencedRelation: "user"
-      referencedColumns: ["id"]
-    }
-                  ]
-                }
-          }
-          Views: {
-            [_ in never]: never
-          }
-          Functions: {
-            "delete_bundle":
-{ Args: { "p_actor": string,"p_id": string }; Returns: undefined
-                           },
-"move_deployment":
-{ Args: { "p_actor": string,"p_id": string,"p_name": string,"p_room": string,"p_type": Database["public"]['Enums']["deployment_type_enum"],"p_x": number,"p_y": number }; Returns: undefined
-                           },
-"place_bundle":
-{ Args: { "p_actor": string,"p_bundle": string,"p_name": string,"p_room": string,"p_type": Database["public"]['Enums']["deployment_type_enum"],"p_x": number,"p_y": number }; Returns: string
-                           },
-"remove_bundle_deployment":
-{ Args: { "p_actor": string,"p_bundle": string }; Returns: undefined
-                           },
-"save_bundle":
-{ Args: { "p_actor": string,"p_device_ids": (string)[],"p_expected_updated_at"?: string,"p_id"?: string,"p_name": string,"p_user_ids": (string)[] }; Returns: string
-                           },
-"swap_deployments":
-{ Args: { "p_actor": string,"p_first": string,"p_second": string }; Returns: undefined
-                           }
-          }
-          Enums: {
-            "deployment_type_enum": "WORKSTATION"|"NETWORK","device_condition_enum": "NEW"|"GOOD"|"FAIR"|"POOR","device_status_enum": "INVENTORY"|"FOR_DISPOSAL"|"DISPOSED","device_type_enum": "MACHINE"|"KEYBOARD"|"MOUSE"|"HEADSET"|"WEBCAM"|"ROUTER"|"SWITCH"|"FIREWALL"|"LOAD_BALANCER"|"CHAIR"|"NETWORK_CABINET","role_enum": "EXECUTIVE"|"TL"|"IT"|"AGENT","system_log_type_enum": "USER_CREATED"|"USER_UPDATED"|"USER_DISABLED"|"DEVICE_CREATED"|"DEVICE_UPDATED"|"DEVICE_STATUS_CHANGED"|"BUNDLE_CREATED"|"BUNDLE_UPDATED"|"BUNDLE_DELETED"|"DEPLOYMENT_CREATED"|"DEPLOYMENT_UPDATED"|"DEPLOYMENT_DELETED","user_status_enum": "ACTIVE"|"INACTIVE"
-          }
-          CompositeTypes: {
-            [_ in never]: never
-          }
-        }
-}
+  public: {
+    Tables: {
+      bundle: {
+        Row: {
+          created_at: string;
+          deployment_id: string | null;
+          id: string;
+          name: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          deployment_id?: string | null;
+          id?: string;
+          name: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          deployment_id?: string | null;
+          id?: string;
+          name?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "bundle_deployment_fk";
+            columns: ["deployment_id"];
+            isOneToOne: true;
+            referencedRelation: "deployment";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      deployment: {
+        Row: {
+          coordinate_x: number;
+          coordinate_y: number;
+          id: string;
+          name: string;
+          room_id: string;
+          type: Database["public"]["Enums"]["deployment_type_enum"];
+        };
+        ComputedFields: never;
+        Insert: {
+          coordinate_x: number;
+          coordinate_y: number;
+          id?: string;
+          name: string;
+          room_id: string;
+          type: Database["public"]["Enums"]["deployment_type_enum"];
+        };
+        Update: {
+          coordinate_x?: number;
+          coordinate_y?: number;
+          id?: string;
+          name?: string;
+          room_id?: string;
+          type?: Database["public"]["Enums"]["deployment_type_enum"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "deployment_room_fk";
+            columns: ["room_id"];
+            isOneToOne: false;
+            referencedRelation: "room";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      device: {
+        Row: {
+          brand: string;
+          bundle_id: string | null;
+          condition: Database["public"]["Enums"]["device_condition_enum"];
+          id: string;
+          model: string;
+          serial_no: string;
+          status: Database["public"]["Enums"]["device_status_enum"];
+          type: Database["public"]["Enums"]["device_type_enum"];
+        };
+        ComputedFields: never;
+        Insert: {
+          brand: string;
+          bundle_id?: string | null;
+          condition: Database["public"]["Enums"]["device_condition_enum"];
+          id: string;
+          model: string;
+          serial_no: string;
+          status?: Database["public"]["Enums"]["device_status_enum"];
+          type: Database["public"]["Enums"]["device_type_enum"];
+        };
+        Update: {
+          brand?: string;
+          bundle_id?: string | null;
+          condition?: Database["public"]["Enums"]["device_condition_enum"];
+          id?: string;
+          model?: string;
+          serial_no?: string;
+          status?: Database["public"]["Enums"]["device_status_enum"];
+          type?: Database["public"]["Enums"]["device_type_enum"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "device_bundle_fk";
+            columns: ["bundle_id"];
+            isOneToOne: false;
+            referencedRelation: "bundle";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      file: {
+        Row: {
+          bucket: string;
+          created_at: string;
+          id: string;
+          mime_type: string;
+          original_name: string;
+          path: string;
+          size_bytes: number;
+          uploaded_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          bucket: string;
+          created_at?: string;
+          id?: string;
+          mime_type: string;
+          original_name: string;
+          path: string;
+          size_bytes: number;
+          uploaded_by?: string | null;
+        };
+        Update: {
+          bucket?: string;
+          created_at?: string;
+          id?: string;
+          mime_type?: string;
+          original_name?: string;
+          path?: string;
+          size_bytes?: number;
+          uploaded_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "file_uploader_fk";
+            columns: ["uploaded_by"];
+            isOneToOne: false;
+            referencedRelation: "user";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      room: {
+        Row: {
+          id: string;
+          name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          name: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+        };
+        Relationships: [];
+      };
+      system_log: {
+        Row: {
+          created_at: string;
+          id: string;
+          metadata: NonNullable<Json>;
+          title: string;
+          type: Database["public"]["Enums"]["system_log_type_enum"];
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          metadata?: NonNullable<Json>;
+          title: string;
+          type: Database["public"]["Enums"]["system_log_type_enum"];
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          metadata?: NonNullable<Json>;
+          title?: string;
+          type?: Database["public"]["Enums"]["system_log_type_enum"];
+        };
+        Relationships: [];
+      };
+      user: {
+        Row: {
+          auth_id: string;
+          id: string;
+          name: string;
+          picture_file_id: string | null;
+          role: Database["public"]["Enums"]["role_enum"];
+          status: Database["public"]["Enums"]["user_status_enum"];
+        };
+        ComputedFields: never;
+        Insert: {
+          auth_id: string;
+          id: string;
+          name: string;
+          picture_file_id?: string | null;
+          role: Database["public"]["Enums"]["role_enum"];
+          status?: Database["public"]["Enums"]["user_status_enum"];
+        };
+        Update: {
+          auth_id?: string;
+          id?: string;
+          name?: string;
+          picture_file_id?: string | null;
+          role?: Database["public"]["Enums"]["role_enum"];
+          status?: Database["public"]["Enums"]["user_status_enum"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "user_picture_fk";
+            columns: ["picture_file_id"];
+            isOneToOne: false;
+            referencedRelation: "file";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      user_bundle: {
+        Row: {
+          bundle_id: string;
+          created_at: string;
+          id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bundle_id: string;
+          created_at?: string;
+          id?: string;
+          user_id: string;
+        };
+        Update: {
+          bundle_id?: string;
+          created_at?: string;
+          id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "user_bundle_bundle_fk";
+            columns: ["bundle_id"];
+            isOneToOne: false;
+            referencedRelation: "bundle";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "user_bundle_user_fk";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "user";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      delete_bundle: {
+        Args: { p_actor: string; p_id: string };
+        Returns: undefined;
+      };
+      move_deployment: {
+        Args: {
+          p_actor: string;
+          p_id: string;
+          p_name: string;
+          p_room: string;
+          p_type: Database["public"]["Enums"]["deployment_type_enum"];
+          p_x: number;
+          p_y: number;
+        };
+        Returns: undefined;
+      };
+      place_bundle: {
+        Args: {
+          p_actor: string;
+          p_bundle: string;
+          p_name: string;
+          p_room: string;
+          p_type: Database["public"]["Enums"]["deployment_type_enum"];
+          p_x: number;
+          p_y: number;
+        };
+        Returns: string;
+      };
+      remove_bundle_deployment: {
+        Args: { p_actor: string; p_bundle: string };
+        Returns: undefined;
+      };
+      save_bundle: {
+        Args: {
+          p_actor: string;
+          p_device_ids: string[];
+          p_expected_updated_at?: string;
+          p_id?: string;
+          p_name: string;
+          p_user_ids: string[];
+        };
+        Returns: string;
+      };
+      swap_deployments: {
+        Args: { p_actor: string; p_first: string; p_second: string };
+        Returns: undefined;
+      };
+    };
+    Enums: {
+      deployment_type_enum: "WORKSTATION" | "NETWORK";
+      device_condition_enum: "NEW" | "GOOD" | "FAIR" | "POOR";
+      device_status_enum: "INVENTORY" | "FOR_DISPOSAL" | "DISPOSED";
+      device_type_enum:
+        | "MACHINE"
+        | "KEYBOARD"
+        | "MOUSE"
+        | "HEADSET"
+        | "WEBCAM"
+        | "ROUTER"
+        | "SWITCH"
+        | "FIREWALL"
+        | "LOAD_BALANCER"
+        | "CHAIR"
+        | "NETWORK_CABINET";
+      role_enum: "EXECUTIVE" | "TL" | "IT" | "AGENT";
+      system_log_type_enum:
+        | "USER_CREATED"
+        | "USER_UPDATED"
+        | "USER_DISABLED"
+        | "DEVICE_CREATED"
+        | "DEVICE_UPDATED"
+        | "DEVICE_STATUS_CHANGED"
+        | "BUNDLE_CREATED"
+        | "BUNDLE_UPDATED"
+        | "BUNDLE_DELETED"
+        | "DEPLOYMENT_CREATED"
+        | "DEPLOYMENT_UPDATED"
+        | "DEPLOYMENT_DELETED";
+      user_status_enum: "ACTIVE" | "INACTIVE";
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+};
 
-type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+type DefaultSchema = DatabaseWithoutInternals[Extract<
+  keyof Database,
+  "public"
+>];
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never
-> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
-      Row: infer R
+      Row: infer R;
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
-  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
-      Row: infer R
-    }
-    ? R
-    : never
-  : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never
-> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Insert: infer I
+      Insert: infer I;
     }
     ? I
     : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-      Insert: infer I
-    }
-    ? I
-    : never
-  : never
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never
-> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Update: infer U
+      Update: infer U;
     }
     ? U
     : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-      Update: infer U
-    }
-    ? U
-    : never
-  : never
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
   EnumName extends DefaultSchemaEnumNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never
-> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+    : never = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
-  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
-  : never
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never;
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
   CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never
-> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+    : never = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
-  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
-  : never
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never;
 
 export const Constants = {
-  "public": {
-          Enums: {
-            "deployment_type_enum": ["WORKSTATION", "NETWORK"],"device_condition_enum": ["NEW", "GOOD", "FAIR", "POOR"],"device_status_enum": ["INVENTORY", "FOR_DISPOSAL", "DISPOSED"],"device_type_enum": ["MACHINE", "KEYBOARD", "MOUSE", "HEADSET", "WEBCAM", "ROUTER", "SWITCH", "FIREWALL", "LOAD_BALANCER", "CHAIR", "NETWORK_CABINET"],"role_enum": ["EXECUTIVE", "TL", "IT", "AGENT"],"system_log_type_enum": ["USER_CREATED", "USER_UPDATED", "USER_DISABLED", "DEVICE_CREATED", "DEVICE_UPDATED", "DEVICE_STATUS_CHANGED", "BUNDLE_CREATED", "BUNDLE_UPDATED", "BUNDLE_DELETED", "DEPLOYMENT_CREATED", "DEPLOYMENT_UPDATED", "DEPLOYMENT_DELETED"],"user_status_enum": ["ACTIVE", "INACTIVE"]
-          }
-        }
-} as const
+  public: {
+    Enums: {
+      deployment_type_enum: ["WORKSTATION", "NETWORK"],
+      device_condition_enum: ["NEW", "GOOD", "FAIR", "POOR"],
+      device_status_enum: ["INVENTORY", "FOR_DISPOSAL", "DISPOSED"],
+      device_type_enum: [
+        "MACHINE",
+        "KEYBOARD",
+        "MOUSE",
+        "HEADSET",
+        "WEBCAM",
+        "ROUTER",
+        "SWITCH",
+        "FIREWALL",
+        "LOAD_BALANCER",
+        "CHAIR",
+        "NETWORK_CABINET",
+      ],
+      role_enum: ["EXECUTIVE", "TL", "IT", "AGENT"],
+      system_log_type_enum: [
+        "USER_CREATED",
+        "USER_UPDATED",
+        "USER_DISABLED",
+        "DEVICE_CREATED",
+        "DEVICE_UPDATED",
+        "DEVICE_STATUS_CHANGED",
+        "BUNDLE_CREATED",
+        "BUNDLE_UPDATED",
+        "BUNDLE_DELETED",
+        "DEPLOYMENT_CREATED",
+        "DEPLOYMENT_UPDATED",
+        "DEPLOYMENT_DELETED",
+      ],
+      user_status_enum: ["ACTIVE", "INACTIVE"],
+    },
+  },
+} as const;

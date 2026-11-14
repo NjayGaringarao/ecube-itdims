@@ -42,20 +42,22 @@ The SQL test uses rollback-only fixtures. It checks assignment conflicts, duplic
 
 ## First administrator
 
-Set these environment variables in a trusted terminal: `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `BOOTSTRAP_USER_ID`, `BOOTSTRAP_USERNAME`, `BOOTSTRAP_PASSWORD`, `BOOTSTRAP_NAME`, and `BOOTSTRAP_ROLE` (`IT` or `EXECUTIVE`). Run:
+Set these variables in `.env.local` or your terminal: `SUPABASE_SECRET_KEY`, `BOOTSTRAP_USER_ID`, `BOOTSTRAP_USERNAME`, `BOOTSTRAP_PASSWORD`, `BOOTSTRAP_NAME`, and `BOOTSTRAP_ROLE` (`IT` or `EXECUTIVE`). For the URL, use `SUPABASE_URL`, the existing `SUPABASE_PROJECT_URL`, or `NEXT_PUBLIC_SUPABASE_URL`. Run:
 
 ```powershell
 node scripts/bootstrap-admin.mjs
 ```
 
-Credentials are never seeded or committed. The script creates an email-confirmed Auth account and its public profile, and attempts Auth cleanup if profile creation fails. It is a one-time provisioning command, not a repeatable reference seed. Clear secret environment variables after use. General username policy is still pending; the bootstrap accepts lowercase letters, digits, dots, underscores, and hyphens.
+The script automatically loads `.env.local`, then `.env` for missing values; existing terminal variables take precedence. Native environment-file loading requires Node.js 20.12 or later.
+
+Credentials are never seeded or committed. The script creates an email-confirmed Auth account and its public profile, and attempts Auth cleanup if profile creation fails. It is a one-time provisioning command, not a repeatable reference seed. Clear secret environment variables after use. Usernames use lowercase letters/digits separated by single dots or underscores, matching login and My Profile validation.
 
 ## Access boundary
 
-Authenticated clients can read their own active profile. Other table/storage policies await the approved role matrix. IT/Executive account administration will be checked by the server using the access predicate when that flow is connected.
+Authenticated clients can read/update their own active profile's name and owned picture reference. IT/Executive can read management data and mutate devices. Account/role administration and transactional bundle/deployment changes use authorized server operations when those features connect. TL/Agent receive no inventory data grants; dashboard integration remains deferred.
 
 Bundle/deployment RPCs are executable only by the trusted service role. They use invoker permissions, validate an active actor, and write logs in the same transaction. The server must derive the actor from the verified session and authorize the specific operation before calling them; actor input alone is not proof of authorization. Do not expose a generic service-role RPC proxy.
 
-Profile bucket limit is 20 MiB (20 * 1024 * 1024 bytes). The existing UI limit and feature log constants are unchanged and must be aligned when those features connect to the backend. Storage object policies and upload compensation are pending that integration.
+Profile bucket limit is 20 MiB (20 * 1024 * 1024 bytes), matching the Me UI limit. Active users can upload to their own Auth UUID folder; replacement uses new object keys. Storage cleanup and upload compensation remain part of Me integration. Feature log constants still need the deployment events when logs connect.
 
 Room seeds use stable UUIDs and preserve existing records on conflicts. Production reference provisioning is explicit; local reset seeds do not automatically provision production. No remote database has been modified.

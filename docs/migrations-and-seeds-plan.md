@@ -7,7 +7,7 @@ Implement the [database contract](database-contract.md) as reproducible Supabase
 - Use an admin-supplied text USER.id and a unique, required UUID USER.auth_id referencing Auth. Application user foreign keys use the text business ID; session authorization resolves through auth_id.
 - Inspect the existing Supabase configuration and migration history before generating files. The current `supabase/migration/` directory is singular; use the CLI-standard `supabase/migrations/` for versioned SQL.
 - Confirm room seed names from the deployment workspace and assign stable UUIDs. Existing sample room IDs are not UUIDs.
-- Confirm remaining role permissions before adding access policies. Only IT/Executive user creation has been agreed so far.
+- Follow the confirmed [authorization matrix](authentication-and-authorization-plan.md): IT/Executive management access and active users' self-profile access. Dashboard data integration remains deferred.
 
 ## Files and migration order
 
