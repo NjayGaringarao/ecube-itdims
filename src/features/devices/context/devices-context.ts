@@ -1,17 +1,21 @@
 "use client";
 
 import { createContext } from "react";
-import type { Device } from "@/features/devices/lib/types";
+import type { Device, DeviceWithBundle } from "@/features/devices/lib/types";
 
 export type DeviceDraft = Device & { error: string };
 export type DevicesContextValue = {
   devices: Device[];
-  filtered: Device[];
+  filtered: DeviceWithBundle[];
   selected: Device | null;
   selectedId: string | null;
   mode: "view" | "edit" | "create" | null;
   query: string;
   type: string;
+  statusFilter: string;
+  availabilityFilter: "all" | "available" | "in-use";
+  setStatusFilter: (value: string) => void;
+  setAvailabilityFilter: (value: "all" | "available" | "in-use") => void;
   notice: string;
   deleting: boolean;
   draft: DeviceDraft;

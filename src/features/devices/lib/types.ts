@@ -16,4 +16,7 @@ export type Device = {
   status: DeviceStatus;
 };
 export type DeviceValues = Device;
+export type DeviceWithBundle = Device & {
+  bundle: { id: string; name: string } | null;
+};
 
