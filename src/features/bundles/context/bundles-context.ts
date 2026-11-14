@@ -18,6 +18,8 @@ export type BundlesContextValue = {
   selectedId: string | null;
   mode: "view" | "edit" | "create" | null;
   query: string;
+  deploymentFilter: "all" | "deployed" | "undeployed";
+  setDeploymentFilter: (value: "all" | "deployed" | "undeployed") => void;
   notice: string;
   deleting: boolean;
   draft: BundleDraft;

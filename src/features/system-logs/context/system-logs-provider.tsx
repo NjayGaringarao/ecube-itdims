@@ -123,9 +123,10 @@ const initialSystemLogs: SystemLog[] = [
 export function SystemLogsProvider({ children }: { children: ReactNode }) {
   const [query, setQuery] = useState("");
   const [type, setType] = useState("all");
+  const [sortOrder, setSortOrder] = useState<"date-desc" | "date-asc">("date-desc");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const systemLogs = [...initialSystemLogs].sort(
-    (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at),
+    (a, b) => (sortOrder === "date-desc" ? -1 : 1) * (Date.parse(a.created_at) - Date.parse(b.created_at)),
   );
   const types = [...systemLogTypes];
   const filteredSystemLogs = systemLogs.filter(
@@ -145,6 +146,8 @@ export function SystemLogsProvider({ children }: { children: ReactNode }) {
         types,
         query,
         type,
+        sortOrder,
+        setSortOrder,
         selected,
         setQuery,
         setType,
@@ -152,6 +155,7 @@ export function SystemLogsProvider({ children }: { children: ReactNode }) {
         clearFilters: () => {
           setQuery("");
           setType("all");
+          setSortOrder("date-desc");
         },
         close: () => setSelectedId(null),
       }}

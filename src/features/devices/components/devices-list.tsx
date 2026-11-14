@@ -3,7 +3,7 @@
 import { MapPin, Plus } from "lucide-react";
 import { DeviceIcon } from "@/features/shared/utils/device-icon";
 import ListItemSmall from "@/components/ui/list-item-small";
-import { FilterChipGroup } from "@/components/ui/filter-chip-group";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { deviceTypes } from "@/features/devices/lib/types";
@@ -44,19 +44,23 @@ export function DevicesList() {
         value={query}
         onChange={(event) => setQuery(event.target.value)}
       />
-      <FilterChipGroup
-        value={type}
-        onChange={setType}
-        options={[
-          { value: "all", label: "All", count: devices.length },
-          ...deviceTypes.map((item) => ({
-            value: item,
-            label: enumLabel(item),
-            count: devices.filter((device) => device.type === item).length,
-          })),
-        ]}
-      />
-      <div className="min-h-0 flex-1 space-y-1 overflow-y-auto pb-4">
+      <div className="flex flex-wrap items-center gap-2 -mt-2">
+        <Select
+          size="xs"
+          className="w-auto"
+          aria-label="Filter by device type"
+          value={type}
+          onChange={(event) => setType(event.target.value)}
+        >
+          <option value="all">All types ({devices.length})</option>
+          {deviceTypes.map((item) => (
+            <option key={item} value={item}>
+              {enumLabel(item)} ({devices.filter((device) => device.type === item).length})
+            </option>
+          ))}
+        </Select>
+      </div>
+      <div className="min-h-0 flex-1 flex flex-col gap-0.5 overflow-y-auto pb-4">
         {filtered.map((device) => (
           <ListItemSmall
             key={device.id}

@@ -46,7 +46,7 @@ export function ModalUserPicker<T extends PickerUser>({
           onChange={(event) => onQueryChange(event.target.value)}
         />
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-3 gap-y-0.5">
           {filtered.map((user) => (
             <ListItemSmall
               key={user.id}
@@ -54,6 +54,7 @@ export function ModalUserPicker<T extends PickerUser>({
               subtitle={[enumLabel(user.role)]}
               icon={<User className="size-6 text-background" />}
               onClick={() => onSelect(user)}
+              listType="modal"
             />
           ))}
         </div>

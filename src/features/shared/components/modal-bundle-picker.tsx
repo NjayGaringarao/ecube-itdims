@@ -52,7 +52,7 @@ export function ModalBundlePicker<T extends PickerBundle>({
           onChange={(event) => onQueryChange(event.target.value)}
         />
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-x-3 gap-y-0.5 sm:grid-cols-2">
           {filtered.map((bundle) => (
             <ListItemSmall
               key={bundle.id}

@@ -36,7 +36,6 @@ const ListItemSmall = ({
   listType = "layout",
 }: ListItemSmallProps) => {
   const isSubtitleArray = Array.isArray(subtitle);
-  const isSubtitleAnElement = React.isValidElement(subtitle);
 
   return (
     <div
@@ -87,7 +86,13 @@ const ListItemSmall = ({
             ))}
           </div>
         )}
-        {isSubtitleAnElement && subtitle}
+        {!isSubtitleArray && (
+          typeof subtitle === "string" || typeof subtitle === "number" ? (
+            <p className="text-xs text-foreground/70 text-start line-clamp-1">
+              {subtitle}
+            </p>
+          ) : subtitle
+        )}
       </div>
       </button>
       <div className="h-full flex flex-col items-center p-2">

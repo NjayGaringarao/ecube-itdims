@@ -4,6 +4,7 @@ import { Package, Plus, RobotArm, User } from "lucide-react";
 import ListItemSmall from "@/components/ui/list-item-small";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { useBundles } from "@/features/bundles/context/use-bundles";
 
 export function BundlesList() {
@@ -12,6 +13,8 @@ export function BundlesList() {
     filtered,
     selectedId,
     query,
+    deploymentFilter,
+    setDeploymentFilter,
     notice,
     setQuery,
     selectBundle,
@@ -33,7 +36,15 @@ export function BundlesList() {
         value={query}
         onChange={(event) => setQuery(event.target.value)}
       />
-      <div className="min-h-0 flex-1 space-y-1 overflow-y-auto pb-4">
+      <div className="flex flex-wrap items-center gap-2 -mt-2">
+        <Select size="xs" className="w-auto" aria-label="Filter by bundle deployment" value={deploymentFilter}
+          onChange={(event) => setDeploymentFilter(event.target.value as typeof deploymentFilter)}>
+          <option value="all">All bundles ({bundles.length})</option>
+          <option value="deployed">Deployed ({bundles.filter((bundle) => bundle.deployment_id !== null).length})</option>
+          <option value="undeployed">Undeployed ({bundles.filter((bundle) => bundle.deployment_id === null).length})</option>
+        </Select>
+      </div>
+      <div className="min-h-0 flex-1 flex flex-col gap-0.5 overflow-y-auto pb-4">
         {filtered.map((bundle) => (
           <ListItemSmall
             key={bundle.id}
@@ -62,10 +73,10 @@ export function BundlesList() {
           <div className="py-12 text-center">
             <p className="font-medium">No bundles found</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Try another search or user.
+              Try another search or deployment filter.
             </p>
             <Button variant="outline" className="mt-3" onClick={clearSearch}>
-              Clear Search
+              Clear filters
             </Button>
           </div>
         )}

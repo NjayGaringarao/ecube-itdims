@@ -14,14 +14,26 @@ export function UserProfile() {
         <FieldView label="Full name" value={user.name} />
         <FieldView
           label="Role"
-          value={roles.find((role) => role.id === user.role)?.type ?? "Unknown role"}
+          value={
+            roles.find((role) => role.id === user.role)?.type ?? "Unknown role"
+          }
         />
         <FieldView label="Username" value={user.username} />
-        <FieldView label="Status" value={user.status === "ACTIVE" ? "Active" : "Inactive"} />
+        <FieldView
+          label="Status"
+          value={user.status === "ACTIVE" ? "Active" : "Inactive"}
+        />
       </div>
       <div className="flex flex-row gap-2 self-end">
-        <Button variant="outline" onClick={onEdit}>Edit user</Button>
-        <Button variant={user.status === "ACTIVE" ? "destructive" : "secondary"} onClick={toggleStatus}>{user.status === "ACTIVE" ? "Disable user" : "Activate user"}</Button>
+        <Button variant="outline" onClick={onEdit}>
+          Edit user
+        </Button>
+        <Button
+          variant={user.status === "ACTIVE" ? "destructive" : "secondary"}
+          onClick={toggleStatus}
+        >
+          {user.status === "ACTIVE" ? "Disable user" : "Activate user"}
+        </Button>
       </div>
     </div>
   );

@@ -113,6 +113,7 @@ export function BundlesProvider({ children }: { children: ReactNode }) {
     devices: devices.filter((device) => device.bundle_id === bundle.id),
   }));
   const [query, setQuery] = useState("");
+  const [deploymentFilter, setDeploymentFilter] = useState<"all" | "deployed" | "undeployed">("all");
   const [userFilter, setUserFilter] = useState("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mode, setMode] = useState<"view" | "edit" | "create" | null>(null);
@@ -133,6 +134,7 @@ export function BundlesProvider({ children }: { children: ReactNode }) {
       )
       .join(" ");
     return (
+      (deploymentFilter === "all" || (deploymentFilter === "deployed" ? bundle.deployment_id !== null : bundle.deployment_id === null)) &&
       (userFilter === "all" ||
         bundle.users.some((user) => user.id === userFilter)) &&
       `${bundle.name} ${userSearch} ${deviceSearch}`
@@ -283,6 +285,8 @@ export function BundlesProvider({ children }: { children: ReactNode }) {
         selected,
         mode,
         query,
+        deploymentFilter,
+        setDeploymentFilter,
         notice,
         deleting,
         draft,
@@ -370,6 +374,7 @@ export function BundlesProvider({ children }: { children: ReactNode }) {
             device_ids: current.device_ids.filter((value) => value !== id),
           })),
         clearSearch: () => {
+          setDeploymentFilter("all");
           setQuery("");
           setUserFilter("all");
         },

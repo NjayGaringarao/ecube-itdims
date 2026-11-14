@@ -16,6 +16,8 @@ export function SystemLogsList() {
     types,
     query,
     type,
+    sortOrder,
+    setSortOrder,
     selected,
     setQuery,
     setType,
@@ -27,18 +29,20 @@ export function SystemLogsList() {
       <h2 className="text-xl font-semibold">System logs</h2>
       <Input
         id="log-search"
+        aria-label="Search system logs"
         placeholder="Search by ID, event, user, or device"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
       />
 
       {/* Filter */}
-      <div className="flex flex-row items-center justify-between gap-1 -mt-2">
+      <div className="flex flex-wrap items-center gap-2 -mt-2">
         <Select
           id="log-type"
+          aria-label="Filter by event type"
           size="xs"
           value={type}
-          className="max-w-[200px]"
+          className="w-auto"
           onChange={(event) => setType(event.target.value)}
         >
           <option value="all">All events</option>
@@ -50,18 +54,19 @@ export function SystemLogsList() {
         </Select>
 
         <Select
-          id="log-type"
+          id="log-sort"
+          aria-label="Sort system logs"
           size="xs"
-          value={type}
-          className="max-w-[200px]"
-          onChange={(event) => setType(event.target.value)}
+          value={sortOrder}
+          className="w-auto"
+          onChange={(event) => setSortOrder(event.target.value as typeof sortOrder)}
         >
           <option value="date-desc">Newest to Oldest</option>
           <option value="date-asc">Oldest to Newest</option>
         </Select>
       </div>
 
-      <div className="min-h-0 flex-1 space-y-1 overflow-y-auto pb-4">
+      <div className="min-h-0 flex-1 flex flex-col gap-0.5 overflow-y-auto pb-4">
         {filteredSystemLogs.map((log) => (
           <ListItemSmall
             key={log.id}

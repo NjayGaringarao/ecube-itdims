@@ -9,6 +9,8 @@ export type SystemLogsContextValue = {
   types: string[];
   query: string;
   type: string;
+  sortOrder: "date-desc" | "date-asc";
+  setSortOrder: (value: "date-desc" | "date-asc") => void;
   selected: SystemLog | null;
   setQuery: (value: string) => void;
   setType: (value: string) => void;
