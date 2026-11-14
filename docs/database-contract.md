@@ -1,0 +1,163 @@
+# Database Contract
+
+This contract refines the supplied ERD for backend integration. It does not introduce migrations or change the current UI. Names below follow the ERD (`public.user`, `public.file`, and `public.system_log`); quote identifiers in SQL where necessary.
+
+## Conventions
+
+- All fields are required unless marked nullable. All primary keys are immutable.
+- User and device IDs are manually supplied, trimmed, nonempty `text`. Supabase generates the Auth UUID stored in USER.auth_id. Other IDs are generated UUIDs.
+- Timestamps use `timestamptz` with database defaults of `now()`. The database maintains `bundle.updated_at` on bundle edits and membership changes.
+- Names, brands, models, and serial numbers must be trimmed and nonempty. Unique names and serial numbers are compared case-insensitively using unique expression indexes on `lower(...)`.
+- Foreign keys are indexed, except where a primary key or unique index already provides the required index.
+
+## Tables
+
+### USER
+
+| Field | Type | Rule |
+| --- | --- | --- |
+| id | text | Primary key; admin-supplied user ID, such as `2024-11-0001` |
+| auth_id | uuid | Unique FK to `auth.users.id` |
+| role | RoleEnum | Explicitly selected on account creation |
+| picture_file_id | uuid | Nullable FK to FILE |
+| name | text | Nonempty |
+| status | UserStatusEnum | Default `ACTIVE` |
+
+IT and Executive administrators create users through the users page using the existing business ID format. The trusted server creates the Auth account, then stores its generated UUID in `auth_id` alongside the admin-supplied public `id`. Both identifiers remain immutable after creation. Supabase's [profile relationship guide](https://supabase.com/docs/guides/auth/managing-user-data) describes referencing the managed Auth identity with a UUID.
+
+Application relationships reference `public.user.id`. Session identity resolves through `public.user.auth_id = auth.uid()`; authorization must not compare the business ID directly with the Auth UUID. The unique, required `auth_id` prevents multiple public profiles from sharing an Auth account.
+
+Each public user has exactly one Auth account. Username and password are not stored here. Username is the Auth email local part, and login maps it to `<username>@gmail.com`. Creation and username changes must use the same normalization and validation. Public reads must expose a safe user projection rather than granting access to `auth.users`.
+
+Inactive users cannot access protected data even if an existing Auth session remains valid. Use deactivation rather than routine hard deletion. Account provisioning must handle failure between Auth creation and profile creation, including cleanup of an orphaned account.
+
+### FILE
+
+| Field | Type | Rule |
+| --- | --- | --- |
+| id | uuid | Generated primary key |
+| bucket | text | Storage bucket identifier |
+| path | text | Storage object key |
+| original_name | text | Original filename; replaces ambiguous `name` |
+| mime_type | text | Validated content type |
+| size_bytes | bigint | Nonnegative |
+| uploaded_by | text | Nullable FK to USER.id |
+| created_at | timestamptz | Database generated |
+
+Unique `(bucket, path)`. Store object identifiers rather than expiring signed URLs or file contents. This table supports images, documents, and other future file types; attachment-specific restrictions belong to their upload flow. Profile pictures accept JPEG, PNG, and WebP up to 20 MB (20 * 1024 * 1024 bytes), to be enforced consistently by the UI, backend, and storage bucket configuration. The existing UI limit must be updated during integration.
+
+Use private storage and authorized access. Upload, metadata creation, and storage cleanup require compensation because storage operations are not part of a database transaction. Replace a picture by linking the new file before cleaning up the old unreferenced file. Do not delete an object still referenced elsewhere.
+
+### ROOM
+
+| Field | Type | Rule |
+| --- | --- | --- |
+| id | uuid | Generated primary key; stable seed IDs |
+| name | text | Nonempty; case-insensitively unique |
+
+Seeded reference records; normal UI operations do not create rooms.
+
+### DEPLOYMENT
+
+| Field | Type | Rule |
+| --- | --- | --- |
+| id | uuid | Generated primary key |
+| room_id | uuid | FK to ROOM |
+| name | text | Nonempty |
+| coordinate_x | integer | Signed grid coordinate |
+| coordinate_y | integer | Signed grid coordinate |
+| type | DeploymentTypeEnum | Explicitly selected |
+
+Unique `(room_id, coordinate_x, coordinate_y)`. Coordinates describe grid cells, independent of zoom and viewport pixels. Deployment names are labels and need not be unique.
+
+Each deployment represents an occupied cell with exactly one bundle. Create the deployment and attach its bundle in one transaction. Removing or moving away its bundle deletes the old deployment record; moving the same deployment within a room can update its coordinates. Swaps must be atomic and avoid intermediate coordinate uniqueness conflicts.
+
+### BUNDLE
+
+| Field | Type | Rule |
+| --- | --- | --- |
+| id | uuid | Generated primary key |
+| name | text | Nonempty; case-insensitively unique |
+| deployment_id | uuid | Nullable, unique FK to DEPLOYMENT |
+| updated_at | timestamptz | Database maintained |
+| created_at | timestamptz | Database generated |
+
+A bundle can be undeployed, contain zero or more devices, and be shared by zero or more users. Unique `deployment_id` prevents multiple bundles occupying the same deployment. A deferred constraint trigger must also reject any deployment left without a bundle at transaction commit; the FK and unique constraint alone do not enforce that direction.
+
+### USER_BUNDLE
+
+| Field | Type | Rule |
+| --- | --- | --- |
+| id | uuid | Generated primary key |
+| user_id | text | FK to USER.id |
+| bundle_id | uuid | FK to BUNDLE |
+| created_at | timestamptz | Database generated |
+
+Unique `(user_id, bundle_id)`. This is current membership, not assignment history. Removing a user removes only the link; it does not replace other bundle users or delete their account.
+
+### DEVICE
+
+| Field | Type | Rule |
+| --- | --- | --- |
+| id | text | Primary key; manually supplied asset ID |
+| bundle_id | uuid | Nullable FK to BUNDLE |
+| type | DeviceTypeEnum | Explicitly selected |
+| brand | text | Nonempty |
+| model | text | Nonempty |
+| serial_no | text | Nonempty; case-insensitively unique |
+| condition | DeviceConditionEnum | Explicitly selected |
+| status | DeviceStatusEnum | Default `INVENTORY` |
+
+A device belongs to at most one bundle. Availability is derived from `bundle_id`; do not store a second availability column. In the existing UI, the availability filter means unbundled versus bundled, while the dashboard counts only unbundled devices whose status is `INVENTORY`.
+
+Retain that distinction for initial integration: status and assignment are independent, and a status change does not silently detach a device. Whether disposal should require detachment is a future business-policy decision, not an implicit constraint.
+
+### SYSTEM_LOG
+
+| Field | Type | Rule |
+| --- | --- | --- |
+| id | uuid | Generated primary key |
+| title | text | Nonempty event summary |
+| type | SystemLogTypeEnum | Supported event type |
+| metadata | jsonb | Object; default `{}` |
+| created_at | timestamptz | Database generated |
+
+Append-only, generated by trusted backend operations. Include actor ID, affected record IDs, and safe change details in metadata. Never include passwords, tokens, or privileged credentials. Preserve historical identifiers even if their records are later removed. Index `(created_at, id)` for stable pagination and `(type, created_at, id)` for type filtering.
+
+## Enums
+
+| Enum | Values |
+| --- | --- |
+| RoleEnum | `EXECUTIVE`, `TL`, `IT`, `AGENT` |
+| UserStatusEnum | `ACTIVE`, `INACTIVE` |
+| DeviceTypeEnum | `MACHINE`, `KEYBOARD`, `MOUSE`, `HEADSET`, `WEBCAM`, `ROUTER`, `SWITCH`, `FIREWALL`, `LOAD_BALANCER`, `CHAIR`, `NETWORK_CABINET` |
+| DeviceConditionEnum | `NEW`, `GOOD`, `FAIR`, `POOR` |
+| DeviceStatusEnum | `INVENTORY`, `FOR_DISPOSAL`, `DISPOSED` |
+| DeploymentTypeEnum | `WORKSTATION`, `NETWORK` |
+| SystemLogTypeEnum | `USER_CREATED`, `USER_UPDATED`, `USER_DISABLED`, `DEVICE_CREATED`, `DEVICE_UPDATED`, `DEVICE_STATUS_CHANGED`, `BUNDLE_CREATED`, `BUNDLE_UPDATED`, `BUNDLE_DELETED`, `DEPLOYMENT_CREATED`, `DEPLOYMENT_UPDATED`, `DEPLOYMENT_DELETED` |
+
+The deployment events extend the current feature constants; update those constants during integration. Record deployment creation, edits/moves, and deletion using their corresponding events. File changes can be included in related user events without introducing file event types yet.
+
+## Deletion and transaction rules
+
+| Operation | Result |
+| --- | --- |
+| Delete Auth account | Restrict while its public USER exists; use a controlled administrative cleanup flow |
+| Delete USER | Restricted while USER_BUNDLE links exist; normally deactivate instead. FILE.uploaded_by becomes null |
+| Delete FILE metadata | Referencing USER.picture_file_id becomes null; storage cleanup is explicit |
+| Delete ROOM | Restrict while deployments reference it |
+| Delete BUNDLE | Cascade USER_BUNDLE links; set DEVICE.bundle_id to null; delete its deployment in the same transaction |
+| Remove bundle from cell | Set BUNDLE.deployment_id to null and delete its deployment in the same transaction |
+| Delete DEPLOYMENT | Restrict while a bundle references it; detach through the operation above |
+| Delete DEVICE | Explicit administrative action; disposal normally preserves the record |
+| Delete SYSTEM_LOG | Not permitted through normal application operations |
+
+Bundle edits must atomically update the bundle, user links, device assignments, deployment changes, and relevant logs. Check assignment eligibility under transaction locks or conditional updates to prevent concurrent operations taking the same device or bundle. Database mutations and their logs should commit together; Auth and storage operations require separate recovery handling.
+
+## Remaining integration decisions
+
+- IT and Executive can create users. Define the remaining role/action permission matrix before implementing RLS; no other privileges are implied yet.
+- Define exact username syntax and normalization before account provisioning. Keep the existing no-verification login intention consistent across Auth configuration and server operations.
+- Choose a concurrency strategy for stale form saves, such as checking the original `updated_at` on bundle updates.
+
+These decisions do not require additional entities in the ERD.
