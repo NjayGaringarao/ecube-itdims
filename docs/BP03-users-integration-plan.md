@@ -87,6 +87,6 @@ Users listing, search, filtering, account creation, editing, and activation chan
 
 ## Implementation status
 
-Implemented in the Users provider, feature-local server actions, and individual Users RPC migrations 801–806, with the private manager-check helper in migration 550. The password inputs now use separate draft fields and shared validation constants. Search/filter/pagination run in the database; usernames remain derived from Auth email. Create retries use Auth operation metadata, and partial credential failures preserve the form with an explicit error.
+Implemented in the Users provider, feature-local server actions, and individual Users RPC migrations 802–806, with provisioning RPCs in 800–801 and the private manager-check helper in migration 550. The password inputs now use separate draft fields and shared validation constants. Search/filter/pagination run in the database; usernames remain derived from Auth email. Create retries use Auth operation metadata, and partial credential failures preserve the form with an explicit error.
 
 Local SQL tests cover pagination, filters, manager access, stale writes, provisioning recovery, and idempotent audit events. Desktop/touch browser tests cover account creation, login, persisted edits, password matching, credential changes, partial-save retry, and activation changes. External-service outages and cleanup failure still require operational review; the UI reports uncertainty rather than promising cross-service atomicity.

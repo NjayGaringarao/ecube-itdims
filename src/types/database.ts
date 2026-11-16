@@ -281,10 +281,6 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      create_bootstrap_profile: {
-        Args: { p_auth: string; p_values: Json };
-        Returns: undefined;
-      };
       create_managed_profile: {
         Args: {
           p_actor: string;
@@ -292,10 +288,6 @@ export type Database = {
           p_operation: string;
           p_values: Json;
         };
-        Returns: undefined;
-      };
-      create_script_profile: {
-        Args: { p_auth: string; p_values: Json };
         Returns: undefined;
       };
       delete_bundle: {
@@ -346,6 +338,14 @@ export type Database = {
           p_y: number;
         };
         Returns: string;
+      };
+      provision_initial_admin: {
+        Args: { p_auth: string; p_values: Json };
+        Returns: undefined;
+      };
+      provision_users: {
+        Args: { p_auth: string; p_values: Json };
+        Returns: undefined;
       };
       recover_user_provision: {
         Args: { p_actor: string; p_operation: string };

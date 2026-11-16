@@ -42,7 +42,7 @@ The SQL test uses rollback-only fixtures. It checks assignment conflicts, duplic
 
 ## First administrator
 
-Apply migrations through 807. Keep `SUPABASE_SECRET_KEY` and the URL (`SUPABASE_URL`, `SUPABASE_PROJECT_URL`, or `NEXT_PUBLIC_SUPABASE_URL`) in `.env.local` or your terminal. Copy [admin.example.json](../scripts/admin.example.json) to `scripts/admin.json` and fill in the account details, including an initial password and role (`IT` or `EXECUTIVE`). Run:
+Apply migrations through 800. Keep `SUPABASE_SECRET_KEY` and the URL (`SUPABASE_URL`, `SUPABASE_PROJECT_URL`, or `NEXT_PUBLIC_SUPABASE_URL`) in `.env.local` or your terminal. Copy [admin.example.json](../scripts/admin.example.json) to `scripts/admin.json` and fill in the account details, including an initial password and role (`IT` or `EXECUTIVE`). Run:
 
 ```powershell
 node scripts/bootstrap-admin.mjs
@@ -54,10 +54,10 @@ Credentials are never seeded or committed. The script creates an email-confirmed
 
 ## Multiple users
 
-Copy [users.example.json](../scripts/users.example.json) to `scripts/users.json` and fill in the user records and passwords. The script uses only the Supabase URL and server secret key from `.env.local`; it does not read `admin.json`, sign in as an administrator, or require actor/operation IDs. Apply migrations through 806 before running.
+Copy [users.example.json](../scripts/users.example.json) to `scripts/users.json` and fill in the user records and passwords. The script uses only the Supabase URL and server secret key from `.env.local`; it does not read `admin.json`, sign in as an administrator, or require actor/operation IDs. Apply migrations through 801 before running.
 
 ```powershell
-node scripts/insert-multiple-users.mjs
+node scripts/seed-users.mjs
 ```
 
 The script creates Auth accounts, public profiles, and audit events attributed to system provisioning (`source: bulk-provision`, no human actor). Each account is processed independently; the batch is not atomic. Reruns skip existing profiles only when their ID and Auth email match. They do not edit existing records or reset passwords.
