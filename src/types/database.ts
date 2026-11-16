@@ -281,6 +281,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      create_bootstrap_profile: {
+        Args: { p_auth: string; p_values: Json };
+        Returns: undefined;
+      };
       create_managed_profile: {
         Args: {
           p_actor: string;

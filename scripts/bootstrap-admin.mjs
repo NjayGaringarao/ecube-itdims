@@ -1,5 +1,6 @@
 // Run only on a trusted server/terminal.
 // No credentials are stored in this file.
+// Requires migration 807; profile creation is audited as bootstrap provisioning.
 
 import { existsSync, readFileSync } from "node:fs";
 import { loadEnvFile } from "node:process";
@@ -86,12 +87,14 @@ const account = await request("/auth/v1/admin/users", "POST", {
   email_confirm: true,
 });
 try {
-  await request("/rest/v1/user", "POST", {
-    id: config.id,
-    auth_id: account.id,
-    name: config.name,
-    role: config.role,
-    status: "ACTIVE",
+  await request("/rest/v1/rpc/create_bootstrap_profile", "POST", {
+    p_auth: account.id,
+    p_values: {
+      id: config.id,
+      name: config.name,
+      username: config.username,
+      role: config.role,
+    },
   });
 } catch (error) {
   try {

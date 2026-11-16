@@ -32,3 +32,9 @@ Part 4 of the [backend implementation plan](backend-implementation-plan.md), bef
 ## Completion criteria
 
 Public USER audit events originate from database triggers, existing mutation paths retain their permissions and recovery behavior, and the approach is documented for subsequent feature integrations. Credential events remain explicitly generated until a separate Auth audit design is agreed.
+
+## Implementation status
+
+Implemented in migration 703, the existing profile RPCs, and the bootstrap RPC in migration 807. Protected context is keyed by transaction and backend connection, restored after RPC calls, and unavailable to authenticated clients. User triggers whitelist profile fields and ignore no-op updates. Credential logging remains explicit in its existing RPC.
+
+Rollback-only SQL coverage in `supabase/tests/user-audit.sql` verifies direct SQL, authenticated edits, picture-reference changes, bootstrap/bulk/manager sources, self-disable/demotion, retry deduplication, context spoofing/isolation, and rollback when an audit insert fails. No application accounts or logs are retained by those tests.

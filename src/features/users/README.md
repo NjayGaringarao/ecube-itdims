@@ -26,6 +26,8 @@ Reads derive usernames from Auth email through a manager-only database function.
 
 Profile mutations and their logs commit together. Auth operations run separately; partial failures keep the draft and report which work needs retry or administrative recovery. Provisioning retries reconcile the operation's Auth account before cleanup. The provider owns request/pending states and ignores stale search responses.
 
+Database triggers generate public USER audit events, including direct SQL and approved self-profile writes. RPCs supply verified transaction-scoped actor context without inserting profile logs themselves. Bootstrap/bulk provisioning use explicit system sources. Credential events remain explicit after Auth succeeds and are correlated separately from profile events.
+
 Draft changes remain separate from saved records until submission. Preserve drafts across responsive layout changes; clear them when the editing session ends or its target changes.
 
 ## Constraints

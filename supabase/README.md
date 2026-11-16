@@ -42,7 +42,7 @@ The SQL test uses rollback-only fixtures. It checks assignment conflicts, duplic
 
 ## First administrator
 
-Keep `SUPABASE_SECRET_KEY` and the URL (`SUPABASE_URL`, `SUPABASE_PROJECT_URL`, or `NEXT_PUBLIC_SUPABASE_URL`) in `.env.local` or your terminal. Copy [admin.example.json](../scripts/admin.example.json) to `scripts/admin.json` and fill in the account details, including an initial password and role (`IT` or `EXECUTIVE`). Run:
+Apply migrations through 807. Keep `SUPABASE_SECRET_KEY` and the URL (`SUPABASE_URL`, `SUPABASE_PROJECT_URL`, or `NEXT_PUBLIC_SUPABASE_URL`) in `.env.local` or your terminal. Copy [admin.example.json](../scripts/admin.example.json) to `scripts/admin.json` and fill in the account details, including an initial password and role (`IT` or `EXECUTIVE`). Run:
 
 ```powershell
 node scripts/bootstrap-admin.mjs
@@ -65,6 +65,18 @@ The script creates Auth accounts, public profiles, and audit events attributed t
 No retry-state or lock files are used. Old `users.state.*` files are ignored by the script. An uncertain Auth creation without a confirmed public profile requires manual review; the script never adopts an existing Auth account automatically.
 
 `scripts/.gitignore` excludes local configs and retry bookkeeping; only examples are committed. Local config files contain credentials: keep them private and remove them after provisioning when no longer needed.
+
+## User audit logging
+
+Public USER inserts and meaningful changes to name, role, status, or picture_file_id are audited by database triggers in migration 703. No-op updates are ignored. Disabling records an update and a disable event. Manager RPCs establish verified attribution and an operation ID in protected transaction/connection context, then restore it after the write. Authenticated self-profile writes derive their actor from Auth identity and ignore client-supplied audit settings.
+
+Bootstrap and bulk scripts use system sources (`bootstrap` and `bulk-provision`) with no human actor. Unattributed service-key writes use `service-role`; manual SQL uses `manual-sql`. Metadata contains whitelisted field changes and a `profile` stage. Credential events remain explicit after Auth succeeds and use the `credentials` stage; no Auth-table triggers are introduced.
+
+```powershell
+Get-Content supabase/tests/user-audit.sql -Raw | docker exec -i supabase_db_ecube-itdims psql -U postgres -d postgres -v ON_ERROR_STOP=1
+```
+
+The test is rollback-only and checks attribution, retries, context isolation, no-op handling, and atomic rollback when audit insertion fails. Apply the same pattern to other features as they integrate; their existing RPC audit writes are unchanged for now.
 
 ## Access boundary
 
