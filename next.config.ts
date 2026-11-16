@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Keep local integration checks separate from an active development server.
+  distDir:
+    process.env.DEVICES_TEST_BUILD === "1" ? ".next-devices-test" : ".next",
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

@@ -1,5 +1,4 @@
 "use client";
-
 import { MapPin, Plus } from "lucide-react";
 import { DeviceIcon } from "@/features/shared/utils/device-icon";
 import ListItemSmall from "@/components/ui/list-item-small";
@@ -10,10 +9,14 @@ import { deviceTypes } from "@/features/devices/lib/types";
 import { deviceStatuses } from "@/features/devices/constant/devices";
 import { enumLabel } from "@/features/shared/utils/enum-label";
 import { useDevices } from "@/features/devices/context/use-devices";
-
-export function DevicesList() {
+export const DevicesList = () => {
   const {
-    devices,
+    loading,
+    error,
+    pending,
+    hasMore,
+    reload,
+    loadMore,
     filtered,
     query,
     type,
@@ -23,6 +26,7 @@ export function DevicesList() {
     setAvailabilityFilter,
     selectedId,
     notice,
+    mode,
     setQuery,
     setType,
     selectDevice,
@@ -34,6 +38,7 @@ export function DevicesList() {
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-xl font-semibold">Devices</h2>
         <Button
+          disabled={pending}
           size="sm"
           onClick={() => {
             openCreate();
@@ -45,7 +50,8 @@ export function DevicesList() {
       </div>
       <Input
         aria-label="Search devices"
-        placeholder="Search by brand, model, or serial number"
+        placeholder="Search by ID, type, brand, model, or serial number"
+        maxLength={120}
         value={query}
         onChange={(event) => setQuery(event.target.value)}
       />
@@ -117,7 +123,25 @@ export function DevicesList() {
             }}
           />
         ))}
-        {!filtered.length && (
+        {loading && (
+          <p role="status" className="p-4 text-sm">
+            Loading devices...
+          </p>
+        )}
+        {error && (
+          <div role="alert" className="p-4 text-sm text-destructive">
+            {error}{" "}
+            <Button variant="outline" onClick={reload}>
+              Retry
+            </Button>
+          </div>
+        )}
+        {hasMore && (
+          <Button variant="outline" disabled={loading} onClick={loadMore}>
+            Load more
+          </Button>
+        )}
+        {!loading && !error && !filtered.length && (
           <div className="py-12 text-center">
             <p className="font-medium">No devices found</p>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -136,11 +160,11 @@ export function DevicesList() {
         )}
       </div>
       <p role="status" className="text-sm text-accent-foreground">
-        {notice}
+        {mode === null ? notice : ""}
       </p>
       <p className="text-xs text-muted-foreground">
-        Showing {filtered.length} of {devices.length} devices
+        {filtered.length} devices loaded
       </p>
     </div>
   );
-}
+};

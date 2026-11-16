@@ -3,3 +3,5 @@
 /users.state.json
 /users.state.json.tmp
 /users.state.lock
+
+/devices.json

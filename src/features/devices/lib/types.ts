@@ -1,4 +1,8 @@
-import { deviceTypes, conditionTypes, deviceStatuses } from "@/features/devices/constant/devices";
+import {
+  deviceTypes,
+  conditionTypes,
+  deviceStatuses,
+} from "@/features/devices/constant/devices";
 export { deviceTypes, conditionTypes, deviceStatuses };
 
 export type DeviceType = (typeof deviceTypes)[number];
@@ -19,4 +23,3 @@ export type DeviceValues = Device;
 export type DeviceWithBundle = Device & {
   bundle: { id: string; name: string } | null;
 };
-

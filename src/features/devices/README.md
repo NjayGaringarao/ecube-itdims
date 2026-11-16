@@ -1,31 +1,14 @@
 # Devices
 
-## Feature Description
+Devices uses persisted Supabase inventory for manager-only listing, search, detail reads, creation, editing, and deletion. The feature provider owns UI state and calls feature-local server actions; Bundles, Deployment, and Dashboard retain their independent providers.
 
-Provides an inventory workspace for finding devices and maintaining their identity, condition, and lifecycle status.
+- Active IT/Executive access is verified for every action. Reads also use manager-scoped RLS; mutations use service-only RPCs that recheck the verified manager.
+- Search covers ID, type, brand, model, and serial number across the dataset. Filters and immutable-ID cursors return 25 records per page; the UI reports loaded counts.
+- Asset IDs are supplied at creation and remain immutable. Serial uniqueness is case-insensitive. New devices are unassigned; detail edits preserve current assignments.
+- Updates/deletes lock the device and compare its original fields and assignment. Conflicts preserve drafts or deletion confirmation and require refreshed details before retrying. Reloading details replaces the draft with current saved values.
+- Availability means unbundled versus bundled, independent of inventory/disposal status. Disposal does not detach a device. Deletion preserves its bundle and deployment.
+- Device insert/update/status/delete events originate from database triggers. Audit failures roll back writes; no-op updates emit nothing. Shared protected attribution keeps existing Users behavior.
+- Mutation results, field errors, recovery requirements, and pending status come from focused `useSaveDevice` and `useDeleteDevice` hooks. They share a small `useDeviceAction` lifecycle built on `useActionState`; the provider handles selection, drafts, refreshes, and success notices. Form submissions use React actions; imperative delete confirmation dispatches within a transition. New editing sessions and confirmed refreshes clear previous action errors.
+- Drafts survive responsive layout changes. Loading, read errors, pending writes, empty results, pagination, and uncertain mutation results have explicit UI states.
 
-## Capabilities
-
-- Browse, search, and filter inventory.
-- View device details and create or edit records.
-- Confirm device deletion before removing records.
-
-## Decomposition Rules
-
-- Management composes the list, profile, form, and deletion dialog.
-- Components handle presentation and user interaction.
-- The provider owns shared workspace state, form drafts, and lifecycle actions.
-- Components access workspace state through the feature hook.
-- Extract components around distinct responsibilities rather than file length.
-
-## Data Flow
-
-User interaction ? feature hook ? provider action ? data update ? context state ? UI.
-
-Drafts remain separate from saved records. Preserve them across responsive layout changes; clear them when editing ends or its target changes.
-
-## Constraints
-
-- Validate identity and serial-number uniqueness before saving; persistence must also enforce these constraints.
-- Preserve existing bundle relationships when editing device details.
-- Confirm destructive actions and enforce relationship rules at the data boundary.
+Apply migrations through 814 before using this integration. See [database setup](../../../supabase/README.md) for bootstrap and verification commands.

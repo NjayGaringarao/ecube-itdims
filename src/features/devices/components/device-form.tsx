@@ -1,6 +1,4 @@
 "use client";
-
-import type { FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,9 +14,12 @@ import {
 import { enumLabel } from "@/features/shared/utils/enum-label";
 import { useDevices } from "@/features/devices/context/use-devices";
 
-export function DeviceForm() {
+export const DeviceForm = () => {
   const {
-    devices,
+    pending,
+    saveError,
+    recoveryRequired,
+    fields,
     selected,
     mode,
     draft,
@@ -26,7 +27,9 @@ export function DeviceForm() {
     save: onSave,
     cancelForm: onCancel,
   } = useDevices();
+
   const device = mode === "create" ? null : selected;
+
   const {
     id,
     type,
@@ -37,7 +40,9 @@ export function DeviceForm() {
     status,
     error,
   } = draft;
+
   const setError = (error: string) => updateDraft({ error });
+
   const dirty =
     !device ||
     type !== device.type ||
@@ -47,14 +52,8 @@ export function DeviceForm() {
     condition !== device.condition ||
     status !== device.status;
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  const submit = () => {
     if (!id.trim()) return setError("Enter a device ID.");
-    if (
-      !device &&
-      devices.some((item) => item.id.toLowerCase() === id.trim().toLowerCase())
-    )
-      return setError("This device ID is already taken.");
     if (!deviceStatuses.includes(status))
       return setError("Select a valid device status.");
     if (!conditionTypes.includes(condition))
@@ -63,16 +62,6 @@ export function DeviceForm() {
       return setError("Enter a brand, model, and serial number.");
     if (!deviceTypes.includes(type))
       return setError("Select a valid device type.");
-    if (
-      devices.some(
-        (item) =>
-          item.id !== device?.id &&
-          item.serial_no.toLowerCase() === serial.trim().toLowerCase(),
-      )
-    )
-      return setError(
-        "This serial number is already registered to another device.",
-      );
     onSave({
       id: id.trim(),
       type,
@@ -83,11 +72,13 @@ export function DeviceForm() {
       condition,
       status,
     });
-  }
-
+  };
   return (
-    <form onSubmit={submit} className="space-y-5">
-      <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
+    <form action={submit} className="space-y-5">
+      <fieldset
+        disabled={pending}
+        className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3"
+      >
         <div className="space-y-2">
           <Label htmlFor="device-id">Device ID</Label>
           <Input
@@ -183,20 +174,30 @@ export function DeviceForm() {
             ))}
           </Select>
         </div>
-        {error && (
+        {Object.entries(fields).map(([field, message]) => (
+          <p key={field} role="alert" className="text-sm text-destructive">
+            {field === "serial_no" ? "Serial number" : field}: {message}
+          </p>
+        ))}
+        {(error || saveError) && (
           <p role="alert" className="text-sm text-destructive">
-            {error}
+            {error || saveError}
           </p>
         )}
-      </div>
+      </fieldset>
       <div className="flex justify-end gap-2 border-t border-border pt-4">
-        <Button type="button" variant="outline" onClick={onCancel}>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onCancel}
+          disabled={pending}
+        >
           Cancel
         </Button>
-        <Button type="submit" disabled={!dirty}>
-          {device ? "Save changes" : "Create device"}
+        <Button type="submit" disabled={!dirty || pending || recoveryRequired}>
+          {pending ? "Saving..." : device ? "Save changes" : "Create device"}
         </Button>
       </div>
     </form>
   );
-}
+};

@@ -1,6 +1,6 @@
 # Database setup
 
-The schema follows [the database contract](../docs/BP00-database-contract.md) and [migration plan](../docs/BP01-migrations-and-seeds-plan.md). Feature providers still use their existing inline data.
+The schema follows [the database contract](../docs/BP00-database-contract.md) and [migration plan](../docs/BP01-migrations-and-seeds-plan.md). Users and Devices are connected to persisted data; other feature providers retain their existing inline data.
 
 ## Local setup
 
@@ -68,10 +68,40 @@ The test is rollback-only and checks attribution, retries, context isolation, no
 
 ## Access boundary
 
-Authenticated clients can read/update their own active profile's name and owned picture reference. IT/Executive can read management data and mutate devices. Account/role administration and transactional bundle/deployment changes use authorized server operations when those features connect. TL/Agent receive no inventory data grants; dashboard integration remains deferred.
+Authenticated clients can read/update their own active profile's name and owned picture reference. IT/Executive can read management data; device mutations use authorized server actions and service-only RPCs. Account/role administration and transactional bundle/deployment changes use authorized server operations when those features connect. TL/Agent receive no inventory data grants; dashboard integration remains deferred.
 
 Bundle/deployment RPCs are executable only by the trusted service role. They use invoker permissions, validate an active actor, and write logs in the same transaction. The server must derive the actor from the verified session and authorize the specific operation before calling them; actor input alone is not proof of authorization. Do not expose a generic service-role RPC proxy.
 
 Profile bucket limit is 20 MiB (20 * 1024 * 1024 bytes), matching the Me UI limit. Active users can upload to their own Auth UUID folder; replacement uses new object keys. Storage cleanup and upload compensation remain part of Me integration. Feature log constants still need the deployment events when logs connect.
 
 Room seeds use stable UUIDs and preserve existing records on conflicts. Production reference provisioning is explicit; local reset seeds do not automatically provision production. No remote database has been modified.
+
+## Device inventory integration
+
+Apply migrations 808 through 814 in order. Version 808 commits the `DEVICE_DELETED` enum value before the audit functions use it. The later migrations add shared protected attribution, device audit triggers, bounded reads, and one RPC per create/update/delete/bootstrap operation. Existing migrations are preserved.
+
+Authenticated managers retain RLS-protected reads. Direct authenticated device writes are revoked; the server verifies an active manager and the service-only mutation RPC checks that manager again. Updates and deletes compare all original fields, including assignment, under a row lock. Device audit events are trigger-generated and transactional, including assignment changes from other write paths. No-op changes produce no events.
+
+The shared helper reuses the existing private transaction/connection context table and keeps the Users helper names as compatibility entry points. Device management uses source `devices-management`; bootstrap uses `devices-bootstrap` with no human actor. Existing Users and credential attribution remains unchanged.
+
+### Bootstrap devices
+
+Copy [devices.example.json](../scripts/devices.example.json) to ignored `scripts/devices.json`, fill in inventory details, and use the same local environment conventions as the user bootstrap script:
+
+```powershell
+node scripts/bootstrap_devices.mjs
+```
+
+The script validates the complete input first, then processes each device independently. New devices have no bundle assignment. Matching existing inventory is skipped; differing IDs or duplicate serials are reported without overwriting records. Partial batches may succeed; uncertain results are reconciled through a read and never blindly retried. Reruns preserve existing bundle assignments.
+
+### Device verification
+
+Run against the local stack only:
+
+```powershell
+Get-Content supabase/tests/device-integration.sql -Raw | docker exec -i supabase_db_ecube-itdims psql -U postgres -d postgres -v ON_ERROR_STOP=1
+npx.cmd playwright test --config tests/devices.playwright.config.ts
+node --test tests/integration/bootstrap-devices.test.mjs
+```
+
+SQL fixtures and their logs roll back. Checks cover role boundaries, assignment preservation, literal search, cursors, stale writes, audit events/attribution, failure rollback, and Users helper compatibility. Browser checks use a dedicated app port and verified local Supabase credentials, create temporary fixture accounts/assets, and clean them up. Local append-only audit history remains. The bootstrap integration check requires `scripts/devices.json` to be absent and refuses to overwrite an existing local input file; it checks validation, reruns, overwrite rejection, and competing inserts. Fixture account cleanup bypasses the last-manager guard only within a transaction on its own connection so it can remove a test-created first manager.
