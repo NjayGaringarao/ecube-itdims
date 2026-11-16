@@ -4,9 +4,9 @@ IT Device Inventory Management System for eCube Solutions. Provides administrati
 
 ## Current Scope
 
-Authentication is connected to Supabase. Management features still own their inline sample data and local state, which resets when that feature unmounts or the page reloads. Users, Devices, Bundles, and Deployment remain independent; no centralized record store or cross-feature persistence mechanism is imposed. System Logs remains a read-only fixture viewer.
+Authentication and Users management are connected to Supabase. Devices, Bundles, and Deployment still own independent inline data and local state; no centralized record store or cross-feature persistence mechanism is imposed. System Logs remains a read-only fixture viewer.
 
-Versioned database migrations, constraints, room seeds, and backend transaction functions are included. Real login/logout and server-side page access are enforced: IT/Executive can open all workspaces; TL/Agent can open Dashboard and My Profile. Feature CRUD and audit-log views are not connected to database records yet. Dashboard data integration is deferred.
+Versioned database migrations, constraints, room seeds, and backend transaction functions are included. Real login/logout and server-side page access are enforced: IT/Executive can open all workspaces; TL/Agent can open Dashboard and My Profile. Users account operations persist and generate audit logs; other feature CRUD and the audit-log viewer remain local. Dashboard data integration is deferred.
 
 ## Getting Started
 

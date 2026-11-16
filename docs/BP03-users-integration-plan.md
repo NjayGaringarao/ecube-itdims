@@ -52,7 +52,7 @@ Write flow: draft -> client validation -> authorized server action -> server val
 - Auth and PostgreSQL changes cannot form one transaction. Track which stages succeeded, reconcile ambiguous responses, and return accurate partial results. Never report a full save when one stage failed or pretend that a password change can be rolled back. Reload authoritative values and let the user retry the remaining work.
 - Record committed public-profile changes with `USER_UPDATED`; a transition to INACTIVE also records `USER_DISABLED`. Reactivation uses `USER_UPDATED`. Credential-only success records a safe `USER_UPDATED` event, excluding credential values.
 - Make activation/deactivation a server operation with an explicit intended status, not a blind toggle that retries could reverse. Preserve bundle memberships on deactivation.
-- Refresh App Shell/session presentation after edits affecting the signed-in actor. Self-demotion or deactivation must immediately follow the resulting route/access rules. Do not invent a last-administrator restriction without a separate business decision.
+- Refresh App Shell/session presentation after edits affecting the signed-in actor. Self-demotion or deactivation must immediately follow the resulting route/access rules. Preserve at least one active IT/Executive account: disabling, demoting, or deleting the last active manager is rejected by the database, including concurrent changes.
 
 ### 5. Connect the existing provider and UI
 
@@ -84,3 +84,9 @@ Use temporary local Auth/profile fixtures with cleanup. Run targeted database, b
 ## Completion criteria
 
 Users listing, search, filtering, account creation, editing, and activation changes use real backend data with server authorization, safe read projections, meaningful error handling, and audit logs. No centralized frontend record store or changes to other features' persistence are required.
+
+## Implementation status
+
+Implemented in the Users provider, feature-local server actions, and individual Users RPC migrations 801–806, with the private manager-check helper in migration 550. The password inputs now use separate draft fields and shared validation constants. Search/filter/pagination run in the database; usernames remain derived from Auth email. Create retries use Auth operation metadata, and partial credential failures preserve the form with an explicit error.
+
+Local SQL tests cover pagination, filters, manager access, stale writes, provisioning recovery, and idempotent audit events. Desktop/touch browser tests cover account creation, login, persisted edits, password matching, credential changes, partial-save retry, and activation changes. External-service outages and cleanup failure still require operational review; the UI reports uncertainty rather than promising cross-service atomicity.

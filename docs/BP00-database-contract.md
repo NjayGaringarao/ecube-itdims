@@ -31,6 +31,8 @@ Each public user has exactly one Auth account. Username and password are not sto
 
 Inactive users cannot access protected data even if an existing Auth session remains valid. Use deactivation rather than routine hard deletion. Account provisioning must handle failure between Auth creation and profile creation, including cleanup of an orphaned account.
 
+After the first active administrator is provisioned, at least one active IT/Executive account must remain. Disabling, demoting, or deleting the last active manager is rejected by database triggers, including concurrent requests. This is a combined count across both management roles, not a separate minimum for each role.
+
 ### FILE
 
 | Field | Type | Rule |

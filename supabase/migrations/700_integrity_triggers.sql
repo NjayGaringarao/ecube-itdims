@@ -1,3 +1,5 @@
+-- Protect record identities, maintain bundle timestamps, enforce occupied deployments, and keep system logs append-only.
+-- Reject changes to primary keys and the user Auth identity.
 create function private.protect_identity() returns trigger
 language plpgsql set search_path = '' as $$
 begin
@@ -17,6 +19,7 @@ begin
   end loop;
 end $$;
 
+-- Refresh the bundle update timestamp while preserving its creation timestamp.
 create function private.touch_bundle() returns trigger
 language plpgsql set search_path = '' as $$
 begin
@@ -26,6 +29,7 @@ begin
 end $$;
 create trigger touch_bundle before update on public.bundle for each row execute function private.touch_bundle();
 
+-- Refresh timestamps on bundles affected by user or device membership changes.
 create function private.touch_membership_bundle() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -36,6 +40,7 @@ end $$;
 create trigger user_membership_touch after insert or update or delete on public.user_bundle for each row execute function private.touch_membership_bundle();
 create trigger device_membership_touch after insert or update of bundle_id or delete on public.device for each row execute function private.touch_membership_bundle();
 
+-- Reject any deployment left without a bundle when deferred constraints are checked.
 create function private.check_deployment_occupied() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare target uuid;
@@ -54,6 +59,7 @@ create constraint trigger deployment_occupied after insert or update on public.d
 create constraint trigger bundle_keeps_deployment_occupied after update or delete on public.bundle
   deferrable initially deferred for each row execute function private.check_deployment_occupied();
 
+-- Reject updates and deletions of existing system log records.
 create function private.reject_log_mutation() returns trigger
 language plpgsql set search_path = '' as $$
 begin raise exception 'System logs are append-only'; end $$;

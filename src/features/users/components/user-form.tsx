@@ -1,5 +1,6 @@
 "use client";
 
+import { usernamePattern, passwordPattern } from "@/constants/regex";
 import { type FormEvent } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,7 @@ import { useUsers } from "@/features/users/context/use-users";
 export function UserForm() {
   const {
     roles,
-    users,
+    pending,
     selected,
     mode,
     save: onSave,
@@ -29,8 +30,11 @@ export function UserForm() {
     role: roleValue,
     status,
     password,
+    repeatPassword,
+    operationId,
     visible,
     error,
+    fieldErrors,
   } = draft;
   const setError = (error: string) => updateDraft({ error });
   const dirty =
@@ -39,50 +43,46 @@ export function UserForm() {
     username.trim().toLowerCase() !== user.username ||
     roleValue !== user.role ||
     status !== user.status ||
-    password.length > 0;
+    password.length > 0 ||
+    error.length > 0;
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!id.trim()) return setError("Enter a user ID.");
-    if (
-      !user &&
-      users.some((item) => item.id.toLowerCase() === id.trim().toLowerCase())
-    )
-      return setError("This user ID is already taken.");
     const normalized = username.trim().toLowerCase();
     if (!name.trim()) return setError("Enter a full name.");
-    if (!/^[a-z0-9]+(?:[._][a-z0-9]+)*$/.test(normalized))
+    if (!usernamePattern.test(normalized))
       return setError(
         "Use letters and numbers separated by single dots or underscores.",
       );
-    if (
-      users.some(
-        (item) =>
-          item.id !== user?.id && item.username.toLowerCase() === normalized,
-      )
-    )
-      return setError("This username is already taken.");
-    if ((!user || password) && (password.length < 8 || !password.trim()))
+    if ((!user || password) && !passwordPattern.test(password))
       return setError("Use a password with at least 8 characters.");
+    if (password !== repeatPassword)
+      return setError("Both passwords must match.");
     if (!roles.some((item) => item.id === roleValue))
       return setError("Select a valid role.");
     if (!userStatuses.includes(status))
       return setError("Select a valid user status.");
-    // Password is validated and discarded for this UI preview; never stored in profile state.
     onSave({
       id: id.trim(),
       name: name.trim(),
       username: normalized,
       role: roleValue,
       status,
+      password,
+      operationId,
     });
   }
   return (
     <form onSubmit={submit} className="space-y-5">
-      <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
+      <fieldset
+        disabled={pending}
+        className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3"
+      >
         <div className="space-y-2">
           <Label htmlFor="user-id">User ID</Label>
           <Input
             id="user-id"
+            aria-invalid={!!fieldErrors.id}
             value={id}
             onChange={(event) => updateDraft({ id: event.target.value })}
             disabled={!!user}
@@ -94,6 +94,7 @@ export function UserForm() {
           <Label htmlFor="user-name">Full name</Label>
           <Input
             id="user-name"
+            aria-invalid={!!fieldErrors.name}
             required
             maxLength={120}
             autoComplete="name"
@@ -106,6 +107,7 @@ export function UserForm() {
           <Label htmlFor="user-username">Username</Label>
           <Input
             id="user-username"
+            aria-invalid={!!fieldErrors.username}
             required
             maxLength={64}
             autoComplete="off"
@@ -121,6 +123,7 @@ export function UserForm() {
           <Label htmlFor="user-role">Role</Label>
           <Select
             id="user-role"
+            aria-invalid={!!fieldErrors.role}
             value={roleValue}
             onChange={(event) =>
               updateDraft({ role: event.target.value as RoleEnum })
@@ -137,6 +140,7 @@ export function UserForm() {
           <Label htmlFor="user-status">Status</Label>
           <Select
             id="user-status"
+            aria-invalid={!!fieldErrors.status}
             value={status}
             onChange={(event) =>
               updateDraft({ status: event.target.value as UserStatusEnum })
@@ -150,15 +154,17 @@ export function UserForm() {
           </Select>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="user-password">
+          <Label htmlFor="new-password">
             {user ? "Update password" : "Password"}
           </Label>
           <div className="relative flex gap-2">
             <Input
               id="new-password"
+              aria-invalid={!!fieldErrors.password}
               type={visible ? "text" : "password"}
               className="pr-10"
               autoComplete="new-password"
+              aria-label={user ? "Update password" : "Password"}
               placeholder="New Password"
               required={!user}
               minLength={8}
@@ -172,13 +178,14 @@ export function UserForm() {
               id="repeat-password"
               type={visible ? "text" : "password"}
               className="pr-10"
-              autoComplete="repeat-password"
+              autoComplete="new-password"
+              aria-label="Repeat password"
               placeholder="Repeat Password"
               required={!user}
               minLength={8}
-              value={password}
+              value={repeatPassword}
               onChange={(event) =>
-                updateDraft({ password: event.target.value })
+                updateDraft({ repeatPassword: event.target.value })
               }
               aria-describedby="password-hint"
             />
@@ -200,18 +207,23 @@ export function UserForm() {
               : "At least 8 characters."}
           </p>
         </div>
-      </div>
+      </fieldset>
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
       <div className="flex justify-end gap-2 border-t border-border pt-4">
-        <Button type="button" variant="outline" onClick={onCancel}>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={pending}
+          onClick={onCancel}
+        >
           Cancel
         </Button>
-        <Button type="submit" disabled={!dirty}>
-          {user ? "Save changes" : "Create user"}
+        <Button type="submit" disabled={!dirty || pending}>
+          {pending ? "Saving..." : user ? "Save changes" : "Create user"}
         </Button>
       </div>
     </form>

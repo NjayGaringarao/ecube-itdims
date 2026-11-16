@@ -6,7 +6,7 @@ Provides an administration workspace for finding users and managing their profil
 
 ## Capabilities
 
-- Browse, search, and filter users.
+- Browse, search, and filter persisted users with cursor pagination.
 - View profiles and create or edit user accounts.
 - Assign enum roles and manage user activation status.
 
@@ -20,7 +20,11 @@ Provides an administration workspace for finding users and managing their profil
 
 ## Data Flow
 
-User interaction → feature hook → provider action → data update → context state → UI.
+User interaction → feature hook → provider action → authorized server action → Auth/database operation → safe user result → context state → UI.
+
+Reads derive usernames from Auth email through a manager-only database function. Public profiles retain business IDs and separate Auth UUIDs. Passwords exist only in drafts and server mutation inputs; credentials never enter list/profile results or audit metadata.
+
+Profile mutations and their logs commit together. Auth operations run separately; partial failures keep the draft and report which work needs retry or administrative recovery. Provisioning retries reconcile the operation's Auth account before cleanup. The provider owns request/pending states and ignores stale search responses.
 
 Draft changes remain separate from saved records until submission. Preserve drafts across responsive layout changes; clear them when the editing session ends or its target changes.
 
@@ -30,3 +34,4 @@ Draft changes remain separate from saved records until submission. Preserve draf
 - Never display existing passwords or include passwords in profile records.
 - Validate input before saving; persistence must also enforce identity and relationship constraints.
 - UI visibility does not replace authorization at the data boundary.
+- Once provisioned, at least one active IT/Executive account must remain. Database triggers reject disabling, demoting, or deleting the last active manager, including concurrent requests.

@@ -42,15 +42,29 @@ The SQL test uses rollback-only fixtures. It checks assignment conflicts, duplic
 
 ## First administrator
 
-Set these variables in `.env.local` or your terminal: `SUPABASE_SECRET_KEY`, `BOOTSTRAP_USER_ID`, `BOOTSTRAP_USERNAME`, `BOOTSTRAP_PASSWORD`, `BOOTSTRAP_NAME`, and `BOOTSTRAP_ROLE` (`IT` or `EXECUTIVE`). For the URL, use `SUPABASE_URL`, the existing `SUPABASE_PROJECT_URL`, or `NEXT_PUBLIC_SUPABASE_URL`. Run:
+Keep `SUPABASE_SECRET_KEY` and the URL (`SUPABASE_URL`, `SUPABASE_PROJECT_URL`, or `NEXT_PUBLIC_SUPABASE_URL`) in `.env.local` or your terminal. Copy [admin.example.json](../scripts/admin.example.json) to `scripts/admin.json` and fill in the account details, including an initial password and role (`IT` or `EXECUTIVE`). Run:
 
 ```powershell
 node scripts/bootstrap-admin.mjs
 ```
 
-The script automatically loads `.env.local`, then `.env` for missing values; existing terminal variables take precedence. Native environment-file loading requires Node.js 20.12 or later.
+The script automatically loads `.env.local`, then `.env` for missing connection values; existing terminal variables take precedence. Account details come from `scripts/admin.json`, not `BOOTSTRAP_*` variables. Native environment-file loading requires Node.js 20.12 or later.
 
 Credentials are never seeded or committed. The script creates an email-confirmed Auth account and its public profile, and attempts Auth cleanup if profile creation fails. It is a one-time provisioning command, not a repeatable reference seed. Clear secret environment variables after use. Usernames use lowercase letters/digits separated by single dots or underscores, matching login and My Profile validation.
+
+## Multiple users
+
+Copy [users.example.json](../scripts/users.example.json) to `scripts/users.json` and fill in the user records and passwords. The script uses only the Supabase URL and server secret key from `.env.local`; it does not read `admin.json`, sign in as an administrator, or require actor/operation IDs. Apply migrations through 806 before running.
+
+```powershell
+node scripts/insert-multiple-users.mjs
+```
+
+The script creates Auth accounts, public profiles, and audit events attributed to system provisioning (`source: bulk-provision`, no human actor). Each account is processed independently; the batch is not atomic. Reruns skip existing profiles only when their ID and Auth email match. They do not edit existing records or reset passwords.
+
+No retry-state or lock files are used. Old `users.state.*` files are ignored by the script. An uncertain Auth creation without a confirmed public profile requires manual review; the script never adopts an existing Auth account automatically.
+
+`scripts/.gitignore` excludes local configs and retry bookkeeping; only examples are committed. Local config files contain credentials: keep them private and remove them after provisioning when no longer needed.
 
 ## Access boundary
 
