@@ -25,7 +25,7 @@ export async function listUsers(query: UsersQuery): Promise<UsersPage> {
 
   const client = await createClient();
 
-  const { data, error } = await client.rpc("list_managed_users", {
+  const { data, error } = await client.rpc("list_users", {
     p_query: query.query.trim(),
     p_role: query.role === "all" ? undefined : (query.role as User["role"]),
     p_status:

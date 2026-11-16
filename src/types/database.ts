@@ -281,7 +281,11 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      create_managed_profile: {
+      bootrap_user: {
+        Args: { p_auth: string; p_values: Json };
+        Returns: undefined;
+      };
+      create_profile: {
         Args: {
           p_actor: string;
           p_auth: string;
@@ -294,7 +298,7 @@ export type Database = {
         Args: { p_actor: string; p_id: string };
         Returns: undefined;
       };
-      list_managed_users: {
+      list_users: {
         Args: {
           p_after?: string;
           p_id?: string;
@@ -311,7 +315,7 @@ export type Database = {
           username: string;
         }[];
       };
-      log_managed_credentials: {
+      log_credentials: {
         Args: { p_actor: string; p_id: string; p_operation: string };
         Returns: undefined;
       };
@@ -339,14 +343,6 @@ export type Database = {
         };
         Returns: string;
       };
-      provision_initial_admin: {
-        Args: { p_auth: string; p_values: Json };
-        Returns: undefined;
-      };
-      provision_users: {
-        Args: { p_auth: string; p_values: Json };
-        Returns: undefined;
-      };
       recover_user_provision: {
         Args: { p_actor: string; p_operation: string };
         Returns: string;
@@ -370,7 +366,7 @@ export type Database = {
         Args: { p_actor: string; p_first: string; p_second: string };
         Returns: undefined;
       };
-      update_managed_profile: {
+      update_profile: {
         Args: {
           p_actor: string;
           p_id: string;

@@ -1,5 +1,5 @@
 -- Record a confirmed Auth credential change without storing secrets, deduplicating retries by actor, user, and operation.
-create function public.log_managed_credentials(p_actor text, p_id text, p_operation uuid) returns void language plpgsql
+create function public.log_credentials(p_actor text, p_id text, p_operation uuid) returns void language plpgsql
 set
   search_path = '' as $$ begin -- A server-derived actor is authorized before the external Auth operation.
   perform pg_advisory_xact_lock(hashtextextended(p_operation :: text, 0));
@@ -37,10 +37,10 @@ end if;
 
 end $$;
 
-revoke all on function public.log_managed_credentials(text, text, uuid)
+revoke all on function public.log_credentials(text, text, uuid)
 from
   public,
   anon,
   authenticated;
 
-grant execute on function public.log_managed_credentials(text, text, uuid) to service_role;
+grant execute on function public.log_credentials(text, text, uuid) to service_role;

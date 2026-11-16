@@ -15,7 +15,7 @@ export async function getUser(
 
   const client = await createClient();
 
-  const { data, error } = await client.rpc("list_managed_users", {
+  const { data, error } = await client.rpc("list_users", {
     p_id: id,
     p_limit: 1,
   });

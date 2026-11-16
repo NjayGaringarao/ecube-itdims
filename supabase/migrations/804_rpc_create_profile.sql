@@ -1,5 +1,5 @@
 -- Finalize a manager-provisioned account; the user audit trigger records creation.
-create function public.create_managed_profile(p_actor text, p_auth uuid, p_values jsonb, p_operation uuid)
+create function public.create_profile(p_actor text, p_auth uuid, p_values jsonb, p_operation uuid)
 returns void language plpgsql security definer set search_path = '' as $$
 declare previous_context jsonb;
 begin
@@ -16,5 +16,5 @@ begin
       (p_values->>'role')::public.role_enum, (p_values->>'status')::public.user_status_enum);
   perform private.restore_user_audit_context(previous_context);
 end $$;
-revoke all on function public.create_managed_profile(text, uuid, jsonb, uuid) from public, anon, authenticated;
-grant execute on function public.create_managed_profile(text, uuid, jsonb, uuid) to service_role;
+revoke all on function public.create_profile(text, uuid, jsonb, uuid) from public, anon, authenticated;
+grant execute on function public.create_profile(text, uuid, jsonb, uuid) to service_role;

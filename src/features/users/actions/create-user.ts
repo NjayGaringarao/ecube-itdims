@@ -95,7 +95,7 @@ export async function createUser(input: UserInput): Promise<UserResult> {
       error: "Unable to confirm the account identity. Retry.",
     };
 
-  const finalized = await admin.rpc("create_managed_profile", {
+  const finalized = await admin.rpc("create_profile", {
     p_actor: actor.id,
     p_auth: authId,
     p_values: values,

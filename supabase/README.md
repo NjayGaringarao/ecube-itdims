@@ -40,37 +40,25 @@ npx.cmd supabase gen types --local --lang typescript --schema public | Set-Conte
 
 The SQL test uses rollback-only fixtures. It checks assignment conflicts, duplicate memberships/serials, occupied deployments, swaps, stale edits, deletion cleanup, logs, client grants, and bucket limits. Separate concurrent-session and actual storage upload tests remain integration work.
 
-## First administrator
+## Bootstrap users
 
-Apply migrations through 800. Keep `SUPABASE_SECRET_KEY` and the URL (`SUPABASE_URL`, `SUPABASE_PROJECT_URL`, or `NEXT_PUBLIC_SUPABASE_URL`) in `.env.local` or your terminal. Copy [admin.example.json](../scripts/admin.example.json) to `scripts/admin.json` and fill in the account details, including an initial password and role (`IT` or `EXECUTIVE`). Run:
-
-```powershell
-node scripts/bootstrap-admin.mjs
-```
-
-The script automatically loads `.env.local`, then `.env` for missing connection values; existing terminal variables take precedence. Account details come from `scripts/admin.json`, not `BOOTSTRAP_*` variables. Native environment-file loading requires Node.js 20.12 or later.
-
-Credentials are never seeded or committed. The script creates an email-confirmed Auth account and its public profile, and attempts Auth cleanup if profile creation fails. It is a one-time provisioning command, not a repeatable reference seed. Clear secret environment variables after use. Usernames use lowercase letters/digits separated by single dots or underscores, matching login and My Profile validation.
-
-## Multiple users
-
-Copy [users.example.json](../scripts/users.example.json) to `scripts/users.json` and fill in the user records and passwords. The script uses only the Supabase URL and server secret key from `.env.local`; it does not read `admin.json`, sign in as an administrator, or require actor/operation IDs. Apply migrations through 801 before running.
+Apply migrations through 800. Set the Supabase URL and `SUPABASE_SECRET_KEY` in `.env.local` (or terminal variables). Copy [users.example.json](../scripts/users.example.json) to ignored `scripts/users.json`, fill in the records and passwords, and include an ACTIVE IT/Executive user for initial administration.
 
 ```powershell
-node scripts/seed-users.mjs
+node scripts/bootstrap_users.mjs
 ```
 
-The script creates Auth accounts, public profiles, and audit events attributed to system provisioning (`source: bulk-provision`, no human actor). Each account is processed independently; the batch is not atomic. Reruns skip existing profiles only when their ID and Auth email match. They do not edit existing records or reset passwords.
+The script creates each Auth account and calls `bootrap_user` once for its public profile. It supports every role, including the first administrator, without an existing admin account. The RPC is service-role-only. User audit triggers attribute these records to system source `provisioning`, with no human actor.
 
-No retry-state or lock files are used. Old `users.state.*` files are ignored by the script. An uncertain Auth creation without a confirmed public profile requires manual review; the script never adopts an existing Auth account automatically.
+Each user is processed independently; the batch is not atomic. Reruns skip matching existing profiles without editing them or resetting passwords. Uncertain Auth creation without a confirmed profile requires manual review. No actor IDs, operation IDs, retry state, or administrator credentials are needed. Historical `users.state.*` files are ignored.
 
-`scripts/.gitignore` excludes local configs and retry bookkeeping; only examples are committed. Local config files contain credentials: keep them private and remove them after provisioning when no longer needed.
+The script automatically loads `.env.local`, then `.env` for missing connection values. Terminal variables take precedence. Node.js 20.12 or later is required. Keep local configs private: they contain initial passwords, and only their examples are committed.
 
 ## User audit logging
 
 Public USER inserts and meaningful changes to name, role, status, or picture_file_id are audited by database triggers in migration 703. No-op updates are ignored. Disabling records an update and a disable event. Manager RPCs establish verified attribution and an operation ID in protected transaction/connection context, then restore it after the write. Authenticated self-profile writes derive their actor from Auth identity and ignore client-supplied audit settings.
 
-Bootstrap and bulk scripts use system sources (`bootstrap` and `bulk-provision`) with no human actor. Unattributed service-key writes use `service-role`; manual SQL uses `manual-sql`. Metadata contains whitelisted field changes and a `profile` stage. Credential events remain explicit after Auth succeeds and use the `credentials` stage; no Auth-table triggers are introduced.
+The unified provisioning script uses source `provisioning` with no human actor. Historical events retain their original source. Unattributed service-key writes use `service-role`; manual SQL uses `manual-sql`. Metadata contains whitelisted field changes and a `profile` stage. Credential events remain explicit after Auth succeeds and use the `credentials` stage; no Auth-table triggers are introduced.
 
 ```powershell
 Get-Content supabase/tests/user-audit.sql -Raw | docker exec -i supabase_db_ecube-itdims psql -U postgres -d postgres -v ON_ERROR_STOP=1

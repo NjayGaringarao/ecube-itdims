@@ -19,7 +19,7 @@ from
 -- Only trusted service RPCs can establish human or system attribution.
 create function private.set_user_audit_context(p_actor text, p_operation uuid, p_source text) returns jsonb language plpgsql security definer
 set
-  search_path = '' as $ $ declare previous jsonb;
+  search_path = '' as $$ declare previous jsonb;
 
 begin if p_source = 'users-management' then if p_actor is null then raise exception 'Verified manager required';
 
@@ -27,7 +27,7 @@ end if;
 
 perform private.assert_user_manager(p_actor);
 
-elsif p_source not in ('bootstrap', 'bulk-provision')
+elsif p_source is distinct from 'provisioning'
 or p_actor is not null then raise exception 'Invalid system audit attribution';
 
 end if;
@@ -71,12 +71,12 @@ set
 
 return previous;
 
-end $ $;
+end $$;
 
 -- Restore nested context or remove it, so later writes cannot inherit attribution.
 create function private.restore_user_audit_context(p_previous jsonb) returns void language plpgsql security definer
 set
-  search_path = '' as $ $ begin
+  search_path = '' as $$ begin
 delete from
   private.user_audit_context
 where
@@ -103,12 +103,12 @@ values
 
 end if;
 
-end $ $;
+end $$;
 
 -- Whitelist profile fields; credentials and Auth metadata never enter these events.
 create function private.audit_user_profile() returns trigger language plpgsql security definer
 set
-  search_path = '' as $ $ declare field text;
+  search_path = '' as $$ declare field text;
 
 before_value jsonb;
 
@@ -230,7 +230,7 @@ end if;
 
 return null;
 
-end $ $;
+end $$;
 
 create trigger audit_user_profile
 after

@@ -56,7 +56,7 @@ export async function updateUser(
     status: input.status,
   };
 
-  const updated = await admin.rpc("update_managed_profile", {
+  const updated = await admin.rpc("update_profile", {
     p_actor: actor.id,
     p_id: input.id,
     p_original: original,
@@ -86,7 +86,7 @@ export async function updateUser(
       partialError =
         "Profile changes were saved, but the credential update failed or could not be confirmed. Reload and retry the remaining changes; a password may already have changed.";
     } else {
-      const logged = await admin.rpc("log_managed_credentials", {
+      const logged = await admin.rpc("log_credentials", {
         p_actor: actor.id,
         p_id: input.id,
         p_operation: input.operationId,
@@ -103,7 +103,7 @@ export async function updateUser(
       input.operationId &&
     auth.data.user.app_metadata.users_credentials_actor === actor.id
   ) {
-    const logged = await admin.rpc("log_managed_credentials", {
+    const logged = await admin.rpc("log_credentials", {
       p_actor: actor.id,
       p_id: input.id,
       p_operation: input.operationId,

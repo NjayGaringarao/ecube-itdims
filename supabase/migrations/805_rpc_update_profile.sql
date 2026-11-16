@@ -1,5 +1,5 @@
 -- Update a profile with authorization and stale-edit checks; triggers own its audit events.
-create function public.update_managed_profile(p_actor text, p_id text, p_original jsonb, p_values jsonb, p_operation uuid)
+create function public.update_profile(p_actor text, p_id text, p_original jsonb, p_values jsonb, p_operation uuid)
 returns void language plpgsql set search_path = '' as $$
 declare previous public."user"; previous_context jsonb;
 begin
@@ -17,5 +17,5 @@ begin
     status = (p_values->>'status')::public.user_status_enum where id = p_id;
   perform private.restore_user_audit_context(previous_context);
 end $$;
-revoke all on function public.update_managed_profile(text, text, jsonb, jsonb, uuid) from public, anon, authenticated;
-grant execute on function public.update_managed_profile(text, text, jsonb, jsonb, uuid) to service_role;
+revoke all on function public.update_profile(text, text, jsonb, jsonb, uuid) from public, anon, authenticated;
+grant execute on function public.update_profile(text, text, jsonb, jsonb, uuid) to service_role;

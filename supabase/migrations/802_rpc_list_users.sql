@@ -1,5 +1,5 @@
 -- Return safe user profiles and Auth-derived usernames to active managers, with search, filters, and cursor pagination.
-create function public.list_managed_users(
+create function public.list_users(
   p_query text default '',
   p_role public.role_enum default null,
   p_status public.user_status_enum default null,
@@ -72,7 +72,7 @@ limit
 
 end $$;
 
-revoke all on function public.list_managed_users(
+revoke all on function public.list_users(
   text,
   public.role_enum,
   public.user_status_enum,
@@ -84,7 +84,7 @@ from
   public,
   anon;
 
-grant execute on function public.list_managed_users(
+grant execute on function public.list_users(
   text,
   public.role_enum,
   public.user_status_enum,
