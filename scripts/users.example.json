@@ -1,6 +1,14 @@
 {
   "users": [
     {
+      "id": "2026-11-0001",
+      "name": "Administrator",
+      "username": "admin",
+      "password": "",
+      "role": "IT",
+      "status": "ACTIVE"
+    },
+    {
       "id": "2026-11-0002",
       "name": "Juan Dela Cruz",
       "username": "jdelacruz",

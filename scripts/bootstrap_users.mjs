@@ -1,5 +1,5 @@
-// Run from the project root: node scripts/seed-users.mjs
-// Requires migrations through 801. Uses only the server-side service key.
+// Run from the project root: node scripts/bootstrap_users.mjs
+// Requires migrations through 800. Uses only the server-side service key.
 
 import { existsSync, readFileSync } from "node:fs";
 import { loadEnvFile } from "node:process";
@@ -132,7 +132,7 @@ for (const user of users) {
     role: user.role,
     status: user.status,
   };
-  const saved = await admin.rpc("provision_users", {
+  const saved = await admin.rpc("bootrap_user", {
     p_auth: authId,
     p_values: values,
   });
@@ -152,7 +152,7 @@ for (const user of users) {
       throw new Error(
         cleanup.error
           ? `Profile failed for ${user.id}; Auth cleanup needs review.`
-          : `Profile failed for ${user.id}; the newly created orphaned Auth account was removed. Verify migration 801 is applied.`,
+          : `Profile failed for ${user.id}; the newly created orphaned Auth account was removed. Verify migration 800 is applied.`,
       );
     }
     if (check.data.id !== user.id)
