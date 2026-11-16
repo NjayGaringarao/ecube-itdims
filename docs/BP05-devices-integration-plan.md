@@ -63,6 +63,14 @@ Part 5 of the [backend implementation plan](backend-implementation-plan.md). Rep
 - Preserve drafts on failure and responsive resizing. Clear them when the editing session ends or succeeds, and replace preview notices with confirmed backend outcomes.
 - After successful writes, refresh Devices data while preserving selection where appropriate. Retain the current create-success filter reset behavior. Define later cross-feature refreshes at integration boundaries without converting other providers now.
 
+## Device bootstrap script
+
+Add `scripts/bootsrap_devices.mjs` to load initial device inventory, following the existing `scripts/bootstrap_users.mjs` tooling conventions. Provide an example input file and document how to run it.
+
+- Validate device inputs using the inventory rules and create devices without bundle assignments.
+- Keep privileged credentials local to the script and record bootstrap writes through the device audit triggers with explicit system attribution.
+- Report invalid or duplicate records clearly and avoid silently overwriting existing inventory on reruns.
+
 ## Database and migration work
 
 - Follow the repository's category conventions: enum/schema changes, trigger helpers, access policies, and individual RPC files. Inspect local/shared history before assigning versions; do not renumber already-shared migrations.
