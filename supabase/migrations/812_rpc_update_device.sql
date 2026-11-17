@@ -13,7 +13,7 @@ begin
   perform private.validate_device(p_values);
   if p_values->>'id' is distinct from p_id then raise exception 'Device ID is immutable' using errcode = '22023'; end if;
   update public.device set type = (p_values->>'type')::public.device_type_enum,
-    brand = p_values->>'brand', model = p_values->>'model', serial_no = p_values->>'serial_no',
+    brand = nullif(btrim(p_values->>'brand'),''), model = nullif(btrim(p_values->>'model'),''), serial_no = nullif(btrim(p_values->>'serial_no'),''),
     condition = (p_values->>'condition')::public.device_condition_enum,
     status = (p_values->>'status')::public.device_status_enum where id = p_id;
   perform private.restore_audit_context(previous);

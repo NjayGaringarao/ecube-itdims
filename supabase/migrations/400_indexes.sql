@@ -2,10 +2,8 @@ create unique index room_name_unique on public.room (lower(name));
 
 create unique index bundle_name_unique on public.bundle (lower(name));
 
--- Multiple unknown serials are allowed; supplied serials remain case-insensitively unique.
-create unique index device_serial_unique on public.device (lower(serial_no))
-where
-    serial_no <> '';
+-- PostgreSQL permits multiple NULLs; known serials remain case-insensitively unique.
+create unique index device_serial_unique on public.device (lower(serial_no));
 
 create index user_picture_idx on public."user" (picture_file_id);
 

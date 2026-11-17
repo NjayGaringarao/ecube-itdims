@@ -16,18 +16,18 @@ On a disposable local stack only, `npx.cmd supabase db reset --local` rebuilds t
 
 ## Migration naming
 
-| Prefix | Category |
-| --- | --- |
-| `000_` | Required extensions (none currently) |
-| `1xx_` | Enums |
-| `2xx_` | Core schema |
-| `3xx_` | Constraints |
-| `4xx_` | Indexes/read models |
-| `5xx_` before `550_` | Storage |
-| `550_` | Access predicates |
-| `6xx_` | RLS/access |
-| `7xx_` | Triggers/helpers |
-| `8xx_` | Transactional RPC |
+| Prefix               | Category                             |
+| -------------------- | ------------------------------------ |
+| `000_`               | Required extensions (none currently) |
+| `1xx_`               | Enums                                |
+| `2xx_`               | Core schema                          |
+| `3xx_`               | Constraints                          |
+| `4xx_`               | Indexes/read models                  |
+| `5xx_` before `550_` | Storage                              |
+| `550_`               | Access predicates                    |
+| `6xx_`               | RLS/access                           |
+| `7xx_`               | Triggers/helpers                     |
+| `8xx_`               | Transactional RPC                    |
 
 Each version is unique. After shared deployment, append higher versions rather than editing or renumbering applied migrations.
 
@@ -72,7 +72,7 @@ Authenticated clients can read/update their own active profile's name and owned 
 
 Bundle/deployment RPCs are executable only by the trusted service role. They use invoker permissions, validate an active actor, and write logs in the same transaction. The server must derive the actor from the verified session and authorize the specific operation before calling them; actor input alone is not proof of authorization. Do not expose a generic service-role RPC proxy.
 
-Profile bucket limit is 20 MiB (20 * 1024 * 1024 bytes), matching the Me UI limit. Active users can upload to their own Auth UUID folder; replacement uses new object keys. Storage cleanup and upload compensation remain part of Me integration. Feature log constants still need the deployment events when logs connect.
+Profile bucket limit is 20 MiB (20 _ 1024 _ 1024 bytes), matching the Me UI limit. Active users can upload to their own Auth UUID folder; replacement uses new object keys. Storage cleanup and upload compensation remain part of Me integration. Feature log constants still need the deployment events when logs connect.
 
 Room seeds use stable UUIDs and preserve existing records on conflicts. Production reference provisioning is explicit; local reset seeds do not automatically provision production. No remote database has been modified.
 
@@ -94,7 +94,7 @@ node scripts/bootstrap_devices.mjs
 
 The script validates the complete input first, then processes each device independently. New devices have no bundle assignment. Matching existing inventory is skipped; differing IDs or duplicate serials are reported without overwriting records. Partial batches may succeed; uncertain results are reconciled through a read and never blindly retried. Reruns preserve existing bundle assignments.
 
-Apply migrations 300, 400, 809, and 814 to allow unknown brand/model/serial details in bootstrap imports. Empty, omitted, or null details become empty strings; no placeholder values are invented. Multiple unknown serials are allowed, while nonempty serials remain case-insensitively unique. Normal create/edit forms remain strict. To validate your config without writing inventory, run `node scripts/bootstrap_devices.mjs --validate-only`.
+Brand, model, and serial number are nullable in the base schema and optional in forms and imports. Empty, omitted, or null details are stored as null. Multiple unknown serials are allowed, while supplied serials remain case-insensitively unique. To validate your config without writing inventory, run `node scripts/bootstrap_devices.mjs --validate-only`.
 
 ### Device verification
 

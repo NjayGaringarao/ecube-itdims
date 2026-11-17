@@ -48,9 +48,9 @@ create table public.device (
   id text primary key,
   bundle_id uuid,
   type public.device_type_enum not null,
-  brand text not null,
-  model text not null,
-  serial_no text not null,
+  brand text,
+  model text,
+  serial_no text,
   condition public.device_condition_enum not null,
   status public.device_status_enum not null default 'INVENTORY'
 );
