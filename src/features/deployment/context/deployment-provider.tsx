@@ -287,7 +287,7 @@ export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
     } else {
       setDraft({
         ...emptyDraft(),
-        deploymentName: `Workstation ${target.x}, ${target.y}`,
+        deploymentName: `Workspace ${target.x}, ${target.y}`,
       });
     }
   };
