@@ -1,12 +1,11 @@
-export type Json =
+﻿export type Json =
   | string
   | number
   | boolean
   | null
-  | {
-      [key: string]: Json | undefined;
-    }
+  | { [key: string]: Json | undefined }
   | Json[];
+
 export type Database = {
   public: {
     Tables: {
@@ -283,23 +282,12 @@ export type Database = {
     };
     Functions: {
       bootrap_user: {
-        Args: {
-          p_auth: string;
-          p_values: Json;
-        };
+        Args: { p_auth: string; p_values: Json };
         Returns: undefined;
       };
-      bootstrap_device: {
-        Args: {
-          p_values: Json;
-        };
-        Returns: undefined;
-      };
+      bootstrap_device: { Args: { p_values: Json }; Returns: undefined };
       create_device: {
-        Args: {
-          p_actor: string;
-          p_values: Json;
-        };
+        Args: { p_actor: string; p_values: Json };
         Returns: undefined;
       };
       create_profile: {
@@ -312,18 +300,11 @@ export type Database = {
         Returns: undefined;
       };
       delete_bundle: {
-        Args: {
-          p_actor: string;
-          p_id: string;
-        };
+        Args: { p_actor: string; p_id: string };
         Returns: undefined;
       };
       delete_device: {
-        Args: {
-          p_actor: string;
-          p_id: string;
-          p_original: Json;
-        };
+        Args: { p_actor: string; p_id: string; p_original: Json };
         Returns: undefined;
       };
       list_devices: {
@@ -365,11 +346,7 @@ export type Database = {
         }[];
       };
       log_credentials: {
-        Args: {
-          p_actor: string;
-          p_id: string;
-          p_operation: string;
-        };
+        Args: { p_actor: string; p_id: string; p_operation: string };
         Returns: undefined;
       };
       move_deployment: {
@@ -397,17 +374,11 @@ export type Database = {
         Returns: string;
       };
       recover_user_provision: {
-        Args: {
-          p_actor: string;
-          p_operation: string;
-        };
+        Args: { p_actor: string; p_operation: string };
         Returns: string;
       };
       remove_bundle_deployment: {
-        Args: {
-          p_actor: string;
-          p_bundle: string;
-        };
+        Args: { p_actor: string; p_bundle: string };
         Returns: undefined;
       };
       save_bundle: {
@@ -422,11 +393,7 @@ export type Database = {
         Returns: string;
       };
       swap_deployments: {
-        Args: {
-          p_actor: string;
-          p_first: string;
-          p_second: string;
-        };
+        Args: { p_actor: string; p_first: string; p_second: string };
         Returns: undefined;
       };
       update_device: {
@@ -464,7 +431,8 @@ export type Database = {
         | "FIREWALL"
         | "LOAD_BALANCER"
         | "CHAIR"
-        | "NETWORK_CABINET";
+        | "NETWORK_CABINET"
+        | "PSU";
       role_enum: "EXECUTIVE" | "TL" | "IT" | "AGENT";
       system_log_type_enum:
         | "USER_CREATED"
@@ -487,23 +455,24 @@ export type Database = {
     };
   };
 };
+
 type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
+
 type DefaultSchema = DatabaseWithoutInternals[Extract<
   keyof Database,
   "public"
 >];
+
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
-    | {
-        schema: keyof DatabaseWithoutInternals;
-      },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -522,17 +491,15 @@ export type Tables<
       ? R
       : never
     : never;
+
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | {
-        schema: keyof DatabaseWithoutInternals;
-      },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -548,17 +515,15 @@ export type TablesInsert<
       ? I
       : never
     : never;
+
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | {
-        schema: keyof DatabaseWithoutInternals;
-      },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -574,17 +539,15 @@ export type TablesUpdate<
       ? U
       : never
     : never;
+
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | {
-        schema: keyof DatabaseWithoutInternals;
-      },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -592,17 +555,16 @@ export type Enums<
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
     : never;
+
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
-    | {
-        schema: keyof DatabaseWithoutInternals;
-      },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -610,6 +572,7 @@ export type CompositeTypes<
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
     ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
     : never;
+
 export const Constants = {
   public: {
     Enums: {
@@ -628,6 +591,7 @@ export const Constants = {
         "LOAD_BALANCER",
         "CHAIR",
         "NETWORK_CABINET",
+        "PSU",
       ],
       role_enum: ["EXECUTIVE", "TL", "IT", "AGENT"],
       system_log_type_enum: [

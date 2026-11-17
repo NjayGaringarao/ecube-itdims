@@ -40,6 +40,7 @@ const types = [
   "LOAD_BALANCER",
   "CHAIR",
   "NETWORK_CABINET",
+  "PSU",
 ];
 
 const conditions = ["NEW", "GOOD", "FAIR", "POOR"];

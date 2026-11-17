@@ -136,7 +136,7 @@ Device inserts, meaningful updates, status transitions, and deletions are also a
 | --- | --- |
 | RoleEnum | `EXECUTIVE`, `TL`, `IT`, `AGENT` |
 | UserStatusEnum | `ACTIVE`, `INACTIVE` |
-| DeviceTypeEnum | `MACHINE`, `KEYBOARD`, `MOUSE`, `HEADSET`, `WEBCAM`, `ROUTER`, `SWITCH`, `FIREWALL`, `LOAD_BALANCER`, `CHAIR`, `NETWORK_CABINET` |
+| DeviceTypeEnum | `MACHINE`, `KEYBOARD`, `MOUSE`, `HEADSET`, `WEBCAM`, `ROUTER`, `SWITCH`, `FIREWALL`, `LOAD_BALANCER`, `CHAIR`, `NETWORK_CABINET`, `PSU` |
 | DeviceConditionEnum | `NEW`, `GOOD`, `FAIR`, `POOR` |
 | DeviceStatusEnum | `INVENTORY`, `FOR_DISPOSAL`, `DISPOSED` |
 | DeploymentTypeEnum | `WORKSTATION`, `NETWORK` |
