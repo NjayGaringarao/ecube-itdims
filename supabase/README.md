@@ -133,3 +133,20 @@ node --test tests/integration/bundles-deployment-concurrency.test.mjs
 ```
 
 The concurrency suite refuses the application database and creates fixtures only in the explicitly named disposable database. For already applied/shared migration history, use forward migrations; do not replay rewritten initial migrations onto populated schemas. The implementation verification used a disposable schema and left the working application database unchanged.
+
+## Bootstrap bundles
+
+Use `scripts/bootstrap_bundles.mjs` after bootstrapping the referenced users and devices. It reads ignored `scripts/bundles.json`; [bundles.example.json](../scripts/bundles.example.json) shows the format. Each record contains `name`, `user_ids`, and `device_ids`. IDs and timestamps are database generated, and no deployment is created.
+
+```powershell
+node scripts/bootstrap_bundles.mjs --validate-only
+node scripts/bootstrap_bundles.mjs
+```
+
+Validation checks the complete input before writes, including duplicate names, repeated device claims, and references to local user/device configs when available. Normal execution also checks database references before starting. Use `--config=<path>` to select another bundle input file.
+
+Requires the current migration definitions through `923_rpc_bootstrap_bundle.sql`, including the updated audit helper in `800_helper_set_audit_context.sql`. Apply schema changes through the appropriate initial-schema or forward-migration workflow; the script does not modify migration history or schemas. Connection settings follow the other bootstrap scripts: `.env.local`, then `.env`, with existing terminal variables taking precedence.
+
+The service-only RPC creates each bundle and its assignments atomically without an administrator login. Matching reruns skip existing bundles and preserve their memberships, timestamps, and deployment. Different existing records and devices assigned elsewhere are rejected without overwriting. The batch is not atomic: successful bundles remain if a later bundle fails. Uncertain results are reported without automatic retries; a deliberate rerun safely checks the persisted relationships again. Audit triggers use source `bundles-bootstrap` with no human actor.
+
+Run validation tests with `node --test tests/integration/bootstrap-bundles.test.mjs`. The rollback-only database checks are in `supabase/tests/bundle-bootstrap.sql` and require the current schema.

@@ -1,0 +1,14 @@
+{
+  "bundles": [
+    {
+      "name": "AG-PC01",
+      "user_ids": ["2026-11-0002"],
+      "device_ids": ["M-0001"]
+    },
+    {
+      "name": "Unassigned equipment",
+      "user_ids": [],
+      "device_ids": []
+    }
+  ]
+}
