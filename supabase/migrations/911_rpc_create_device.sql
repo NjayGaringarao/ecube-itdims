@@ -1,7 +1,7 @@
 -- Authorized create; triggers own the transactional audit events.
 create function public.create_device(p_actor text, p_values jsonb) returns void language plpgsql security definer
 set
-  search_path = '' as $ $ declare previous jsonb;
+  search_path = '' as $$ declare previous jsonb;
 
 target public.device;
 
@@ -36,7 +36,7 @@ values
 
 perform private.restore_audit_context(previous);
 
-end $ $;
+end $$;
 
 revoke all on function public.create_device(text, jsonb)
 from

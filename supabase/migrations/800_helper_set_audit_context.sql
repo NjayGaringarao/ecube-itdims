@@ -1,7 +1,7 @@
 -- Establish verified manager or system attribution for trusted RPC writes.
 create function private.set_audit_context(p_actor text, p_operation uuid, p_source text) returns jsonb language plpgsql security definer
 set
-  search_path = '' as $ $ declare previous jsonb;
+  search_path = '' as $$ declare previous jsonb;
 
 begin if p_source in (
   'users-management',
@@ -14,7 +14,7 @@ end if;
 
 perform private.assert_user_manager(p_actor);
 
-elsif p_source not in ('provisioning', 'devices-bootstrap')
+elsif p_source not in ('provisioning', 'devices-bootstrap', 'bundles-bootstrap')
 or p_source is null
 or p_actor is not null then raise exception 'Invalid system audit attribution' using errcode = '42501';
 
@@ -59,7 +59,7 @@ set
 
 return previous;
 
-end $ $;
+end $$;
 
 revoke all on function private.set_audit_context(text, uuid, text)
 from

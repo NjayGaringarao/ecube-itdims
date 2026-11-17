@@ -1,7 +1,7 @@
 -- Audit meaningful placement changes and advance the owning bundle revision.
 create function private.audit_deployment() returns trigger language plpgsql security definer
 set
-    search_path = '' as $ $ declare context jsonb;
+    search_path = '' as $$ declare context jsonb;
 
 target uuid;
 
@@ -104,7 +104,7 @@ end if;
 
 return null;
 
-end $ $;
+end $$;
 
 create trigger audit_deployment
 after

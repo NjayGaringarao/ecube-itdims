@@ -2,11 +2,11 @@
 -- Intentionally coarse for this inventory workload; transaction scoped and shared with mutation RPCs.
 create function private.lock_inventory_write() returns trigger language plpgsql
 set
-    search_path = '' as $ $ begin perform pg_advisory_xact_lock(724061);
+    search_path = '' as $$ begin perform pg_advisory_xact_lock(724061);
 
 return null;
 
-end $ $;
+end $$;
 
 create trigger inventory_write_lock before
 insert

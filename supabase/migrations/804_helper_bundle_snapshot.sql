@@ -1,7 +1,7 @@
 -- Capture meaningful bundle state without timestamp-only changes.
 create function private.bundle_snapshot(p_id uuid) returns jsonb language sql stable security definer
 set
-    search_path = '' as $ $
+    search_path = '' as $$
 select
     jsonb_build_object(
         'name',
@@ -46,7 +46,7 @@ from
 where
     b.id = p_id;
 
-$ $;
+$$;
 
 revoke all on function private.bundle_snapshot(uuid)
 from

@@ -6,7 +6,7 @@ create function private.save_bundle(
     p_devices text []
 ) returns void language plpgsql
 set
-    search_path = '' as $ $ begin if p_name is null
+    search_path = '' as $$ begin if p_name is null
     or btrim(p_name) = ''
     or length(p_name) > 120
     or p_users is null
@@ -119,7 +119,7 @@ where
 from
     p_id;
 
-end $ $;
+end $$;
 
 revoke all on function private.save_bundle(uuid, text, text [], text [])
 from

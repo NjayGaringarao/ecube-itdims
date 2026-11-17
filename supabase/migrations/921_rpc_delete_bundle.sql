@@ -1,7 +1,7 @@
 -- Delete bundle atomically with verified attribution and stale-write protection.
 create function public.delete_bundle(p_actor text, p_values jsonb) returns uuid language plpgsql security definer
 set
-    search_path = '' as $ $ declare previous jsonb;
+    search_path = '' as $$ declare previous jsonb;
 
 target public.bundle;
 
@@ -34,7 +34,7 @@ perform private.restore_audit_context(previous);
 
 return result;
 
-end $ $;
+end $$;
 
 revoke all on function public.delete_bundle(text, jsonb)
 from

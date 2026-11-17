@@ -1,7 +1,7 @@
 -- Preserve the first bundle before-image and verified attribution in a transaction.
 create function private.queue_bundle_audit(p_id uuid, p_new boolean default false) returns void language plpgsql security definer
 set
-    search_path = '' as $ $ declare context jsonb;
+    search_path = '' as $$ declare context jsonb;
 
 begin if p_id is null then return;
 
@@ -61,7 +61,7 @@ values
         context
     ) on conflict do nothing;
 
-end $ $;
+end $$;
 
 revoke all on function private.queue_bundle_audit(uuid, boolean)
 from

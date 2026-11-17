@@ -1,7 +1,7 @@
 -- Lock a bundle and reject an outdated edit or destructive confirmation.
 create function private.lock_bundle(p_id uuid, p_expected timestamptz) returns public.bundle language plpgsql
 set
-    search_path = '' as $ $ declare target public.bundle;
+    search_path = '' as $$ declare target public.bundle;
 
 begin
 select
@@ -26,7 +26,7 @@ end if;
 
 return target;
 
-end $ $;
+end $$;
 
 revoke all on function private.lock_bundle(uuid, timestamptz)
 from

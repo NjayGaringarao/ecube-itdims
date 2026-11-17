@@ -8,7 +8,7 @@ create function public.bundle_workspace(
     p_limit integer default null
 ) returns jsonb language plpgsql security definer
 set
-    search_path = '' as $ $ begin perform private.assert_user_manager(p_actor);
+    search_path = '' as $$ begin perform private.assert_user_manager(p_actor);
 
 if p_limit is not null
 and (
@@ -204,7 +204,7 @@ return (
         )
 );
 
-end $ $;
+end $$;
 
 revoke all on function public.bundle_workspace(text, text, text, uuid, uuid, integer)
 from
