@@ -1,7 +1,7 @@
 -- Shared attribution uses the existing protected transaction/connection storage.
 create function private.set_audit_context(p_actor text, p_operation uuid, p_source text) returns jsonb language plpgsql security definer
 set
-  search_path = '' as $$ declare previous jsonb;
+  search_path = '' as $ $ declare previous jsonb;
 
 begin if p_source in ('users-management', 'devices-management') then if p_actor is null then raise exception 'Verified manager required' using errcode = '42501';
 
@@ -54,32 +54,32 @@ set
 
 return previous;
 
-end $$;
+end $ $;
 
 -- Preserve existing Users RPC behavior and restrict its accepted sources.
 create
 or replace function private.set_user_audit_context(p_actor text, p_operation uuid, p_source text) returns jsonb language plpgsql security definer
 set
-  search_path = '' as $$ begin if p_source is null
+  search_path = '' as $ $ begin if p_source is null
   or p_source not in ('users-management', 'provisioning') then raise exception 'Invalid user audit source' using errcode = '42501';
 
 end if;
 
 return private.set_audit_context(p_actor, p_operation, p_source);
 
-end $$;
+end $ $;
 
 create function private.restore_audit_context(p_previous jsonb) returns void language sql security definer
 set
-  search_path = '' as $$
+  search_path = '' as $ $
 select
   private.restore_user_audit_context(p_previous);
 
-$$;
+$ $;
 
 create function private.audit_device() returns trigger language plpgsql security definer
 set
-  search_path = '' as $$ declare field text;
+  search_path = '' as $ $ declare field text;
 
 before_value jsonb;
 
@@ -216,7 +216,7 @@ end if;
 
 return null;
 
-end $$;
+end $ $;
 
 create trigger audit_device
 after
@@ -248,29 +248,63 @@ from
   service_role;
 
 -- Validate device identity/workflow fields; descriptive details may be absent or null.
-create function private.validate_device(p_values jsonb) returns void
-language plpgsql set search_path = '' as $$
-declare field text; value text; maximum integer;
-begin
-  if jsonb_typeof(p_values) is distinct from 'object' then raise exception 'Device object required' using errcode='22023'; end if;
-  if p_values - array['id','type','brand','model','serial_no','condition','status'] <> '{}'::jsonb then
-    raise exception 'Unsupported device fields' using errcode='22023';
-  end if;
-  foreach field in array array['id','type','condition','status'] loop
-    value := p_values->>field;
-    if jsonb_typeof(p_values->field) is distinct from 'string' or btrim(value) = ''
-      or value <> btrim(value) or length(value) > 120 then
-      raise exception 'Invalid device field: %', field using errcode='22023';
-    end if;
-  end loop;
-  foreach field in array array['brand','model','serial_no'] loop
-    maximum := case when field = 'brand' then 100 else 120 end;
-    if (p_values ? field and jsonb_typeof(p_values->field) not in ('string','null'))
-      or length(btrim(p_values->>field)) > maximum then
-      raise exception 'Invalid device field: %', field using errcode='22023';
-    end if;
-  end loop;
-  perform (p_values->>'type')::public.device_type_enum,
-    (p_values->>'condition')::public.device_condition_enum, (p_values->>'status')::public.device_status_enum;
-end $$;
-revoke all on function private.validate_device(jsonb) from public,anon,authenticated,service_role;
+create function private.validate_device(p_values jsonb) returns void language plpgsql
+set
+  search_path = '' as $ $ declare field text;
+
+value text;
+
+maximum integer;
+
+begin if jsonb_typeof(p_values) is distinct
+from
+  'object' then raise exception 'Device object required' using errcode = '22023';
+
+end if;
+
+if p_values - array ['id','type','brand','model','serial_no','condition','status'] <> '{}' :: jsonb then raise exception 'Unsupported device fields' using errcode = '22023';
+
+end if;
+
+foreach field in array array ['id','type','condition','status'] loop value := p_values ->> field;
+
+if jsonb_typeof(p_values -> field) is distinct
+from
+  'string'
+  or btrim(value) = ''
+  or value <> btrim(value)
+  or length(value) > 120 then raise exception 'Invalid device field: %',
+  field using errcode = '22023';
+
+end if;
+
+end loop;
+
+foreach field in array array ['brand','model','serial_no'] loop maximum := case
+  when field = 'brand' then 100
+  else 120
+end;
+
+if (
+  p_values ? field
+  and jsonb_typeof(p_values -> field) not in ('string', 'null')
+)
+or length(btrim(p_values ->> field)) > maximum then raise exception 'Invalid device field: %',
+field using errcode = '22023';
+
+end if;
+
+end loop;
+
+perform (p_values ->> 'type') :: public.device_type_enum,
+(p_values ->> 'condition') :: public.device_condition_enum,
+(p_values ->> 'status') :: public.device_status_enum;
+
+end $ $;
+
+revoke all on function private.validate_device(jsonb)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
