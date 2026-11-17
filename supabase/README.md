@@ -94,6 +94,8 @@ node scripts/bootstrap_devices.mjs
 
 The script validates the complete input first, then processes each device independently. New devices have no bundle assignment. Matching existing inventory is skipped; differing IDs or duplicate serials are reported without overwriting records. Partial batches may succeed; uncertain results are reconciled through a read and never blindly retried. Reruns preserve existing bundle assignments.
 
+Apply migrations 300, 400, 809, and 814 to allow unknown brand/model/serial details in bootstrap imports. Empty, omitted, or null details become empty strings; no placeholder values are invented. Multiple unknown serials are allowed, while nonempty serials remain case-insensitively unique. Normal create/edit forms remain strict. To validate your config without writing inventory, run `node scripts/bootstrap_devices.mjs --validate-only`.
+
 ### Device verification
 
 Run against the local stack only:

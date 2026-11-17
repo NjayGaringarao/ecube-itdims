@@ -60,8 +60,19 @@ const fields = [
 const ids = new Set();
 
 const serials = new Set();
+// Missing optional details are stored as empty strings, never fabricated values.
+const devices = config.devices.map((device) => {
+  if (!device || typeof device !== "object" || Array.isArray(device))
+    throw new Error("Each device must be an object.");
+  return {
+    ...device,
+    brand: device.brand ?? "",
+    model: device.model ?? "",
+    serial_no: device.serial_no ?? "",
+  };
+});
 // Validate the entire input before attempting any writes.
-for (const [index, device] of config.devices.entries()) {
+for (const [index, device] of devices.entries()) {
   if (
     !device ||
     typeof device !== "object" ||
@@ -76,7 +87,8 @@ for (const [index, device] of config.devices.entries()) {
   for (const field of fields) {
     const value = device[field];
     const max = field === "brand" ? 100 : 120;
-    if (!value.trim() || value !== value.trim() || value.length > max)
+    const optional = ["brand", "model", "serial_no"].includes(field);
+    if ((!optional && !value.trim()) || value !== value.trim() || value.length > max)
       throw new Error(`Invalid ${field} in device ${index + 1}.`);
   }
 
@@ -89,12 +101,17 @@ for (const [index, device] of config.devices.entries()) {
       `Invalid type, condition, or status in device ${index + 1}.`,
     );
 
-  if (ids.has(device.id) || serials.has(device.serial_no.toLowerCase()))
+  if (ids.has(device.id) || (device.serial_no && serials.has(device.serial_no.toLowerCase())))
     throw new Error(`Duplicate ID or serial in device ${index + 1}.`);
 
   ids.add(device.id);
 
-  serials.add(device.serial_no.toLowerCase());
+  if (device.serial_no) serials.add(device.serial_no.toLowerCase());
+}
+
+if (process.argv.includes("--validate-only")) {
+  console.log(`Validated ${devices.length} devices. No database writes attempted.`);
+  process.exit(0);
 }
 
 const env = process.env;
@@ -115,7 +132,7 @@ let created = 0,
   skipped = 0,
   failed = 0;
 
-for (const device of config.devices) {
+for (const device of devices) {
   const { data, error } = await client
     .from("device")
     .select(fields.join(","))

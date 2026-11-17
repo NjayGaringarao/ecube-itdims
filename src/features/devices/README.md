@@ -11,4 +11,4 @@ Devices uses persisted Supabase inventory for manager-only listing, search, deta
 - Mutation results, field errors, recovery requirements, and pending status come from focused `useSaveDevice` and `useDeleteDevice` hooks. They share a small `useDeviceAction` lifecycle built on `useActionState`; the provider handles selection, drafts, refreshes, and success notices. Form submissions use React actions; imperative delete confirmation dispatches within a transition. New editing sessions and confirmed refreshes clear previous action errors.
 - Drafts survive responsive layout changes. Loading, read errors, pending writes, empty results, pagination, and uncertain mutation results have explicit UI states.
 
-Apply migrations through 814 before using this integration. See [database setup](../../../supabase/README.md) for bootstrap and verification commands.
+Apply migrations through 814 for unknown bootstrap details. Imports may leave brand/model/serial empty; normal forms still require them. See [database setup](../../../supabase/README.md) for bootstrap and verification commands.

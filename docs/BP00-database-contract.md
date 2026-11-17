@@ -104,13 +104,15 @@ Unique `(user_id, bundle_id)`. This is current membership, not assignment histor
 | id | text | Primary key; manually supplied asset ID |
 | bundle_id | uuid | Nullable FK to BUNDLE |
 | type | DeviceTypeEnum | Explicitly selected |
-| brand | text | Nonempty |
-| model | text | Nonempty |
-| serial_no | text | Nonempty; case-insensitively unique |
+| brand | text | Required in normal forms; bootstrap may store unknown as empty string |
+| model | text | Required in normal forms; bootstrap may store unknown as empty string |
+| serial_no | text | Required in normal forms; known values are case-insensitively unique; bootstrap may store unknown as empty string |
 | condition | DeviceConditionEnum | Explicitly selected |
 | status | DeviceStatusEnum | Default `INVENTORY` |
 
 A device belongs to at most one bundle. Availability is derived from `bundle_id`; do not store a second availability column. In the existing UI, the availability filter means unbundled versus bundled, while the dashboard counts only unbundled devices whose status is `INVENTORY`.
+
+Bootstrap imports may omit brand, model, and serial_no or supply null/empty values; these are normalized to empty strings. IDs, type, condition, and status remain required. The serial uniqueness index excludes empty strings so multiple unknown serials are allowed. Normal create/edit validation still requires all three details; bootstrap never fabricates them.
 
 Retain that distinction for initial integration: status and assignment are independent, and a status change does not silently detach a device. Whether disposal should require detachment is a future business-policy decision, not an implicit constraint.
 
