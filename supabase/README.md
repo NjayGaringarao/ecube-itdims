@@ -27,7 +27,7 @@ On a disposable local stack only, `npx.cmd supabase db reset --local` rebuilds t
 | `550_`               | Access predicates                    |
 | `6xx_`               | RLS/access                           |
 | `7xx_`               | Triggers/helpers                     |
-| `8xx_`               | Transactional RPC                    |
+| `8xx_`               | Transactional RPC/support helpers    |
 
 Each version is unique. After shared deployment, append higher versions rather than editing or renumbering applied migrations.
 
@@ -78,11 +78,11 @@ Room seeds use stable UUIDs and preserve existing records on conflicts. Producti
 
 ## Device inventory integration
 
-Apply migrations 808 through 814 in order. Version 808 commits the `DEVICE_DELETED` enum value before the audit functions use it. The later migrations add shared protected attribution, device audit triggers, bounded reads, and one RPC per create/update/delete/bootstrap operation. Existing migrations are preserved.
+Device audit infrastructure follows migration regions: protected storage in 200, shared attribution helpers in 550, client access in 601, device triggers in 704, and shared RPC validation in 801. Device reads and mutation RPCs follow in 810?814.
 
 Authenticated managers retain RLS-protected reads. Direct authenticated device writes are revoked; the server verifies an active manager and the service-only mutation RPC checks that manager again. Updates and deletes compare all original fields, including assignment, under a row lock. Device audit events are trigger-generated and transactional, including assignment changes from other write paths. No-op changes produce no events.
 
-The shared helper reuses the existing private transaction/connection context table and keeps the Users helper names as compatibility entry points. Device management uses source `devices-management`; bootstrap uses `devices-bootstrap` with no human actor. Existing Users and credential attribution remains unchanged.
+The shared helper reuses the existing private transaction/connection context table and is called directly by Users and Devices RPCs. Device management uses source `devices-management`; bootstrap uses `devices-bootstrap` with no human actor. Existing Users and credential attribution remains unchanged.
 
 ### Bootstrap devices
 

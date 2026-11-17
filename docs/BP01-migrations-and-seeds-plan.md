@@ -24,7 +24,7 @@ Use `<numeric_version>_<description>.sql`, following the category prefixes below
 | `550_` | Access predicates | Actor/access helper functions that the policy layer depends on |
 | `6xx_` | RLS | Row Level Security policies and access layer |
 | `7xx_` | Triggers | Trigger and helper functions |
-| `8xx_` | RPC | Stored procedures / RPC functions |
+| `8xx_` | RPC | Stored procedures / RPC functions and support helpers |
 
 Reserve `550_` for access predicates; initial storage migrations must sort before it. Examples: `100_enums.sql`, `200_tables.sql`, `300_constraints.sql`, `400_indexes.sql`, `500_profile_picture_storage.sql`, `550_access_predicates.sql`, `600_rls.sql`, `700_integrity_triggers.sql`, and `807_bundle_deployment_operations.sql`. Add `000_extensions.sql` only if extensions are required.
 

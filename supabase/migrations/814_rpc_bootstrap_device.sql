@@ -1,7 +1,7 @@
 -- Bootstrap unassigned devices using the same nullable-detail rules as regular forms.
 create function public.bootstrap_device(p_values jsonb) returns void language plpgsql security definer
 set
-  search_path = '' as $ $ declare previous jsonb;
+  search_path = '' as $$ declare previous jsonb;
 
 begin perform private.validate_device(p_values);
 
@@ -22,7 +22,7 @@ values
 
 perform private.restore_audit_context(previous);
 
-end $ $;
+end $$;
 
 revoke all on function public.bootstrap_device(jsonb)
 from
