@@ -6,11 +6,13 @@ create function public.update_device(
   p_values jsonb
 ) returns void language plpgsql security definer
 set
-  search_path = '' as $$ declare previous jsonb;
+  search_path = '' as $ $ declare previous jsonb;
 
 target public.device;
 
-begin perform private.assert_user_manager(p_actor);
+begin perform pg_advisory_xact_lock(724061);
+
+perform private.assert_user_manager(p_actor);
 
 previous := private.set_audit_context(p_actor, gen_random_uuid(), 'devices-management');
 
@@ -56,7 +58,7 @@ where
 
 perform private.restore_audit_context(previous);
 
-end $$;
+end $ $;
 
 revoke all on function public.update_device(text, text, jsonb, jsonb)
 from

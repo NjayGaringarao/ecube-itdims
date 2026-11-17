@@ -52,6 +52,12 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
     setRevision((value) => value + 1);
   };
 
+  useEffect(() => {
+    const focus = () => setRevision((value) => value + 1);
+    window.addEventListener("focus", focus);
+    return () => window.removeEventListener("focus", focus);
+  }, []);
+
   const readPage = useCallback(
     async (after?: string) => {
       const request = ++listRequest.current;
@@ -153,13 +159,16 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
       if (request === detailRequest.current) setDetailLoading(false);
     }
   };
+
   const [selectedId, setSelectedId] = useState<string | null>(null);
+
   const clearFilters = () => {
     setQuery("");
     setType("all");
     setStatusFilter("all");
     setAvailabilityFilter("all");
   };
+
   const close = () => {
     if (isBusy()) return;
     detailRequest.current++;
@@ -171,6 +180,7 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
     resetActions();
     setDetailError("");
   };
+
   const saveAction = useSaveDevice((device, creating) => {
     setSelected(device);
     setSelectedId(device.id);
@@ -181,6 +191,7 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
     setDetailError("");
     reload();
   });
+
   const deleteAction = useDeleteDevice(() => {
     setDeleting(false);
     setMode(null);
@@ -190,10 +201,14 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
     setDetailError("");
     reload();
   });
+
   const pending = saveAction.pending || deleteAction.pending;
+
   const recoveryRequired =
     saveAction.recoveryRequired || deleteAction.recoveryRequired;
+
   const isBusy = () => saveAction.isBusy() || deleteAction.isBusy();
+
   const resetActions = () => {
     saveAction.reset();
     deleteAction.reset();
@@ -213,6 +228,7 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
       original: mode === "create" ? null : selected,
     });
   };
+
   const deleteDevice = () => {
     if (isBusy() || recoveryRequired || !selected || detailLoading) return;
     setDetailError("");

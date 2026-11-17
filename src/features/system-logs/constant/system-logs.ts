@@ -10,4 +10,7 @@ export const systemLogTypes = [
   "BUNDLE_CREATED",
   "BUNDLE_UPDATED",
   "BUNDLE_DELETED",
+  "DEPLOYMENT_CREATED",
+  "DEPLOYMENT_UPDATED",
+  "DEPLOYMENT_DELETED",
 ] as const;

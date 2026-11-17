@@ -8,19 +8,47 @@ import { BundleProfile } from "./bundle-profile";
 import { BundleForm } from "./bundle-form";
 import { BundleDeleteDialog } from "./bundle-delete-dialog";
 
-export default function BundlesManagement() {
+const BundlesManagement = () => {
   const { selected, mode, close } = useBundles();
-  return <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-    <ManagementContainer panelSticky={false} list={<BundlesList />}
-      panelPlaceholder={<div className="p-8 text-center text-muted-foreground"><Package className="mx-auto mb-3 size-8" /><p className="font-medium text-foreground">Select a bundle</p><p className="mt-1 text-sm">View its assigned users and devices.</p></div>}
-      panel={{
-        open: mode !== null,
-        title: mode === "create" ? "Create bundle" : mode === "edit" ? "Edit bundle" : selected?.name ?? "Bundle details",
-        description: mode === "create" ? "Give the bundle a unique name. Users and devices can be added optionally." : undefined,
-        onOpenChange: (open) => { if (!open) close(); },
-        content: mode === "view" && selected ? <BundleProfile /> : mode === "create" || (mode === "edit" && selected) ? <BundleForm /> : null,
-      }}
-    />
-    <BundleDeleteDialog />
-  </div>;
-}
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <ManagementContainer
+        panelSticky={false}
+        list={<BundlesList />}
+        panelPlaceholder={
+          <div className="p-8 text-center text-muted-foreground">
+            <Package className="mx-auto mb-3 size-8" />
+            <p className="font-medium text-foreground">Select a bundle</p>
+            <p className="mt-1 text-sm">View its assigned users and devices.</p>
+          </div>
+        }
+        panel={{
+          open: mode !== null,
+          title:
+            mode === "create"
+              ? "Create bundle"
+              : mode === "edit"
+                ? "Edit bundle"
+                : (selected?.name ?? "Bundle details"),
+          description:
+            mode === "create"
+              ? "Give the bundle a unique name. Users and devices can be added optionally."
+              : undefined,
+          onOpenChange: (open) => {
+            if (!open) close();
+          },
+          content:
+            mode === "view" && selected ? (
+              <BundleProfile />
+            ) : mode === "create" || mode === "edit" ? (
+              <BundleForm />
+            ) : null,
+        }}
+      />
+      <BundleDeleteDialog />
+    </div>
+  );
+};
+
+export default BundlesManagement;

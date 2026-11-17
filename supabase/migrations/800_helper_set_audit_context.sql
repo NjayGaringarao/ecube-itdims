@@ -1,9 +1,14 @@
 -- Establish verified manager or system attribution for trusted RPC writes.
 create function private.set_audit_context(p_actor text, p_operation uuid, p_source text) returns jsonb language plpgsql security definer
 set
-  search_path = '' as $$ declare previous jsonb;
+  search_path = '' as $ $ declare previous jsonb;
 
-begin if p_source in ('users-management', 'devices-management') then if p_actor is null then raise exception 'Verified manager required' using errcode = '42501';
+begin if p_source in (
+  'users-management',
+  'devices-management',
+  'bundles-management',
+  'deployment-management'
+) then if p_actor is null then raise exception 'Verified manager required' using errcode = '42501';
 
 end if;
 
@@ -54,7 +59,11 @@ set
 
 return previous;
 
-end $$;
+end $ $;
 
 revoke all on function private.set_audit_context(text, uuid, text)
-from public, anon, authenticated, service_role;
+from
+  public,
+  anon,
+  authenticated,
+  service_role;

@@ -1,11 +1,13 @@
 -- Authorized delete; triggers own the transactional audit events.
 create function public.delete_device(p_actor text, p_id text, p_original jsonb) returns void language plpgsql security definer
 set
-  search_path = '' as $$ declare previous jsonb;
+  search_path = '' as $ $ declare previous jsonb;
 
 target public.device;
 
-begin perform private.assert_user_manager(p_actor);
+begin perform pg_advisory_xact_lock(724061);
+
+perform private.assert_user_manager(p_actor);
 
 previous := private.set_audit_context(p_actor, gen_random_uuid(), 'devices-management');
 
@@ -36,7 +38,7 @@ where
 
 perform private.restore_audit_context(previous);
 
-end $$;
+end $ $;
 
 revoke all on function public.delete_device(text, text, jsonb)
 from

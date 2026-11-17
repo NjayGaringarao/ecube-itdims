@@ -1,6 +1,11 @@
 "use client";
-
-import { useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import type {
   Bundle,
   BundleUser,
@@ -10,102 +15,10 @@ import type {
   BundleDeployment,
 } from "@/features/bundles/lib/types";
 import { deviceTypes } from "@/features/devices/constant/devices";
+import { loadBundles } from "../actions/load-bundles";
+import { saveBundle } from "../actions/save-bundle";
+import { deleteBundle as removeBundle } from "../actions/delete-bundle";
 import { BundlesContext } from "./bundles-context";
-
-// Inline fixtures for this page's UI preview; changes reset on reload.
-const users: BundleUser[] = [
-  {
-    id: "2024-11-0001",
-    name: "Enrique Corpus",
-    username: "ecorpus",
-    role: "EXECUTIVE",
-  },
-  {
-    id: "2026-07-0001",
-    name: "Mathew Espejo",
-    username: "mespejo",
-    role: "IT",
-  },
-  {
-    id: "2026-07-0002",
-    name: "Isabella Cruz",
-    username: "icruz",
-    role: "AGENT",
-  },
-  {
-    id: "2026-07-0003",
-    name: "Gabriel Mendoza",
-    username: "gmendoza",
-    role: "AGENT",
-  },
-];
-
-const deployments: BundleDeployment[] = [
-  {
-    id: "D-0001",
-    name: "Workstation 01",
-    type: "WORKSTATION",
-    room_name: "Operations",
-  },
-  {
-    id: "D-0002",
-    name: "Workstation 02",
-    type: "WORKSTATION",
-    room_name: "Operations",
-  },
-  {
-    id: "D-0003",
-    name: "Network Rack 01",
-    type: "NETWORK",
-    room_name: "Network Room",
-  },
-];
-
-const initialDevices: BundleDevice[] = [
-  {
-    id: "M-0012",
-    type: "MACHINE",
-    brand: "Hailan",
-    model: "X6",
-    serial_no: "MEWMTCWEJ09",
-    bundle_id: "1",
-  },
-  {
-    id: "K-0002",
-    type: "KEYBOARD",
-    brand: "Logitech",
-    model: "MX Keys",
-    serial_no: "LG-MX-0001",
-    bundle_id: null,
-  },
-  {
-    id: "M-0023",
-    type: "MOUSE",
-    brand: "Logitech",
-    model: "S24R350",
-    serial_no: "SM-S24-0001",
-    bundle_id: null,
-  },
-  {
-    id: "H-0025",
-    type: "HEADSET",
-    brand: "Logitech",
-    model: "H390",
-    serial_no: "LG-H390-0001",
-    bundle_id: null,
-  },
-];
-
-const initialBundles: Bundle[] = [
-  {
-    id: "1",
-    name: "W 2024-002",
-    deployment_id: "D-0001",
-    created_at: "2026-11-01T00:00:00.000Z",
-    updated_at: "2026-11-01T00:00:00.000Z",
-  },
-];
-
 const emptyDraft = (): BundleDraft => ({
   id: "",
   name: "",
@@ -114,15 +27,20 @@ const emptyDraft = (): BundleDraft => ({
   device_ids: [],
   error: "",
 });
-
-export function BundlesProvider({ children }: { children: ReactNode }) {
+export const BundlesProvider = ({ children }: { children: ReactNode }) => {
+  const [query, setQuery] = useState("");
+  const [deploymentFilter, setDeploymentFilter] = useState<
+    "all" | "deployed" | "undeployed"
+  >("all");
+  const [next, setNext] = useState<string | null>(null);
+  const [pageIds, setPageIds] = useState<string[]>([]);
+  const selectedRef = useRef<string | null>(null);
   const [draft, setDraft] = useState<BundleDraft>(emptyDraft);
   const [choosingUser, setChoosingUser] = useState(false);
   const [choosingDevice, setChoosingDevice] = useState(false);
   const [userQuery, setUserQuery] = useState("");
   const [deviceQuery, setDeviceQuery] = useState("");
   const [deviceType, setDeviceType] = useState("all");
-
   const resetDraft = () => {
     setDraft(emptyDraft());
     setChoosingUser(false);
@@ -131,19 +49,83 @@ export function BundlesProvider({ children }: { children: ReactNode }) {
     setDeviceQuery("");
     setDeviceType("all");
   };
-
-  const [bundles, setBundles] = useState(initialBundles);
-  const [devices, setDevices] = useState(initialDevices);
-
-  const [userBundles, setUserBundles] = useState<UserBundle[]>([
-    {
-      id: "ub-1",
-      user_id: users[0].id,
-      bundle_id: "1",
-      created_at: "2026-11-01T00:00:00.000Z",
+  const [bundles, setBundles] = useState<Bundle[]>([]);
+  const [devices, setDevices] = useState<BundleDevice[]>([]);
+  const [users, setUsers] = useState<BundleUser[]>([]);
+  const [deployments, setDeployments] = useState<BundleDeployment[]>([]);
+  const [userBundles, setUserBundles] = useState<UserBundle[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+  const busy = useRef(false);
+  const reconcile = useRef(false);
+  const expected = useRef<string | null>(null);
+  const request = useRef(0);
+  const reload = useCallback(
+    async (after?: string) => {
+      const sequence = ++request.current;
+      setLoading(true);
+      try {
+        const result = await loadBundles({
+          query,
+          filter: deploymentFilter,
+          after,
+          selected: selectedRef.current ?? undefined,
+        });
+        if (sequence !== request.current) return false;
+        if (!result.ok) {
+          setError(result.error);
+          return false;
+        }
+        const data = result.state;
+        const ids = result.pageIds.slice(0, 25);
+        setNext(result.pageIds.length > 25 ? ids.at(-1)! : null);
+        setPageIds((current) => (after ? [...current, ...ids] : ids));
+        setBundles((current) =>
+          after
+            ? [
+                ...current.filter(
+                  (b) => !data.bundles.some((n) => n.id === b.id),
+                ),
+                ...data.bundles,
+              ]
+            : data.bundles,
+        );
+        setDevices(data.devices);
+        setUsers(data.users);
+        setUserBundles(data.userBundles);
+        setDeployments(
+          data.deployments.map((item) => ({
+            ...item,
+            room_name:
+              data.rooms.find((r) => r.id === item.room_id)?.name ?? "",
+          })),
+        );
+        setError("");
+        return true;
+      } catch {
+        if (sequence === request.current)
+          setError("Unable to load bundles. Please retry.");
+        return false;
+      } finally {
+        if (sequence === request.current) setLoading(false);
+      }
     },
-  ]);
-
+    [query, deploymentFilter],
+  );
+  useEffect(() => {
+    const requests = request;
+    const timer = setTimeout(() => void reload(), 250);
+    const focus = () => {
+      if (!busy.current) void reload();
+    };
+    window.addEventListener("focus", focus);
+    return () => {
+      clearTimeout(timer);
+      requests.current++;
+      window.removeEventListener("focus", focus);
+    };
+  }, [reload]);
   const bundlesWithRelations = bundles.map((bundle) => ({
     ...bundle,
     deployment:
@@ -155,21 +137,15 @@ export function BundlesProvider({ children }: { children: ReactNode }) {
     ),
     devices: devices.filter((device) => device.bundle_id === bundle.id),
   }));
-
-  const [query, setQuery] = useState("");
-  const [deploymentFilter, setDeploymentFilter] = useState<
-    "all" | "deployed" | "undeployed"
-  >("all");
   const [userFilter, setUserFilter] = useState("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mode, setMode] = useState<"view" | "edit" | "create" | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [notice, setNotice] = useState("");
-
   const selected =
     bundlesWithRelations.find((bundle) => bundle.id === selectedId) ?? null;
-
   const filtered = bundlesWithRelations.filter((bundle) => {
+    if (!pageIds.includes(bundle.id)) return false;
     const userSearch = bundle.users
       .map((user) => `${user.name} ${user.username}`)
       .join(" ");
@@ -192,89 +168,90 @@ export function BundlesProvider({ children }: { children: ReactNode }) {
         .includes(query.trim().toLowerCase())
     );
   });
-
-  const persist = (values: BundleDraft) => {
-    const creating = mode === "create";
-    const now = new Date().toISOString();
-
-    const saved: Bundle = {
-      id: creating ? values.id : selected!.id,
-      name: values.name,
-      deployment_id: values.deployment_id,
-      created_at: creating ? now : selected!.created_at,
-      updated_at: now,
-    };
-
-    setBundles((current) =>
-      creating
-        ? [saved, ...current]
-        : current.map((bundle) => (bundle.id === saved.id ? saved : bundle)),
-    );
-
-    setDevices((current) =>
-      current.map((device) =>
-        values.device_ids.includes(device.id)
-          ? { ...device, bundle_id: saved.id }
-          : device.bundle_id === saved.id
-            ? { ...device, bundle_id: null }
-            : device,
-      ),
-    );
-
-    setUserBundles((current) => [
-      ...current.filter((link) => link.bundle_id !== saved.id),
-      ...Array.from(new Set(values.user_ids)).map((userId) => {
-        const existing = current.find(
-          (link) => link.bundle_id === saved.id && link.user_id === userId,
-        );
-        return {
-          id: existing?.id ?? crypto.randomUUID(),
-          user_id: userId,
-          bundle_id: saved.id,
-          created_at: existing?.created_at ?? now,
-        };
-      }),
-    ]);
-
-    resetDraft();
-
-    setSelectedId(saved.id);
-
-    setMode("view");
-
-    if (creating) {
-      setQuery("");
-      setUserFilter("all");
+  const persist = async (values: BundleDraft) => {
+    if (busy.current || reconcile.current) return;
+    busy.current = true;
+    setPending(true);
+    try {
+      const result = await saveBundle(values, expected.current);
+      if (!result.ok) {
+        reconcile.current = !!result.uncertain;
+        setDraft((d) => ({ ...d, error: result.error }));
+        return;
+      }
+      selectedRef.current = result.id;
+      const refreshed = await reload();
+      if (!refreshed) {
+        reconcile.current = true;
+        setDraft((d) => ({
+          ...d,
+          error:
+            "Saved, but details could not be refreshed. Close and refresh before retrying.",
+        }));
+        expected.current = null;
+        return;
+      }
+      resetDraft();
+      selectedRef.current = result.id;
+      setSelectedId(result.id);
+      setMode("view");
+      setNotice("Bundle saved.");
+      if (mode === "create") {
+        setQuery("");
+        setDeploymentFilter("all");
+        setUserFilter("all");
+      }
+    } catch {
+      reconcile.current = true;
+      setDraft((d) => ({
+        ...d,
+        error:
+          "Result could not be confirmed. Close and refresh before retrying.",
+      }));
+    } finally {
+      busy.current = false;
+      setPending(false);
     }
-
-    setNotice(
-      creating
-        ? "Bundle created in this preview."
-        : "Bundle updated in this preview.",
-    );
   };
-
+  const deleteBundle = async () => {
+    if (!selected || busy.current || !expected.current) return;
+    busy.current = true;
+    setPending(true);
+    try {
+      const result = await removeBundle(selected.id, expected.current);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setDeleting(false);
+      setMode(null);
+      setSelectedId(null);
+      selectedRef.current = null;
+      resetDraft();
+      setNotice("Bundle deleted.");
+      await reload();
+    } catch {
+      setError("Result could not be confirmed. Refresh before retrying.");
+    } finally {
+      busy.current = false;
+      setPending(false);
+    }
+  };
   const linkedUsers = users.filter((user) => draft.user_ids.includes(user.id));
-
   const linkedDevices = devices.filter((device) =>
     draft.device_ids.includes(device.id),
   );
-
   const availableUsers = users.filter(
     (user) => !draft.user_ids.includes(user.id),
   );
-
   const availableDevices = devices.filter(
     (device) =>
       (device.bundle_id === null ||
         (mode === "edit" && device.bundle_id === selected?.id)) &&
       !draft.device_ids.includes(device.id),
   );
-
   const originalUsers = selected?.users ?? [];
-
   const originalDevices = selected?.devices ?? [];
-
   const dirty =
     mode === "create" ||
     (!!selected &&
@@ -288,80 +265,30 @@ export function BundlesProvider({ children }: { children: ReactNode }) {
         draft.device_ids.some(
           (id) => !originalDevices.some((device) => device.id === id),
         )));
-
-  const save = () => {
-    if (mode !== "create" && (mode !== "edit" || !selected)) return;
-
-    const fail = (error: string) =>
-      setDraft((current) => ({ ...current, error }));
-
-    if (
-      draft.deployment_id !== null &&
-      !deployments.some((item) => item.id === draft.deployment_id)
-    )
-      return fail("Select a valid deployment.");
-
-    if (!draft.name.trim()) return fail("Enter a bundle name.");
-
-    if (
-      bundles.some(
-        (bundle) =>
-          bundle.id !== (mode === "edit" ? selected?.id : null) &&
-          bundle.name.toLowerCase() === draft.name.trim().toLowerCase(),
-      )
-    )
-      return fail("This bundle name is already taken.");
-
-    if (draft.user_ids.some((id) => !users.some((user) => user.id === id)))
-      return fail("Select valid users.");
-
-    if (
-      draft.device_ids.some(
-        (id) =>
-          !devices.some(
-            (device) =>
-              device.id === id &&
-              (device.bundle_id === null ||
-                (mode === "edit" && device.bundle_id === selected?.id)),
-          ),
-      )
-    )
-      return fail("Choose devices that are not assigned to another bundle.");
-    persist({ ...draft, name: draft.name.trim() });
-  };
-
   const close = () => {
+    if (busy.current) return;
     resetDraft();
-    setDeleting(false);
     setMode(null);
-  };
-
-  const deleteBundle = () => {
-    if (!selected) return;
-
-    setBundles((current) =>
-      current.filter((bundle) => bundle.id !== selected.id),
-    );
-
-    setDevices((current) =>
-      current.map((device) =>
-        device.bundle_id === selected.id
-          ? { ...device, bundle_id: null }
-          : device,
-      ),
-    );
-
-    setUserBundles((current) =>
-      current.filter((link) => link.bundle_id !== selected.id),
-    );
-    close();
     setSelectedId(null);
-    setNotice("Bundle deleted from this preview.");
+    selectedRef.current = null;
   };
-
+  const save = () => {
+    if (mode !== "create" && mode !== "edit") return;
+    if (!draft.name.trim()) {
+      setDraft((d) => ({ ...d, error: "Enter a bundle name." }));
+      return;
+    }
+    void persist(draft);
+  };
   return (
     <BundlesContext.Provider
       value={{
+        loading,
+        error,
+        pending,
+        reload: () => reload(),
+        next,
+        loadMore: () => void reload(next ?? undefined),
         bundles,
         deployments,
         filtered,
@@ -396,19 +323,26 @@ export function BundlesProvider({ children }: { children: ReactNode }) {
           setDraft((current) => ({ ...current, deployment_id })),
         setName: (name) => setDraft((current) => ({ ...current, name })),
         selectBundle: (bundle) => {
+          if (busy.current) return;
           resetDraft();
+          selectedRef.current = bundle.id;
           setSelectedId(bundle.id);
           setMode("view");
           setNotice("");
         },
         openCreate: () => {
+          if (busy.current) return;
           resetDraft();
-          setDraft({ ...emptyDraft(), id: crypto.randomUUID() });
+          reconcile.current = false;
+          expected.current = null;
+          setDraft(emptyDraft());
           setMode("create");
           setNotice("");
         },
         openEdit: () => {
-          if (selected) {
+          if (selected && !busy.current) {
+            reconcile.current = false;
+            expected.current = selected.updated_at;
             resetDraft();
             setDraft({
               id: selected.id,
@@ -422,10 +356,12 @@ export function BundlesProvider({ children }: { children: ReactNode }) {
           }
         },
         openUserPicker: () => {
+          void reload();
           setUserQuery("");
           setChoosingUser(true);
         },
         openDevicePicker: () => {
+          void reload();
           setDeviceQuery("");
           setDeviceType("all");
           setChoosingDevice(true);
@@ -463,7 +399,10 @@ export function BundlesProvider({ children }: { children: ReactNode }) {
           setUserFilter("all");
         },
         requestDelete: () => {
-          if (selected) setDeleting(true);
+          if (selected && !busy.current) {
+            expected.current = selected.updated_at;
+            setDeleting(true);
+          }
         },
         cancelForm: () => {
           resetDraft();
@@ -477,4 +416,4 @@ export function BundlesProvider({ children }: { children: ReactNode }) {
       {children}
     </BundlesContext.Provider>
   );
-}
+};

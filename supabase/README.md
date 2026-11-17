@@ -1,6 +1,6 @@
 # Database setup
 
-The schema follows [the database contract](../docs/BP00-database-contract.md) and [migration plan](../docs/BP01-migrations-and-seeds-plan.md). Users and Devices are connected to persisted data; other feature providers retain their existing inline data.
+The schema follows [the database contract](../docs/BP00-database-contract.md) and [migration plan](../docs/BP01-migrations-and-seeds-plan.md). Users, Devices, Bundles, and Deployment have persisted backend adapters; apply the matching schema before using them. Providers retain independent workspace state.
 
 ## Local setup
 
@@ -112,3 +112,24 @@ node --test tests/integration/bootstrap-devices.test.mjs
 SQL fixtures and their logs roll back. Checks cover role boundaries, assignment preservation, literal search, cursors, stale writes, audit events/attribution, failure rollback, and Users helper compatibility. Browser checks use a dedicated app port and verified local Supabase credentials, create temporary fixture accounts/assets, and clean them up. Local append-only audit history remains. The bootstrap integration check requires `scripts/devices.json` to be absent and refuses to overwrite an existing local input file; it checks validation, reruns, overwrite rejection, and competing inserts. Fixture account cleanup bypasses the last-manager guard only within a transaction on its own connection so it can remove a test-created first manager.
 
 Internal helpers live in `private`; externally called RPCs live in `public`. Trigger functions and bindings remain in `7xx`. Policy dependencies stay in `550?559`. Avoid migration-time data writes until all required helpers are installed.
+
+## Bundle and deployment integration
+
+See [BP06](../docs/BP06-bundles-and-deployment-integration-plan.md). Bundle search uses server-side literal matching and UUID cursors; map/picker reads return complete consistent relationship snapshots. Public mutation RPCs accept verified actors and structured values, require service-role execution, recheck active manager access, and compare original revisions. New placements are created on the map; empty deployment records are not selectable.
+
+Triggers audit bundle/membership and deployment changes. Device assignment audit events continue through the existing Device trigger. Bundle events aggregate transaction before/after state, suppress no-ops, and retain deleted record details. Inventory writes take a coarse transaction advisory lock before row locks, including Devices actions; this intentionally serializes writes for the current workload. Revisit lock granularity if measured contention warrants it.
+
+Run the local rollback-only compile/integration check without resetting records or changing migration history:
+
+```powershell
+node scripts/check-bundles-deployment.mjs
+```
+
+After applying the schema to a disposable verification database, run concurrent-session checks:
+
+```powershell
+$env:BP06_TEST_DATABASE = 'ecube_bp06_verification'
+node --test tests/integration/bundles-deployment-concurrency.test.mjs
+```
+
+The concurrency suite refuses the application database and creates fixtures only in the explicitly named disposable database. For already applied/shared migration history, use forward migrations; do not replay rewritten initial migrations onto populated schemas. The implementation verification used a disposable schema and left the working application database unchanged.

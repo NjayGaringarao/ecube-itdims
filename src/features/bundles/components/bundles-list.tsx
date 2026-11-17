@@ -7,9 +7,15 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useBundles } from "@/features/bundles/context/use-bundles";
 
-export function BundlesList() {
+export const BundlesList = () => {
   const {
     bundles,
+    next,
+    loadMore,
+    loading,
+    error,
+    pending,
+    reload,
     filtered,
     selectedId,
     query,
@@ -21,11 +27,16 @@ export function BundlesList() {
     openCreate,
     clearSearch,
   } = useBundles();
+
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-xl font-semibold">Bundles</h2>
-        <Button size="sm" onClick={openCreate}>
+        <Button
+          size="sm"
+          onClick={openCreate}
+          disabled={pending || loading || !!error}
+        >
           <Plus />
           Create bundle
         </Button>
@@ -52,6 +63,20 @@ export function BundlesList() {
         </Select>
       </div>
       <div className="min-h-0 flex-1 flex flex-col gap-0.5 overflow-y-auto pb-4">
+        {loading && <p role="status">Loading bundles...</p>}
+        {error && (
+          <div role="alert">
+            <p>{error}</p>
+            <Button variant="outline" onClick={() => void reload()}>
+              Refresh
+            </Button>
+          </div>
+        )}
+        {!loading && !error && (
+          <Button variant="ghost" size="sm" onClick={() => void reload()}>
+            Refresh
+          </Button>
+        )}
         {filtered.map((bundle) => (
           <ListItemSmall
             key={bundle.id}
@@ -76,7 +101,12 @@ export function BundlesList() {
             }
           />
         ))}
-        {!filtered.length && (
+        {next && (
+          <Button variant="outline" disabled={loading} onClick={loadMore}>
+            Load more
+          </Button>
+        )}
+        {!loading && !error && !filtered.length && (
           <div className="py-12 text-center">
             <p className="font-medium">No bundles found</p>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -96,4 +126,4 @@ export function BundlesList() {
       </p>
     </div>
   );
-}
+};

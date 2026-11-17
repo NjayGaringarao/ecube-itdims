@@ -20,10 +20,10 @@ import { deploymentTypes } from "@/features/deployment/constant/deployment";
 import type { DeploymentType } from "@/features/deployment/lib/types";
 import { useDeployment } from "@/features/deployment/context/use-deployment";
 
-export function ModalEditDeployment() {
+export const ModalEditDeployment = () => {
   const {
     state,
-    editing,
+    pending,
     cell,
     roomId,
     draft,
@@ -44,19 +44,26 @@ export function ModalEditDeployment() {
     setDeviceQuery,
     setDeviceType,
   } = useDeployment();
-  const isModalEditDeploymentVisible = cell !== null && editing !== null;
+
+  const isModalEditDeploymentVisible =
+    cell !== null && draft.deployment_id !== null;
+
   const users = state.users.filter((user) => draft.user_ids.includes(user.id));
+
   const devices = state.devices.filter((device) =>
     draft.device_ids.includes(device.id),
   );
+
   const availableUsers = state.users.filter(
     (user) => !draft.user_ids.includes(user.id),
   );
+
   const availableDevices = state.devices.filter(
     (device) =>
       (device.bundle_id === null || device.bundle_id === draft.id) &&
       !draft.device_ids.includes(device.id),
   );
+
   return (
     <>
       <AppDialog
@@ -74,170 +81,177 @@ export function ModalEditDeployment() {
           }}
           className="space-y-5 p-4"
         >
-          <div className="grid grid-cols-2 gap-3">
-            <FieldView
-              label="Room"
-              value={
-                state.rooms.find((room) => room.id === roomId)?.name ?? "Room"
-              }
-            />
-            <FieldView
-              label="Coordinates"
-              value={cell ? `${cell.x}, ${cell.y}` : ""}
-            />
-            <div className="space-y-2">
-              <Label
-                className="text-foreground/60"
-                htmlFor="edit-placement-name"
-              >
-                Deployment name
-              </Label>
-              <Input
-                id="edit-placement-name"
-                required
-                maxLength={120}
-                value={draft.deploymentName}
-                onChange={(event) =>
-                  updateDraft({ deploymentName: event.target.value })
+          <fieldset disabled={pending} className="contents">
+            <div className="grid grid-cols-2 gap-3">
+              <FieldView
+                label="Room"
+                value={
+                  state.rooms.find((room) => room.id === roomId)?.name ?? "Room"
                 }
               />
+              <FieldView
+                label="Coordinates"
+                value={cell ? `${cell.x}, ${cell.y}` : ""}
+              />
+              <div className="space-y-2">
+                <Label
+                  className="text-foreground/60"
+                  htmlFor="edit-placement-name"
+                >
+                  Deployment name
+                </Label>
+                <Input
+                  id="edit-placement-name"
+                  required
+                  maxLength={120}
+                  value={draft.deploymentName}
+                  onChange={(event) =>
+                    updateDraft({ deploymentName: event.target.value })
+                  }
+                />
+              </div>
+              <div className="space-y-2">
+                <Label
+                  className="text-foreground/60"
+                  htmlFor="edit-placement-type"
+                >
+                  Type
+                </Label>
+                <Select
+                  id="edit-placement-type"
+                  value={draft.deploymentType}
+                  onChange={(event) =>
+                    updateDraft({
+                      deploymentType: event.target.value as DeploymentType,
+                    })
+                  }
+                >
+                  {deploymentTypes.map((value) => (
+                    <option key={value} value={value}>
+                      {enumLabel(value)}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label
+                  className="text-foreground/60"
+                  htmlFor="edit-bundle-name"
+                >
+                  Bundle name
+                </Label>
+                <Input
+                  id="edit-bundle-name"
+                  required
+                  maxLength={120}
+                  value={draft.name}
+                  onChange={(event) =>
+                    updateDraft({ name: event.target.value })
+                  }
+                />
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label
-                className="text-foreground/60"
-                htmlFor="edit-placement-type"
-              >
-                Type
-              </Label>
-              <Select
-                id="edit-placement-type"
-                value={draft.deploymentType}
-                onChange={(event) =>
-                  updateDraft({
-                    deploymentType: event.target.value as DeploymentType,
-                  })
-                }
-              >
-                {deploymentTypes.map((value) => (
-                  <option key={value} value={value}>
-                    {enumLabel(value)}
-                  </option>
+            <section className="space-y-3" aria-label="Bundle users">
+              <h3 className="text-sm font-medium">Users (optional)</h3>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {users.map((user) => (
+                  <ListItemSmall
+                    key={user.id}
+                    title={user.name}
+                    subtitle={[user.username]}
+                    icon={<User className="size-6 text-background" />}
+                    annotations={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Remove ${user.name}`}
+                        onClick={() =>
+                          updateDraft({
+                            user_ids: draft.user_ids.filter(
+                              (id) => id !== user.id,
+                            ),
+                          })
+                        }
+                      >
+                        <X />
+                      </Button>
+                    }
+                  />
                 ))}
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label className="text-foreground/60" htmlFor="edit-bundle-name">
-                Bundle name
-              </Label>
-              <Input
-                id="edit-bundle-name"
-                required
-                maxLength={120}
-                value={draft.name}
-                onChange={(event) => updateDraft({ name: event.target.value })}
-              />
-            </div>
-          </div>
-          <section className="space-y-3" aria-label="Bundle users">
-            <h3 className="text-sm font-medium">Users (optional)</h3>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {users.map((user) => (
-                <ListItemSmall
-                  key={user.id}
-                  title={user.name}
-                  subtitle={[user.username]}
-                  icon={<User className="size-6 text-background" />}
-                  annotations={
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={`Remove ${user.name}`}
-                      onClick={() =>
-                        updateDraft({
-                          user_ids: draft.user_ids.filter(
-                            (id) => id !== user.id,
-                          ),
-                        })
-                      }
-                    >
-                      <X />
-                    </Button>
-                  }
+                <AddTile
+                  title="Add user"
+                  description="Choose users"
+                  disabled={!availableUsers.length}
+                  onClick={() => {
+                    setUserQuery("");
+                    setIsModalUserPickerVisible(true);
+                  }}
                 />
-              ))}
-              <AddTile
-                title="Add user"
-                description="Choose users"
-                disabled={!availableUsers.length}
-                onClick={() => {
-                  setUserQuery("");
-                  setIsModalUserPickerVisible(true);
-                }}
-              />
-            </div>
-          </section>
-          <section className="space-y-3" aria-label="Bundle devices">
-            <h3 className="text-sm font-medium">Devices</h3>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {devices.map((device) => (
-                <ListItemSmall
-                  key={device.id}
-                  title={deviceLabel(device)}
-                  subtitle={[device.serial_no ?? "Not specified"]}
-                  icon={<DeviceIcon type={device.type} />}
-                  annotations={
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={`Remove ${device.id}`}
-                      onClick={() =>
-                        updateDraft({
-                          device_ids: draft.device_ids.filter(
-                            (id) => id !== device.id,
-                          ),
-                        })
-                      }
-                    >
-                      <X />
-                    </Button>
-                  }
+              </div>
+            </section>
+            <section className="space-y-3" aria-label="Bundle devices">
+              <h3 className="text-sm font-medium">Devices</h3>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {devices.map((device) => (
+                  <ListItemSmall
+                    key={device.id}
+                    title={deviceLabel(device)}
+                    subtitle={[device.serial_no ?? "Not specified"]}
+                    icon={<DeviceIcon type={device.type} />}
+                    annotations={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Remove ${device.id}`}
+                        onClick={() =>
+                          updateDraft({
+                            device_ids: draft.device_ids.filter(
+                              (id) => id !== device.id,
+                            ),
+                          })
+                        }
+                      >
+                        <X />
+                      </Button>
+                    }
+                  />
+                ))}
+                <AddTile
+                  title="Add device"
+                  description="Choose from inventory"
+                  disabled={!availableDevices.length}
+                  onClick={() => {
+                    setDeviceQuery("");
+                    setDeviceType("all");
+                    setIsModalDevicePickerVisible(true);
+                  }}
                 />
-              ))}
-              <AddTile
-                title="Add device"
-                description="Choose from inventory"
-                disabled={!availableDevices.length}
-                onClick={() => {
-                  setDeviceQuery("");
-                  setDeviceType("all");
-                  setIsModalDevicePickerVisible(true);
-                }}
-              />
+              </div>
+            </section>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full border-destructive  bg-background"
+              onClick={() => setIsModalRemoveDeploymentVisible(true)}
+            >
+              Remove from Map
+            </Button>
+            {draft.error && (
+              <p role="alert" className="text-sm text-destructive">
+                {draft.error}
+              </p>
+            )}
+            <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-4">
+              <div className="w-full flex gap-2 justify-end">
+                <Button type="button" variant="outline" onClick={close}>
+                  Cancel
+                </Button>
+                <Button type="submit">Save changes</Button>
+              </div>
             </div>
-          </section>
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full border-destructive  bg-background"
-            onClick={() => setIsModalRemoveDeploymentVisible(true)}
-          >
-            Remove from Map
-          </Button>
-          {draft.error && (
-            <p role="alert" className="text-sm text-destructive">
-              {draft.error}
-            </p>
-          )}
-          <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-4">
-            <div className="w-full flex gap-2 justify-end">
-              <Button type="button" variant="outline" onClick={close}>
-                Cancel
-              </Button>
-              <Button type="submit">Save changes</Button>
-            </div>
-          </div>
+          </fieldset>
         </form>
         <ModalUserPicker
           open={isModalUserPickerVisible}
@@ -271,12 +285,16 @@ export function ModalEditDeployment() {
           open={isModalRemoveDeploymentVisible}
           onOpenChange={setIsModalRemoveDeploymentVisible}
           title="Remove Deployment?"
-          description="Bundle will be removed from the deployment map. You can always add it back later."
           confirmLabel="Continue"
           confirmVariant="destructive"
+          isLoading={pending}
+          description={
+            draft.error ||
+            "Remove this bundle from the map while preserving its contents?"
+          }
           onConfirm={remove}
         />
       </AppDialog>
     </>
   );
-}
+};

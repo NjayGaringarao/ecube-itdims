@@ -166,6 +166,12 @@ Bundle edits must atomically update the bundle, user links, device assignments, 
 
 - IT and Executive can perform all existing management actions and read system logs. Every active user can edit their own picture, name, username, and password, but not their own ID, role, or status through My Profile. TL/Agent page access is limited to Dashboard and My Profile. See the [authorization plan](BP02-authentication-and-authorization-plan.md); dashboard data integration is deferred.
 - Username syntax follows My Profile validation: lowercase letters/digits separated by single dots or underscores. Login trims and lowercases input; account provisioning confirms Auth email without sending verification mail.
-- Choose a concurrency strategy for stale form saves, such as checking the original `updated_at` on bundle updates.
+- Bundle edits, deletion confirmations, and placement operations compare the original `updated_at` under transaction locks. Placement changes advance the owning bundle revision; swaps check both bundles. Inventory mutation RPCs acquire a shared transaction advisory lock before row locks to avoid cross-feature lock inversion.
 
 These decisions do not require additional entities in the ERD.
+
+## Bundle and deployment integration
+
+Bundle and relationship audit triggers retain a protected transaction before-image and emit one meaningful bundle event per affected bundle at deferred processing. Deployment triggers log placement changes; existing Device triggers log assignment changes. Trusted actions establish verified attribution; timestamp-only changes produce no bundle event. Before-images are drained within the transaction, and audit failure aborts the mutation.
+
+Bundle reads use a stable UUID cursor and literal name/user/device search. Map and picker snapshots are complete and avoid default PostgREST row truncation. Related records are currently returned in the snapshot in full; larger inventories may require independently paged picker queries without changing provider ownership. New placements are created through the map; bundle forms preserve or clear an existing placement.

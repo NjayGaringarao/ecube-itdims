@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import ListItem from "@/components/ui/list-item";
 import { useBundles } from "@/features/bundles/context/use-bundles";
 
-export function BundleProfile() {
+export const BundleProfile = () => {
   const { selected, openEdit, requestDelete } = useBundles();
 
   if (!selected) return null;
@@ -94,4 +94,4 @@ export function BundleProfile() {
       </div>
     </div>
   );
-}
+};

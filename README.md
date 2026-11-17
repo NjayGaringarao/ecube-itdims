@@ -4,9 +4,9 @@ IT Device Inventory Management System for eCube Solutions. Provides administrati
 
 ## Current Scope
 
-Authentication and Users management are connected to Supabase. Devices, Bundles, and Deployment still own independent inline data and local state; no centralized record store or cross-feature persistence mechanism is imposed. System Logs remains a read-only fixture viewer.
+Authentication, Users, Devices, Bundles, and Deployment have Supabase integration. Each provider owns its workspace state and refreshes persisted records without a centralized frontend store. System Logs remains a read-only fixture viewer. Apply the matching database migrations before using the integrated workspaces.
 
-Versioned database migrations, constraints, room seeds, and backend transaction functions are included. Real login/logout and server-side page access are enforced: IT/Executive can open all workspaces; TL/Agent can open Dashboard and My Profile. Users account operations persist and generate audit logs; other feature CRUD and the audit-log viewer remain local. Dashboard data integration is deferred.
+Versioned database migrations, constraints, room seeds, and backend transaction functions are included. Real login/logout and server-side page access are enforced: IT/Executive can open all workspaces; TL/Agent can open Dashboard and My Profile. Integrated management operations persist and generate transactional audit logs; the audit-log viewer remains local. Dashboard data integration is deferred.
 
 ## Getting Started
 
@@ -23,15 +23,11 @@ Configure Supabase and bootstrap the first administrator using the [authenticati
 
 ## Commands
 
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Start the development server |
-| `npm run lint` | Run ESLint |
-| `npx tsc --noEmit` | Check TypeScript |
-| `npm test` | Run grid and deployment transaction tests |
-| `npm run test:e2e` | Run desktop and touch browser checks |
-| `npm run build` | Create a production build |
-| `npm start` | Serve the production build |
+| Command         | Purpose                      |
+| --------------- | ---------------------------- |
+| `npm run dev`   | Start the development server |
+| `npm run build` | Create a production build    |
+| `npm start`     | Serve the production build   |
 
 ## Features
 
