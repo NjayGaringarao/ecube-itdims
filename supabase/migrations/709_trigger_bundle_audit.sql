@@ -1,7 +1,7 @@
 -- Aggregate bundle and relationship changes into one transactional event per bundle.
 create function private.capture_bundle_audit() returns trigger language plpgsql security definer
 set
-  search_path = '' as $ $ begin if tg_table_name = 'bundle' then perform private.queue_bundle_audit(
+  search_path = '' as $$ begin if tg_table_name = 'bundle' then perform private.queue_bundle_audit(
     case
       when tg_op = 'DELETE' then old.id
       else new.id
@@ -25,11 +25,11 @@ end if;
 
 return new;
 
-end $ $;
+end $$;
 
 create function private.flush_bundle_audit() returns trigger language plpgsql security definer
 set
-  search_path = '' as $ $ declare item record;
+  search_path = '' as $$ declare item record;
 
 after_value jsonb;
 
@@ -81,7 +81,7 @@ end loop;
 
 return null;
 
-end $ $;
+end $$;
 
 create trigger a_capture_bundle before
 insert
