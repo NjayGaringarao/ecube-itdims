@@ -7,7 +7,7 @@ This contract refines the supplied ERD for backend integration. It does not intr
 - All fields are required unless marked nullable. All primary keys are immutable.
 - User and device IDs are manually supplied, trimmed, nonempty `text`. Supabase generates the Auth UUID stored in USER.auth_id. Other IDs are generated UUIDs.
 - Timestamps use `timestamptz` with database defaults of `now()`. The database maintains `bundle.updated_at` on bundle edits and membership changes.
-- Names, brands, models, and serial numbers must be trimmed and nonempty. Unique names and serial numbers are compared case-insensitively using unique expression indexes on `lower(...)`.
+- Names and supplied device details must be trimmed and nonempty. Unique names and serial numbers are compared case-insensitively using unique expression indexes on `lower(...)`.
 - Foreign keys are indexed, except where a primary key or unique index already provides the required index.
 
 ## Tables
@@ -104,15 +104,15 @@ Unique `(user_id, bundle_id)`. This is current membership, not assignment histor
 | id | text | Primary key; manually supplied asset ID |
 | bundle_id | uuid | Nullable FK to BUNDLE |
 | type | DeviceTypeEnum | Explicitly selected |
-| brand | text | Required in normal forms; bootstrap may store unknown as empty string |
-| model | text | Required in normal forms; bootstrap may store unknown as empty string |
-| serial_no | text | Required in normal forms; known values are case-insensitively unique; bootstrap may store unknown as empty string |
+| brand | text | Nullable; blank input is stored as null |
+| model | text | Nullable; blank input is stored as null |
+| serial_no | text | Nullable; supplied values are case-insensitively unique |
 | condition | DeviceConditionEnum | Explicitly selected |
 | status | DeviceStatusEnum | Default `INVENTORY` |
 
 A device belongs to at most one bundle. Availability is derived from `bundle_id`; do not store a second availability column. In the existing UI, the availability filter means unbundled versus bundled, while the dashboard counts only unbundled devices whose status is `INVENTORY`.
 
-Bootstrap imports may omit brand, model, and serial_no or supply null/empty values; these are normalized to empty strings. IDs, type, condition, and status remain required. The serial uniqueness index excludes empty strings so multiple unknown serials are allowed. Normal create/edit validation still requires all three details; bootstrap never fabricates them.
+Brand, model, and serial_no are optional in forms and imports. Omitted, null, or blank details are normalized to null. ID, type, condition, and status remain required. Multiple null serial numbers are allowed; supplied serial numbers remain case-insensitively unique.
 
 Retain that distinction for initial integration: status and assignment are independent, and a status change does not silently detach a device. Whether disposal should require detachment is a future business-policy decision, not an implicit constraint.
 

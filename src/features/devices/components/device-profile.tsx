@@ -24,9 +24,9 @@ export const DeviceProfile = () => {
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
         <FieldView label="Device ID" value={device.id} />
         <FieldView label="Type" value={enumLabel(device.type)} />
-        <FieldView label="Brand" value={device.brand} />
-        <FieldView label="Model" value={device.model} />
-        <FieldView label="Serial number" value={device.serial_no} />
+        <FieldView label="Brand" value={device.brand ?? "Not specified"} />
+        <FieldView label="Model" value={device.model ?? "Not specified"} />
+        <FieldView label="Serial number" value={device.serial_no ?? "Not specified"} />
         <FieldView label="Condition" value={enumLabel(device.condition)} />
         <FieldView label="Bundle" value={device.bundle?.name ?? "Unassigned"} />
         <FieldView label="Status" value={enumLabel(device.status)} />

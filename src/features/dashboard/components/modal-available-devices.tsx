@@ -1,5 +1,6 @@
 "use client";
 
+import { deviceLabel } from "@/features/shared/utils/device-label";
 import { AppDialog } from "@/components/ui/app-dialog";
 import { Input } from "@/components/ui/input";
 import ListItemSmall from "@/components/ui/list-item-small";
@@ -44,8 +45,8 @@ export function ModalAvailableDevices() {
           {filteredDevices.map((device) => (
             <ListItemSmall
               key={device.id}
-              title={`${device.id} ${device.brand} ${device.model}`}
-              subtitle={[device.serial_no]}
+              title={deviceLabel(device)}
+              subtitle={[device.serial_no ?? "Not specified"]}
               icon={<DeviceIcon type={device.type} />}
               annotations={
                 <span className="text-[10px] text-muted-foreground">

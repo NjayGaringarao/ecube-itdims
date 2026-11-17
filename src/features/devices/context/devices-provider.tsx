@@ -119,7 +119,13 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
       if (result.ok && result.device) {
         setSelected(result.device);
         if (refresh) {
-          setDraft({ ...result.device, error: "" });
+          setDraft({
+            ...result.device,
+            brand: result.device.brand ?? "",
+            model: result.device.model ?? "",
+            serial_no: result.device.serial_no ?? "",
+            error: "",
+          });
           resetActions();
           setDeleting(false);
           if (mode === "create") {
@@ -282,7 +288,13 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
         },
         openEdit: () => {
           if (!isBusy() && !detailLoading && !detailError && selected) {
-            setDraft({ ...selected, error: "" });
+            setDraft({
+              ...selected,
+              brand: selected.brand ?? "",
+              model: selected.model ?? "",
+              serial_no: selected.serial_no ?? "",
+              error: "",
+            });
             resetActions();
             setMode("edit");
           }

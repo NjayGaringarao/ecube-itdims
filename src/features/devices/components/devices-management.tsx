@@ -1,4 +1,5 @@
 "use client";
+import { deviceLabel } from "@/features/shared/utils/device-label";
 import { Button } from "@/components/ui/button";
 import { Monitor } from "lucide-react";
 import { ManagementContainer } from "@/components/layout/management-container";
@@ -41,7 +42,7 @@ const DevicesManagement = () => {
               : mode === "edit"
                 ? "Edit device"
                 : selected
-                  ? `${selected.brand} ${selected.model}`
+                  ? deviceLabel(selected)
                   : "Device details",
           description:
             mode === "create" ? "Add a device to inventory." : undefined,

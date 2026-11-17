@@ -13,13 +13,22 @@ export const validateDevice = (
   if (!input || typeof input !== "object")
     return { field: "id", message: "Enter device details." };
   const value = input as Record<string, unknown>;
-  for (const field of ["id", "brand", "model", "serial_no"] as const) {
+  if (
+    typeof value.id !== "string" ||
+    !value.id.trim() ||
+    value.id.trim().length > 120
+  )
+    return {
+      field: "id",
+      message: "Enter a device ID of at most 120 characters.",
+    };
+  for (const field of ["brand", "model", "serial_no"] as const) {
     const text = value[field];
     const max = field === "brand" ? 100 : 120;
-    if (typeof text !== "string" || !text.trim() || text.trim().length > max)
+    if (text != null && (typeof text !== "string" || text.trim().length > max))
       return {
         field,
-        message: `Enter ${field === "serial_no" ? "a serial number" : field === "id" ? "a device ID" : `a ${field}`} of at most ${max} characters.`,
+        message: `Enter ${field === "serial_no" ? "a serial number" : `a ${field}`} of at most ${max} characters, or leave it blank.`,
       };
   }
   for (const [field, allowed] of [
@@ -36,9 +45,9 @@ export const normalizedDevice = (input: DeviceInput): DeviceInput => {
   return {
     id: input.id.trim(),
     type: input.type,
-    brand: input.brand.trim(),
-    model: input.model.trim(),
-    serial_no: input.serial_no.trim(),
+    brand: input.brand?.trim() || null,
+    model: input.model?.trim() || null,
+    serial_no: input.serial_no?.trim() || null,
     condition: input.condition,
     status: input.status,
   };

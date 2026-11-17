@@ -1,5 +1,6 @@
 "use client";
 
+import { deviceLabel } from "@/features/shared/utils/device-label";
 import { User, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -73,7 +74,21 @@ export function BundleForm() {
             placeholder="e.g. Agent workstation 01"
           />
         </div>
-        <div className="space-y-2"><Label htmlFor="bundle-deployment">Deployment (optional)</Label><Select id="bundle-deployment" value={draft.deployment_id ?? ""} onChange={(event) => setDeployment(event.target.value || null)}><option value="">Undeployed</option>{deployments.map((item) => <option key={item.id} value={item.id}>{item.name} - {item.room_name}</option>)}</Select></div>
+        <div className="space-y-2">
+          <Label htmlFor="bundle-deployment">Deployment (optional)</Label>
+          <Select
+            id="bundle-deployment"
+            value={draft.deployment_id ?? ""}
+            onChange={(event) => setDeployment(event.target.value || null)}
+          >
+            <option value="">Undeployed</option>
+            {deployments.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name} - {item.room_name}
+              </option>
+            ))}
+          </Select>
+        </div>
       </div>
       <section className="space-y-3" aria-label="Bundle users">
         <h3 className="text-sm font-medium">Users (optional)</h3>
@@ -112,15 +127,15 @@ export function BundleForm() {
           {linkedDevices.map((device) => (
             <ListItem
               key={device.id}
-              title={`${device.id} ${device.brand} ${device.model}`}
-              subtitle={[device.serial_no]}
+              title={deviceLabel(device)}
+              subtitle={[device.serial_no ?? "Not specified"]}
               icon={<DeviceIcon type={device.type} />}
               annotations={
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={`Remove ${device.id} ${device.brand} ${device.model}`}
+                  aria-label={`Remove ${deviceLabel(device)}`}
                   title="Remove device"
                   onClick={() => removeDevice(device.id)}
                 >

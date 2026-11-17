@@ -12,10 +12,10 @@ export type ConditionType = (typeof conditionTypes)[number];
 export type Device = {
   id: string;
   type: DeviceType;
-  brand: string;
-  model: string;
+  brand: string | null;
+  model: string | null;
   bundle_id: string | null;
-  serial_no: string;
+  serial_no: string | null;
   condition: ConditionType;
   status: DeviceStatus;
 };

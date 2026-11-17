@@ -60,15 +60,15 @@ const fields = [
 const ids = new Set();
 
 const serials = new Set();
-// Missing optional details are stored as empty strings, never fabricated values.
+// Missing optional details are stored as null, never fabricated values.
 const devices = config.devices.map((device) => {
   if (!device || typeof device !== "object" || Array.isArray(device))
     throw new Error("Each device must be an object.");
   return {
     ...device,
-    brand: device.brand ?? "",
-    model: device.model ?? "",
-    serial_no: device.serial_no ?? "",
+    brand: typeof device.brand === "string" ? device.brand.trim() || null : device.brand ?? null,
+    model: typeof device.model === "string" ? device.model.trim() || null : device.model ?? null,
+    serial_no: typeof device.serial_no === "string" ? device.serial_no.trim() || null : device.serial_no ?? null,
   };
 });
 // Validate the entire input before attempting any writes.
@@ -78,7 +78,7 @@ for (const [index, device] of devices.entries()) {
     typeof device !== "object" ||
     Array.isArray(device) ||
     Object.keys(device).some((key) => !fields.includes(key)) ||
-    fields.some((key) => typeof device[key] !== "string")
+    fields.some((key) => typeof device[key] !== "string" && !(["brand", "model", "serial_no"].includes(key) && device[key] === null))
   )
     throw new Error(
       `Device ${index + 1} requires only these string fields: ${fields.join(", ")}.`,
@@ -86,6 +86,7 @@ for (const [index, device] of devices.entries()) {
 
   for (const field of fields) {
     const value = device[field];
+    if (value === null && ["brand", "model", "serial_no"].includes(field)) continue;
     const max = field === "brand" ? 100 : 120;
     const optional = ["brand", "model", "serial_no"].includes(field);
     if ((!optional && !value.trim()) || value !== value.trim() || value.length > max)

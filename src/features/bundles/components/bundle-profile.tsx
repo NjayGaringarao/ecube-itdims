@@ -1,5 +1,6 @@
 "use client";
 
+import { deviceLabel } from "@/features/shared/utils/device-label";
 import { User } from "lucide-react";
 import { DeviceIcon } from "@/features/shared/utils/device-icon";
 import FieldView from "@/components/ui/field-view";
@@ -9,16 +10,26 @@ import { useBundles } from "@/features/bundles/context/use-bundles";
 
 export function BundleProfile() {
   const { selected, openEdit, requestDelete } = useBundles();
+
   if (!selected) return null;
+
   const selectedUsers = selected.users;
+
   const bundleDevices = selected.devices;
+
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
         <FieldView label="Bundle ID" value={selected.id} />
         <FieldView label="Bundle name" value={selected.name} />
-        <FieldView label="Deployment" value={selected.deployment?.name ?? "Undeployed"} />
-        <FieldView label="Room" value={selected.deployment?.room_name ?? "Not assigned"} />
+        <FieldView
+          label="Deployment"
+          value={selected.deployment?.name ?? "Undeployed"}
+        />
+        <FieldView
+          label="Room"
+          value={selected.deployment?.room_name ?? "Not assigned"}
+        />
         <FieldView
           label="Created at"
           value={new Intl.DateTimeFormat("en-PH", {
@@ -58,8 +69,8 @@ export function BundleProfile() {
           {bundleDevices.map((device) => (
             <ListItem
               key={device.id}
-              title={`${device.id} ${device.brand} ${device.model}`}
-              subtitle={[device.serial_no]}
+              title={deviceLabel(device)}
+              subtitle={[device.serial_no ?? "Not specified"]}
               icon={<DeviceIcon type={device.type} />}
             />
           ))}

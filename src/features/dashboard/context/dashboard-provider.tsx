@@ -30,7 +30,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   const query = deviceSearch.trim().toLowerCase();
   const filteredDevices = selectedDevices.filter((device) =>
     [device.id, device.brand, device.model, device.serial_no].some((value) =>
-      value.toLowerCase().includes(query),
+      (value ?? "").toLowerCase().includes(query),
     ),
   );
   return <DashboardContext.Provider value={{ counts, selectedType, selectedDevices, deviceSearch, setDeviceSearch, filteredDevices, selectType: (type) => { triggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setDeviceSearch(""); setSelectedType(type); }, restoreFocus: () => triggerRef.current?.focus(), close: () => setSelectedType(null) }}>{children}</DashboardContext.Provider>;

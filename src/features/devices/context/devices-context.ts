@@ -1,7 +1,10 @@
 "use client";
 import { createContext } from "react";
 import type { Device, DeviceWithBundle } from "@/features/devices/lib/types";
-export type DeviceDraft = Device & {
+export type DeviceDraft = Omit<Device, "brand" | "model" | "serial_no"> & {
+  brand: string;
+  model: string;
+  serial_no: string;
   error: string;
 };
 export type DevicesContextValue = {

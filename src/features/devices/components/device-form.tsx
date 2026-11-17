@@ -46,9 +46,9 @@ export const DeviceForm = () => {
   const dirty =
     !device ||
     type !== device.type ||
-    brand.trim() !== device.brand ||
-    model.trim() !== device.model ||
-    serial.trim() !== device.serial_no ||
+    (brand.trim() || null) !== device.brand ||
+    (model.trim() || null) !== device.model ||
+    (serial.trim() || null) !== device.serial_no ||
     condition !== device.condition ||
     status !== device.status;
 
@@ -58,16 +58,14 @@ export const DeviceForm = () => {
       return setError("Select a valid device status.");
     if (!conditionTypes.includes(condition))
       return setError("Select a valid device condition.");
-    if (!brand.trim() || !model.trim() || !serial.trim())
-      return setError("Enter a brand, model, and serial number.");
     if (!deviceTypes.includes(type))
       return setError("Select a valid device type.");
     onSave({
       id: id.trim(),
       type,
-      brand: brand.trim(),
-      model: model.trim(),
-      serial_no: serial.trim(),
+      brand: brand.trim() || null,
+      model: model.trim() || null,
+      serial_no: serial.trim() || null,
       bundle_id: device?.bundle_id ?? null,
       condition,
       status,
@@ -110,7 +108,6 @@ export const DeviceForm = () => {
           <Label htmlFor="device-brand">Brand</Label>
           <Input
             id="device-brand"
-            required
             maxLength={100}
             value={brand}
             onChange={(event) => updateDraft({ brand: event.target.value })}
@@ -121,7 +118,6 @@ export const DeviceForm = () => {
           <Label htmlFor="device-model">Model</Label>
           <Input
             id="device-model"
-            required
             maxLength={120}
             value={model}
             onChange={(event) => updateDraft({ model: event.target.value })}
@@ -132,7 +128,6 @@ export const DeviceForm = () => {
           <Label htmlFor="device-serial">Serial number</Label>
           <Input
             id="device-serial"
-            required
             maxLength={120}
             autoComplete="off"
             spellCheck={false}

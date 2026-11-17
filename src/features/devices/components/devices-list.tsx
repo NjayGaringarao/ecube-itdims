@@ -1,4 +1,5 @@
 "use client";
+import { deviceLabel } from "@/features/shared/utils/device-label";
 import { MapPin, Plus } from "lucide-react";
 import { DeviceIcon } from "@/features/shared/utils/device-icon";
 import ListItemSmall from "@/components/ui/list-item-small";
@@ -104,7 +105,7 @@ export const DevicesList = () => {
         {filtered.map((device) => (
           <ListItemSmall
             key={device.id}
-            title={`${device.id} ${device.brand} ${device.model}`}
+            title={deviceLabel(device)}
             subtitle={[device.serial_no, device.bundle?.name]
               .filter(Boolean)
               .join(" | ")}

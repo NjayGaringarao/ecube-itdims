@@ -1,5 +1,6 @@
 "use client";
 
+import { deviceLabel } from "@/features/shared/utils/device-label";
 import { User, X } from "lucide-react";
 import { AppDialog } from "@/components/ui/app-dialog";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -182,8 +183,8 @@ export function ModalEditDeployment() {
               {devices.map((device) => (
                 <ListItemSmall
                   key={device.id}
-                  title={`${device.id} ${device.brand} ${device.model}`}
-                  subtitle={[device.serial_no]}
+                  title={deviceLabel(device)}
+                  subtitle={[device.serial_no ?? "Not specified"]}
                   icon={<DeviceIcon type={device.type} />}
                   annotations={
                     <Button

@@ -1,4 +1,5 @@
 "use client";
+import { deviceLabel } from "@/features/shared/utils/device-label";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useDevices } from "@/features/devices/context/use-devices";
 
@@ -21,7 +22,7 @@ export const DeviceDeleteDialog = () => {
       description={
         selected ? (
           <>
-            {`Remove ${selected.brand} ${selected.model} (${selected.serial_no}) from inventory?`}
+            {`Remove ${deviceLabel(selected)} (${selected.serial_no ?? "Not specified"}) from inventory?`}
             {detailError && (
               <>
                 <br />
