@@ -2,7 +2,7 @@
 -- Service-key-only provisioning supports the initial administrator and every other role.
 create function public.bootrap_user(p_auth uuid, p_values jsonb) returns void language plpgsql security definer
 set
-  search_path = '' as $ $ declare previous_context jsonb;
+  search_path = '' as $$ declare previous_context jsonb;
 
 begin if not exists(
   select
@@ -43,7 +43,7 @@ values
 
 perform private.restore_audit_context(previous_context);
 
-end $ $;
+end $$;
 
 revoke all on function public.bootrap_user(uuid, jsonb)
 from

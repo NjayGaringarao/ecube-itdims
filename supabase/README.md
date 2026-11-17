@@ -24,10 +24,11 @@ On a disposable local stack only, `npx.cmd supabase db reset --local` rebuilds t
 | `3xx_`               | Constraints                          |
 | `4xx_`               | Indexes/read models                  |
 | `5xx_` before `550_` | Storage                              |
-| `550_`               | Access predicates                    |
+| `550?559_`           | Policy access predicates/assertions  |
 | `6xx_`               | RLS/access                           |
 | `7xx_`               | Triggers/helpers                     |
-| `8xx_`               | Transactional RPC/support helpers    |
+| `8xx_`               | Internal database helpers            |
+| `9xx_`               | Public RPCs called by apps/scripts   |
 
 Public and private tables live in `200_tables_public.sql` and `201_tables_private.sql`. Constraints are split by entity into `3xx_constraint_<entity>.sql`.
 
@@ -44,7 +45,7 @@ The SQL test uses rollback-only fixtures. It checks assignment conflicts, duplic
 
 ## Bootstrap users
 
-Apply migrations through 800. Set the Supabase URL and `SUPABASE_SECRET_KEY` in `.env.local` (or terminal variables). Copy [users.example.json](../scripts/users.example.json) to ignored `scripts/users.json`, fill in the records and passwords, and include an ACTIVE IT/Executive user for initial administration.
+Apply migrations through 900. Set the Supabase URL and `SUPABASE_SECRET_KEY` in `.env.local` (or terminal variables). Copy [users.example.json](../scripts/users.example.json) to ignored `scripts/users.json`, fill in the records and passwords, and include an ACTIVE IT/Executive user for initial administration.
 
 ```powershell
 node scripts/bootstrap_users.mjs
@@ -80,7 +81,7 @@ Room seeds use stable UUIDs and preserve existing records on conflicts. Producti
 
 ## Device inventory integration
 
-Device audit infrastructure follows migration regions: protected storage in 201, shared attribution helpers in 550, client access in 601, device triggers in 704, and shared RPC validation in 801. Device reads and mutation RPCs follow in 810?814.
+Device audit infrastructure follows migration regions: protected storage in 201, shared attribution helpers in 800 and 801, client access in 601, device triggers in 704, and shared RPC validation in 802. Device reads and mutation RPCs follow in 910?914.
 
 Authenticated managers retain RLS-protected reads. Direct authenticated device writes are revoked; the server verifies an active manager and the service-only mutation RPC checks that manager again. Updates and deletes compare all original fields, including assignment, under a row lock. Device audit events are trigger-generated and transactional, including assignment changes from other write paths. No-op changes produce no events.
 
@@ -109,3 +110,5 @@ node --test tests/integration/bootstrap-devices.test.mjs
 ```
 
 SQL fixtures and their logs roll back. Checks cover role boundaries, assignment preservation, literal search, cursors, stale writes, audit events/attribution, failure rollback, and Users helper compatibility. Browser checks use a dedicated app port and verified local Supabase credentials, create temporary fixture accounts/assets, and clean them up. Local append-only audit history remains. The bootstrap integration check requires `scripts/devices.json` to be absent and refuses to overwrite an existing local input file; it checks validation, reruns, overwrite rejection, and competing inserts. Fixture account cleanup bypasses the last-manager guard only within a transaction on its own connection so it can remove a test-created first manager.
+
+Internal helpers live in `private`; externally called RPCs live in `public`. Trigger functions and bindings remain in `7xx`. Policy dependencies stay in `550?559`. Avoid migration-time data writes until all required helpers are installed.

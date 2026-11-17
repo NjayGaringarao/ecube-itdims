@@ -1,5 +1,5 @@
 // Run from the project root: node scripts/bootstrap_devices.mjs
-// Requires migrations through 814. Never overwrites existing inventory.
+// Requires migrations through 914. Never overwrites existing inventory.
 import { existsSync, readFileSync } from "node:fs";
 import { loadEnvFile } from "node:process";
 import { fileURLToPath } from "node:url";

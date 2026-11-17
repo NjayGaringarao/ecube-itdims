@@ -68,7 +68,7 @@ create table public.system_log (
 );
 
 -- Fail closed from the moment tables exist; approved policies follow separately.
-do $ $ declare table_name text;
+do $$ declare table_name text;
 
 begin foreach table_name in array array ['user','file','room','deployment','bundle','user_bundle','device','system_log'] loop execute format(
   'alter table public.%I enable row level security',
@@ -87,4 +87,4 @@ execute format(
 
 end loop;
 
-end $ $;
+end $$;

@@ -18,7 +18,7 @@ create function public.list_devices(
   bundle_name text
 ) language plpgsql stable security invoker
 set
-  search_path = '' as $ $ begin if not private.can_manage_users() then raise exception 'Management access required' using errcode = '42501';
+  search_path = '' as $$ begin if not private.can_manage_users() then raise exception 'Management access required' using errcode = '42501';
 
 end if;
 
@@ -89,7 +89,7 @@ order by
 limit
   p_limit;
 
-end $ $;
+end $$;
 
 revoke all on function public.list_devices(
   text,

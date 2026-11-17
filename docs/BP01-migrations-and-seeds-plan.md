@@ -21,12 +21,13 @@ Use `<numeric_version>_<description>.sql`, following the category prefixes below
 | `3xx_` | Constraints | Data integrity constraints |
 | `4xx_` | Indexes/RM | Indexes and read models |
 | `5xx_` | Storage | Storage buckets and helpers |
-| `550_` | Access predicates | Actor/access helper functions that the policy layer depends on |
+| `550?559_` | Access predicates/assertions | Actor/access helper functions that the policy layer depends on |
 | `6xx_` | RLS | Row Level Security policies and access layer |
 | `7xx_` | Triggers | Trigger and helper functions |
-| `8xx_` | RPC | Stored procedures / RPC functions and support helpers |
+| `8xx_` | Internal helpers | Private database helpers for audit context, validation, and shared operations |
+| `9xx_` | RPC | Public entry points called by applications and scripts |
 
-Reserve `550_` for access predicates; initial storage migrations must sort before it. Examples: `100_enums.sql`, `200_tables_public.sql`, `201_tables_private.sql`, `300_constraint_user.sql`, `400_indexes.sql`, `500_profile_picture_storage.sql`, `550_access_predicates.sql`, `600_rls.sql`, `700_integrity_triggers.sql`, and `807_bundle_deployment_operations.sql`. Add `000_extensions.sql` only if extensions are required.
+Reserve `550_` for access predicates; initial storage migrations must sort before it. Examples: `100_enums.sql`, `200_tables_public.sql`, `201_tables_private.sql`, `300_constraint_user.sql`, `400_indexes.sql`, `500_profile_picture_storage.sql`, `550_access_predicates.sql`, `600_rls.sql`, `700_integrity_triggers.sql`, and `907_bundle_deployment_operations.sql`. Add `000_extensions.sql` only if extensions are required.
 
 1. **Extensions (`000_`):** enable only required extensions before dependent definitions.
 2. **Enums (`1xx_`):** create all seven contract enums, including the three deployment log events.
@@ -37,9 +38,10 @@ Reserve `550_` for access predicates; initial storage migrations must sort befor
 7. **Access predicates (`550_`):** define actor lookup through USER.auth_id, active-user checks, and agreed role checks before policies reference them. Keep privileged helpers outside exposed schemas or tightly restrict execution and set safe search paths.
 8. **RLS (`6xx_`):** add approved table/storage policies and access grants using the predicates. Deny client writes to logs. Leave unapproved operations inaccessible until their role policies are defined and tested; never substitute unrestricted policies for missing decisions.
 9. **Triggers (`7xx_`):** protect immutable identifiers, maintain bundle timestamps when properties or memberships change, and enforce exactly one bundle per surviving deployment at transaction commit. Check both deployment creation and bundle detachment/deletion paths. Create trigger helpers before the triggers that call them.
-10. **RPC (`8xx_`):** implement bundle membership updates, deployment create/move/swap/removal, and bundle deletion with authorization, locks, appropriate logs, and rollback behavior. Explicitly restrict function execution; grant access only to approved entry points.
+10. **Internal helpers (`8xx_`):** define private audit, validation, and shared-operation functions. Trigger functions remain in `7xx`; defer migration-time writes until their dependencies exist.
+11. **RPC (`9xx_`):** implement bundle membership updates, deployment create/move/swap/removal, and bundle deletion with authorization, locks, appropriate logs, and rollback behavior. Explicitly restrict function execution; grant access only to approved entry points.
 
-Once applied to a shared environment, never rename, reorder, or edit an existing migration. Subsequent migrations must have versions greater than the latest applied version, even when modifying an earlier category; retain category meaning in the description (for example, `801_constraints_device_serial.sql`). The category ranges organize the initial schema, while later versions preserve forward execution order.
+Once applied to a shared environment, never rename, reorder, or edit an existing migration. Subsequent migrations must have versions greater than the latest applied version, even when modifying an earlier category; retain category meaning in the description (for example, `915_constraints_device_serial.sql`). The category ranges organize the initial schema, while later versions preserve forward execution order.
 
 ## Seed strategy
 

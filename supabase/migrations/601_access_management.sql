@@ -60,7 +60,7 @@ update
     )
   );
 
-do $ $ declare target text;
+do $$ declare target text;
 
 begin foreach target in array array ['room','deployment','bundle','user_bundle','device','file','system_log'] loop execute format(
   'grant select on public.%I to authenticated',
@@ -76,7 +76,7 @@ end loop;
 
 -- Transactional bundle/deployment writes stay behind authorized server RPCs.
 -- Reference rooms and logs have no client mutation grants.
-end $ $;
+end $$;
 
 create policy file_read_own on public.file for
 select

@@ -6,7 +6,7 @@ create function public.create_profile(
   p_operation uuid
 ) returns void language plpgsql security definer
 set
-  search_path = '' as $ $ declare previous_context jsonb;
+  search_path = '' as $$ declare previous_context jsonb;
 
 begin perform private.assert_user_manager(p_actor);
 
@@ -50,7 +50,7 @@ values
 
 perform private.restore_audit_context(previous_context);
 
-end $ $;
+end $$;
 
 revoke all on function public.create_profile(text, uuid, jsonb, uuid)
 from

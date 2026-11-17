@@ -7,7 +7,7 @@ create function public.update_profile(
   p_operation uuid
 ) returns void language plpgsql
 set
-  search_path = '' as $ $ declare previous public."user";
+  search_path = '' as $$ declare previous public."user";
 
 previous_context jsonb;
 
@@ -53,7 +53,7 @@ where
 
 perform private.restore_audit_context(previous_context);
 
-end $ $;
+end $$;
 
 revoke all on function public.update_profile(text, text, jsonb, jsonb, uuid)
 from
