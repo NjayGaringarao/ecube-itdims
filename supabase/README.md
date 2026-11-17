@@ -29,6 +29,8 @@ On a disposable local stack only, `npx.cmd supabase db reset --local` rebuilds t
 | `7xx_`               | Triggers/helpers                     |
 | `8xx_`               | Transactional RPC/support helpers    |
 
+Public and private tables live in `200_tables_public.sql` and `201_tables_private.sql`. Constraints are split by entity into `3xx_constraint_<entity>.sql`.
+
 Each version is unique. After shared deployment, append higher versions rather than editing or renumbering applied migrations.
 
 ## Verification and types
@@ -78,7 +80,7 @@ Room seeds use stable UUIDs and preserve existing records on conflicts. Producti
 
 ## Device inventory integration
 
-Device audit infrastructure follows migration regions: protected storage in 200, shared attribution helpers in 550, client access in 601, device triggers in 704, and shared RPC validation in 801. Device reads and mutation RPCs follow in 810?814.
+Device audit infrastructure follows migration regions: protected storage in 201, shared attribution helpers in 550, client access in 601, device triggers in 704, and shared RPC validation in 801. Device reads and mutation RPCs follow in 810?814.
 
 Authenticated managers retain RLS-protected reads. Direct authenticated device writes are revoked; the server verifies an active manager and the service-only mutation RPC checks that manager again. Updates and deletes compare all original fields, including assignment, under a row lock. Device audit events are trigger-generated and transactional, including assignment changes from other write paths. No-op changes produce no events.
 

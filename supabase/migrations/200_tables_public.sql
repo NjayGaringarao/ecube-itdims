@@ -1,11 +1,4 @@
-create schema if not exists private;
-
-revoke all on schema private
-from
-  public,
-  anon,
-  authenticated;
-
+-- Define public application tables and their initial access restrictions.
 create table public."user" (
   id text primary key,
   auth_id uuid not null unique,
@@ -95,20 +88,3 @@ execute format(
 end loop;
 
 end $ $;
-
--- Protected transaction-local attribution storage shared by audit triggers.
-create table private.user_audit_context (
-  transaction_id bigint not null,
-  backend_id integer not null,
-  actor_id text,
-  operation_id uuid,
-  source text not null,
-  primary key (transaction_id, backend_id)
-);
-
-revoke all on private.user_audit_context
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
