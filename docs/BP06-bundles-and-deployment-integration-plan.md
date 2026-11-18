@@ -1,5 +1,7 @@
 # BP06: Bundles and Deployment Integration
 
+Status: Complete. Implementation is finished, and the user reports successful manual testing. Individual browser scenarios and device coverage were not separately recorded.
+
 Connect Bundles and the Deployment map to persisted records while preserving their separate providers, decomposed components, and existing interactions. Follow the [backend roadmap](backend-implementation-plan.md), [database contract](BP00-database-contract.md), [audit pattern](BP04-audit-logging-plan.md), and [Devices integration](BP05-devices-integration-plan.md).
 
 ## Scope and boundaries
@@ -112,4 +114,6 @@ Implemented independent persisted providers, authorized actions, server-side bun
 
 Verified TypeScript, ESLint (existing unrelated warnings remain), rollback-only SQL lifecycle/audit/security checks, and concurrent-session device-claim/cell/stale-edit/Device-write/swap-versus-move/stale-delete checks. The complete migration set replayed in a disposable local database, and generated types came from that schema. The working application database and its migration history were not changed.
 
-Production build was attempted but blocked by Google Fonts network fetch failures. Live desktop/touch browser verification remains pending after the application database receives these migrations. Existing repository commands reference domain/browser tests that are absent from this checkout; they are not reported as passing.
+The user subsequently tested the implementation and reported that it works well. This is manual acceptance feedback, not an automated browser-test result or confirmation of every desktop/touch scenario listed above.
+
+The earlier production build attempt was blocked by Google Fonts network fetch failures. Automated domain/browser checks that were absent from the checkout are not reported as passing.
