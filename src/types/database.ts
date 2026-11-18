@@ -169,6 +169,7 @@ isOneToOne: false
 { Args: { "p_auth": string,"p_values": Json }; Returns: undefined
                            },
 "bootstrap_bundle": { Args: { p_values: Json }; Returns: Json },
+  "bootstrap_deployment": { Args: { p_values: Json }; Returns: Json },
   "bootstrap_device":
 { Args: { "p_values": Json }; Returns: undefined
                            },

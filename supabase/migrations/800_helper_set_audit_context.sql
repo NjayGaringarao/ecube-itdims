@@ -14,7 +14,7 @@ end if;
 
 perform private.assert_user_manager(p_actor);
 
-elsif p_source not in ('provisioning', 'devices-bootstrap', 'bundles-bootstrap')
+elsif p_source not in ('provisioning', 'devices-bootstrap', 'bundles-bootstrap', 'deployment-bootstrap')
 or p_source is null
 or p_actor is not null then raise exception 'Invalid system audit attribution' using errcode = '42501';
 
