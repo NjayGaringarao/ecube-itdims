@@ -20,7 +20,11 @@ import type {
 import { applyDeploymentAction } from "@/features/deployment/lib/deployment-actions";
 import type { Cell } from "@/features/deployment/lib/types";
 import { containsCell, gridBounds } from "@/features/deployment/lib/geometry";
-import { DeploymentContext, type PlacementDraft } from "./deployment-context";
+import {
+  DeploymentContext,
+  type DeploymentNotification,
+  type PlacementDraft,
+} from "./deployment-context";
 const initialState: DeploymentState = {
   users: [],
   devices: [],
@@ -51,6 +55,16 @@ export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
   const expected = useRef<string | null>(null);
   const request = useRef(0);
 
+  const [notification, setNotification] =
+    useState<DeploymentNotification | null>(null);
+  const notificationId = useRef(0);
+  const notify = useCallback(
+    (message: string, variant: "success" | "error" = "success") => {
+      setNotification({ id: ++notificationId.current, message, variant });
+    },
+    [],
+  );
+
   const reload = useCallback(async () => {
     const sequence = ++request.current;
     setLoading(true);
@@ -59,6 +73,7 @@ export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
       if (sequence !== request.current) return false;
       if (!result.ok) {
         setError(result.error);
+        notify(result.error, "error");
         return false;
       }
       current.current = result.state;
@@ -72,13 +87,15 @@ export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
       setError("");
       return true;
     } catch {
-      if (sequence === request.current)
+      if (sequence === request.current) {
         setError("Unable to load the map. Please retry.");
+        notify("Unable to load the map. Please retry.", "error");
+      }
       return false;
     } finally {
       if (sequence === request.current) setLoading(false);
     }
-  }, []);
+  }, [notify]);
 
   useEffect(() => {
     const requests = request;
@@ -181,7 +198,6 @@ export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
   const [cell, setCell] = useState<Cell | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<PlacementDraft>(emptyDraft);
-  const [notice, setNotice] = useState("");
   const [isModalRemoveDeploymentVisible, setIsModalRemoveDeploymentVisible] =
     useState(false);
   const [isModalUserPickerVisible, setIsModalUserPickerVisible] =
@@ -297,6 +313,10 @@ export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
     let error: string | null;
     if (editingId) {
       if (!editing) {
+        notify(
+          "This deployment no longer exists. Close and reopen the map cell.",
+          "error",
+        );
         setDraft((current) => ({
           ...current,
           error:
@@ -319,6 +339,7 @@ export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
       });
     } else {
       if (!draft.id) {
+        notify("Choose an undeployed bundle.", "error");
         setDraft((current) => ({
           ...current,
           error: "Choose an undeployed bundle.",
@@ -340,10 +361,11 @@ export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
       });
     }
     if (error) {
+      notify(error, "error");
       setDraft((current) => ({ ...current, error }));
       return;
     }
-    setNotice(editingId ? "Deployment and bundle saved." : "Bundle deployed.");
+    notify(editingId ? "Deployment and bundle saved." : "Bundle deployed.");
     close();
   };
 
@@ -366,9 +388,10 @@ export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
       y: target.y,
       now: new Date().toISOString(),
     });
-    setNotice(
+    notify(
       failure ??
         (isTargetOccupied ? "Bundle locations swapped." : "Bundle relocated."),
+      failure ? "error" : "success",
     );
   };
   const remove = async () => {
@@ -379,11 +402,12 @@ export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
       now: new Date().toISOString(),
     });
     if (error) {
+      notify(error, "error");
       setDraft((current) => ({ ...current, error }));
       return;
     }
     close();
-    setNotice(
+    notify(
       "Bundle removed from the map. Its devices and user assignments are preserved.",
     );
   };
@@ -399,7 +423,7 @@ export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
         setRoom: (id) => {
           if (busy.current) return;
           close();
-          setNotice("");
+          setNotification(null);
           setRoomId(id);
         },
         cell,
@@ -415,7 +439,9 @@ export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
         isModalRemoveDeploymentVisible,
         setIsModalRemoveDeploymentVisible,
         remove,
-        notice,
+        notification,
+        dismissNotification: (id) =>
+          setNotification((current) => (current?.id === id ? null : current)),
         isModalUserPickerVisible,
         isModalDevicePickerVisible,
         setIsModalUserPickerVisible,

@@ -145,11 +145,6 @@ export const ModalCreateDeployment = () => {
               }}
             />
           </section>
-          {draft.error && (
-            <p role="alert" className="text-sm text-destructive">
-              {draft.error}
-            </p>
-          )}
           <div className="flex justify-end gap-2 border-t border-border pt-4">
             <Button type="button" variant="outline" onClick={close}>
               Cancel

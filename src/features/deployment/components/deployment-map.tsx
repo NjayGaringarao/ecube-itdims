@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
-import { MapPin, Maximize, Minus, Plus, Search } from "lucide-react";
+import { LoaderCircle, Maximize, RefreshCw, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { useDeployment } from "@/features/deployment/context/use-deployment";
@@ -12,7 +12,6 @@ import {
   containsCell,
   fitViewport,
   gridBounds,
-  zoomAt,
 } from "@/features/deployment/lib/geometry";
 import type { Cell, Viewport } from "@/features/deployment/lib/types";
 import { Label } from "@/components/ui/label";
@@ -20,12 +19,29 @@ import { Label } from "@/components/ui/label";
 const DeploymentCanvas = dynamic(() => import("./deployment-canvas"), {
   ssr: false,
   loading: () => (
-    <p className="p-4 text-sm text-muted-foreground">Loading map...</p>
+    <div
+      role="status"
+      className="pointer-events-none absolute inset-0 flex items-center justify-center"
+    >
+      <LoaderCircle aria-hidden className="size-8 animate-spin text-primary" />
+      <span className="sr-only">Loading map</span>
+    </div>
   ),
 });
 
-export function DeploymentMap() {
-  const { state, roomId, setRoom, openCell, move, notice } = useDeployment();
+export const DeploymentMap = () => {
+  const {
+    state,
+    roomId,
+    setRoom,
+    openCell,
+    move,
+    loading,
+    pending,
+    error,
+    reload,
+  } = useDeployment();
+  const blocked = loading || pending || !!error;
   const [views, setViews] = useState<Record<string, Viewport>>({});
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [focused, setFocused] = useState<Record<string, Cell>>({});
@@ -68,40 +84,32 @@ export function DeploymentMap() {
   const center = { x: size.width / 2, y: size.height / 2 };
   const focus = focused[roomId] ?? null;
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 p-4">
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <div className="flex items-center gap-1">
-          <Label>Room</Label>
-          <Select
-            aria-label="Map room"
-            className="w-44"
-            size="sm"
-            value={roomId}
-            onChange={(event) => {
-              gestures.cancel();
-              setRoom(event.target.value);
-            }}
-          >
-            {state.rooms.map((room) => (
-              <option key={room.id} value={room.id}>
-                {room.name}
-              </option>
-            ))}
-          </Select>
-        </div>
-      </div>
-
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div
         ref={container}
         tabIndex={0}
         data-testid="deployment-map"
         role="region"
+        aria-busy={loading || pending}
         aria-label="Interactive deployment map. Use arrow keys to select a cell and Enter to open it. Escape cancels dragging."
         onContextMenu={(event) => event.preventDefault()}
-        className="relative min-h-0 flex-1 touch-none select-none overflow-hidden rounded-sm border border-border bg-background outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        style={{ cursor: gestures.drag ? "grabbing" : "grab" }}
+        className="relative min-h-0 flex-1 touch-none select-none overflow-hidden bg-background outline-none"
+        style={{
+          cursor: blocked ? "default" : gestures.drag ? "grabbing" : "grab",
+        }}
         {...gestures.handlers}
+        onPointerDown={(event) => {
+          if (!blocked) gestures.handlers.onPointerDown(event);
+        }}
+        onPointerMove={(event) => {
+          if (!blocked) gestures.handlers.onPointerMove(event);
+        }}
+        onPointerUp={(event) => {
+          if (blocked) gestures.cancel();
+          else gestures.handlers.onPointerUp(event);
+        }}
         onKeyDown={(event) => {
+          if (blocked) return;
           if (event.target !== event.currentTarget) return;
           gestures.handlers.onKeyDown(event);
           const cell = focus ?? {
@@ -140,11 +148,81 @@ export function DeploymentMap() {
             bounds={bounds}
             view={view}
             deployments={placements}
-            bundles={state.bundles}
+            bundles={state.bundles.map((bundle) => ({
+              ...bundle,
+              users: state.users.filter((user) =>
+                state.userBundles.some(
+                  (link) =>
+                    link.bundle_id === bundle.id && link.user_id === user.id,
+                ),
+              ),
+            }))}
             drag={gestures.drag}
             focused={focus}
           />
         )}
+
+        {(loading || pending) && (
+          <div
+            role="status"
+            className="pointer-events-none absolute inset-0 flex items-center justify-center bg-background/70"
+          >
+            <LoaderCircle
+              aria-hidden
+              className="size-8 animate-spin text-primary"
+            />
+            <span className="sr-only">
+              {pending ? "Saving changes" : "Loading map"}
+            </span>
+          </div>
+        )}
+
+        <div
+          data-map-controls
+          className="absolute left-4 top-4"
+          onPointerDown={(event) => event.stopPropagation()}
+          onPointerUp={(event) => event.stopPropagation()}
+          onKeyDown={(event) => event.stopPropagation()}
+        >
+          <Select
+            aria-label="Map room"
+            className="w-44"
+            size="sm"
+            value={roomId}
+            onChange={(event) => {
+              gestures.cancel();
+              setRoom(event.target.value);
+            }}
+          >
+            {state.rooms.map((room) => (
+              <option key={room.id} value={room.id}>
+                {room.name}
+              </option>
+            ))}
+          </Select>
+        </div>
+
+        <div
+          data-map-controls
+          className="absolute right-4 top-4"
+          onPointerDown={(event) => event.stopPropagation()}
+          onPointerUp={(event) => event.stopPropagation()}
+          onKeyDown={(event) => event.stopPropagation()}
+        >
+          <Button
+            variant="outline"
+            size="icon-sm"
+            aria-label="Refresh map"
+            title="Refresh map"
+            disabled={pending || loading}
+            onClick={() => {
+              gestures.cancel();
+              void reload();
+            }}
+          >
+            <RefreshCw className={loading ? "animate-spin" : undefined} />
+          </Button>
+        </div>
 
         <div
           data-map-controls
@@ -173,4 +251,4 @@ export function DeploymentMap() {
       </div>
     </div>
   );
-}
+};

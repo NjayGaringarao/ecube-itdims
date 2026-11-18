@@ -1,6 +1,6 @@
 "use client";
 
-import { Package, Plus, RobotArm, User } from "lucide-react";
+import { Package, Plus, RefreshCcw, RobotArm, User } from "lucide-react";
 import ListItemSmall from "@/components/ui/list-item-small";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,13 +9,12 @@ import { useBundles } from "@/features/bundles/context/use-bundles";
 
 export const BundlesList = () => {
   const {
-    bundles,
     next,
     loadMore,
     loading,
     error,
     pending,
-    reload,
+    mode,
     filtered,
     selectedId,
     query,
@@ -32,22 +31,20 @@ export const BundlesList = () => {
     <div className="flex h-full min-h-0 flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-xl font-semibold">Bundles</h2>
-        <Button
-          size="sm"
-          onClick={openCreate}
-          disabled={pending || loading || !!error}
-        >
+        <Button size="sm" onClick={openCreate} disabled={pending}>
           <Plus />
           Create bundle
         </Button>
       </div>
+
       <Input
         aria-label="Search bundles"
         placeholder="Search by bundle, user, or device"
+        maxLength={120}
         value={query}
         onChange={(event) => setQuery(event.target.value)}
       />
-      <div className="flex flex-wrap items-center gap-2 -mt-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 -mt-2">
         <Select
           size="xs"
           className="w-auto"
@@ -58,25 +55,14 @@ export const BundlesList = () => {
           }
         >
           <option value="all">All bundles</option>
-          <option value="deployed">Deployed </option>
+          <option value="deployed">Deployed</option>
           <option value="undeployed">Undeployed</option>
         </Select>
+        <p className="text-xs text-muted-foreground">
+          Showing {filtered.length} bundle/s
+        </p>
       </div>
-      <div className="min-h-0 flex-1 flex flex-col gap-0.5 overflow-y-auto pb-4">
-        {loading && <p role="status">Loading bundles...</p>}
-        {error && (
-          <div role="alert">
-            <p>{error}</p>
-            <Button variant="outline" onClick={() => void reload()}>
-              Refresh
-            </Button>
-          </div>
-        )}
-        {!loading && !error && (
-          <Button variant="ghost" size="sm" onClick={() => void reload()}>
-            Refresh
-          </Button>
-        )}
+      <div className="min-h-0 flex-1 flex flex-col gap-0.5 overflow-y-auto">
         {filtered.map((bundle) => (
           <ListItemSmall
             key={bundle.id}
@@ -101,9 +87,24 @@ export const BundlesList = () => {
             }
           />
         ))}
-        {next && (
-          <Button variant="outline" disabled={loading} onClick={loadMore}>
-            Load more
+        {loading && (
+          <p role="status" className="p-4 text-sm">
+            Loading bundles...
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="p-4 text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        {next && !error && (
+          <Button
+            variant="outline"
+            disabled={loading}
+            onClick={loadMore}
+            className="h-16"
+          >
+            <RefreshCcw /> Load more
           </Button>
         )}
         {!loading && !error && !filtered.length && (
@@ -118,12 +119,6 @@ export const BundlesList = () => {
           </div>
         )}
       </div>
-      <p role="status" className="text-sm text-accent-foreground">
-        {notice}
-      </p>
-      <p className="text-xs text-muted-foreground">
-        Showing {filtered.length} of {bundles.length} bundles
-      </p>
     </div>
   );
 };

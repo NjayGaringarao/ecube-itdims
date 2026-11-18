@@ -238,11 +238,6 @@ export const ModalEditDeployment = () => {
             >
               Remove from Map
             </Button>
-            {draft.error && (
-              <p role="alert" className="text-sm text-destructive">
-                {draft.error}
-              </p>
-            )}
             <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-4">
               <div className="w-full flex gap-2 justify-end">
                 <Button type="button" variant="outline" onClick={close}>
@@ -289,7 +284,6 @@ export const ModalEditDeployment = () => {
           confirmVariant="destructive"
           isLoading={pending}
           description={
-            draft.error ||
             "Remove this bundle from the map while preserving its contents?"
           }
           onConfirm={remove}

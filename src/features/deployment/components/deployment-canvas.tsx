@@ -10,7 +10,7 @@ import type {
   Deployment,
   Viewport,
 } from "@/features/deployment/lib/types";
-import type { Bundle } from "@/features/bundles/lib/types";
+import type { Bundle, BundleWithRelations } from "@/features/bundles/lib/types";
 import type { DragPreview } from "@/features/deployment/hooks/use-map-gestures";
 
 type Props = {
@@ -19,11 +19,11 @@ type Props = {
   bounds: Bounds;
   view: Viewport;
   deployments: Deployment[];
-  bundles: Bundle[];
+  bundles: (Bundle & Pick<BundleWithRelations, "users">)[];
   drag: DragPreview | null;
   focused: Cell | null;
 };
-export default function DeploymentCanvas({
+const DeploymentCanvas = ({
   width,
   height,
   bounds,
@@ -32,7 +32,7 @@ export default function DeploymentCanvas({
   bundles,
   drag,
   focused,
-}: Props) {
+}: Props) => {
   const cells = visibleCells(bounds, view, width, height);
   const occupied = new Map(
     deployments.map((item) => [
@@ -124,13 +124,21 @@ export default function DeploymentCanvas({
                     <Text
                       x={12}
                       y={119}
+                      width={GRID.cellSize - 24}
+                      height={14}
                       text={
-                        deployment.type === "NETWORK"
+                        bundle.users
+                          .map((user) => user.name)
+                          .filter(Boolean)
+                          .join(", ") ||
+                        (deployment.type === "NETWORK"
                           ? "NETWORK"
-                          : "WORKSTATION"
+                          : "WORKSTATION")
                       }
                       fill="#ababab"
                       fontSize={9}
+                      wrap="none"
+                      ellipsis
                     />
                   </>
                 ) : (
@@ -181,4 +189,6 @@ export default function DeploymentCanvas({
       </Layer>
     </Stage>
   );
-}
+};
+
+export default DeploymentCanvas;

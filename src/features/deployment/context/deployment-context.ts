@@ -11,6 +11,11 @@ export type PlacementDraft = BundleDraft & {
   deploymentName: string;
   deploymentType: DeploymentType;
 };
+export type DeploymentNotification = {
+  id: number;
+  message: string;
+  variant: "success" | "error";
+};
 export type DeploymentContextValue = {
   loading: boolean;
   error: string;
@@ -31,7 +36,8 @@ export type DeploymentContextValue = {
   isModalRemoveDeploymentVisible: boolean;
   setIsModalRemoveDeploymentVisible: (value: boolean) => void;
   remove: () => void;
-  notice: string;
+  notification: DeploymentNotification | null;
+  dismissNotification: (id: number) => void;
   isModalUserPickerVisible: boolean;
   isModalDevicePickerVisible: boolean;
   setIsModalUserPickerVisible: (value: boolean) => void;
