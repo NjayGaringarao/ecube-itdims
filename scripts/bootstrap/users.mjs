@@ -1,4 +1,4 @@
-// Run from the project root: node scripts/bootstrap_users.mjs
+// Run from the project root: node scripts/bootstrap/users.mjs
 // Requires migrations through 900. Uses only the server-side service key.
 
 import { existsSync, readFileSync } from "node:fs";
@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { createClient } from "@supabase/supabase-js";
 
 for (const name of [".env.local", ".env"]) {
-  const path = fileURLToPath(new URL(`../${name}`, import.meta.url));
+  const path = fileURLToPath(new URL(`../../${name}`, import.meta.url));
   if (existsSync(path)) loadEnvFile(path);
 }
 
@@ -15,7 +15,7 @@ const configPath = new URL("./users.json", import.meta.url);
 
 if (!existsSync(configPath))
   throw new Error(
-    "Copy scripts/users.example.json to scripts/users.json and fill in the account details.",
+    "Copy scripts/bootstrap/users.example.json to scripts/bootstrap/users.json and fill in the account details.",
   );
 
 let config;
@@ -23,7 +23,7 @@ let config;
 try {
   config = JSON.parse(readFileSync(configPath, "utf8"));
 } catch {
-  throw new Error("scripts/users.json must contain valid JSON.");
+  throw new Error("scripts/bootstrap/users.json must contain valid JSON.");
 }
 
 if (!config || !Array.isArray(config.users) || !config.users.length)

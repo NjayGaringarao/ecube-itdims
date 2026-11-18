@@ -1,4 +1,4 @@
-// Run from the project root: node scripts/bootstrap_bundles.mjs [--validate-only]
+// Run from the project root: node scripts/bootstrap/bundles.mjs [--validate-only]
 // Requires migrations through 923. No administrator account is needed.
 import { existsSync, readFileSync } from "node:fs";
 import { loadEnvFile } from "node:process";
@@ -23,7 +23,7 @@ const readConfig = (path, label) => {
 };
 
 if (!existsSync(configPath))
-  throw new Error("Copy scripts/bundles.example.json to scripts/bundles.json and fill in the assignments.");
+  throw new Error("Copy scripts/bootstrap/bundles.example.json to scripts/bootstrap/bundles.json and fill in the assignments.");
 const config = readConfig(configPath, "Bundle config");
 if (!config || !Array.isArray(config.bundles) || !config.bundles.length)
   throw new Error("Bundle config requires a nonempty bundles array.");
@@ -69,7 +69,7 @@ if (args.includes("--validate-only")) {
 }
 
 for (const file of [".env.local", ".env"]) {
-  const path = fileURLToPath(new URL(`../${file}`, import.meta.url));
+  const path = fileURLToPath(new URL(`../../${file}`, import.meta.url));
   if (existsSync(path)) loadEnvFile(path);
 }
 const env = process.env;

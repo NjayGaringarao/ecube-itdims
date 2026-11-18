@@ -1,4 +1,4 @@
-// Run from the project root: node scripts/bootstrap_devices.mjs
+// Run from the project root: node scripts/bootstrap/devices.mjs
 // Requires migrations through 914. Never overwrites existing inventory.
 import { existsSync, readFileSync } from "node:fs";
 import { loadEnvFile } from "node:process";
@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { createClient } from "@supabase/supabase-js";
 
 for (const name of [".env.local", ".env"]) {
-  const path = fileURLToPath(new URL(`../${name}`, import.meta.url));
+  const path = fileURLToPath(new URL(`../../${name}`, import.meta.url));
   if (existsSync(path)) loadEnvFile(path);
 }
 
@@ -14,7 +14,7 @@ const configPath = new URL("./devices.json", import.meta.url);
 
 if (!existsSync(configPath))
   throw new Error(
-    "Copy scripts/devices.example.json to scripts/devices.json and fill in the inventory.",
+    "Copy scripts/bootstrap/devices.example.json to scripts/bootstrap/devices.json and fill in the inventory.",
   );
 
 let config;
@@ -22,7 +22,7 @@ let config;
 try {
   config = JSON.parse(readFileSync(configPath, "utf8"));
 } catch {
-  throw new Error("scripts/devices.json must contain valid JSON.");
+  throw new Error("scripts/bootstrap/devices.json must contain valid JSON.");
 }
 
 if (!config || !Array.isArray(config.devices) || !config.devices.length)

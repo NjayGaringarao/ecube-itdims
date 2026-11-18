@@ -45,10 +45,10 @@ The SQL test uses rollback-only fixtures. It checks assignment conflicts, duplic
 
 ## Bootstrap users
 
-Apply migrations through 900. Set the Supabase URL and `SUPABASE_SECRET_KEY` in `.env.local` (or terminal variables). Copy [users.example.json](../scripts/users.example.json) to ignored `scripts/users.json`, fill in the records and passwords, and include an ACTIVE IT/Executive user for initial administration.
+Apply migrations through 900. Set the Supabase URL and `SUPABASE_SECRET_KEY` in `.env.local` (or terminal variables). Copy [users.example.json](../scripts/bootstrap/users.example.json) to ignored `scripts/bootstrap/users.json`, fill in the records and passwords, and include an ACTIVE IT/Executive user for initial administration.
 
 ```powershell
-node scripts/bootstrap_users.mjs
+node scripts/bootstrap/users.mjs
 ```
 
 The script creates each Auth account and calls `bootrap_user` once for its public profile. It supports every role, including the first administrator, without an existing admin account. The RPC is service-role-only. User audit triggers attribute these records to system source `provisioning`, with no human actor.
@@ -89,15 +89,15 @@ The shared helper reuses the existing private transaction/connection context tab
 
 ### Bootstrap devices
 
-Copy [devices.example.json](../scripts/devices.example.json) to ignored `scripts/devices.json`, fill in inventory details, and use the same local environment conventions as the user bootstrap script:
+Copy [devices.example.json](../scripts/bootstrap/devices.example.json) to ignored `scripts/bootstrap/devices.json`, fill in inventory details, and use the same local environment conventions as the user bootstrap script:
 
 ```powershell
-node scripts/bootstrap_devices.mjs
+node scripts/bootstrap/devices.mjs
 ```
 
 The script validates the complete input first, then processes each device independently. New devices have no bundle assignment. Matching existing inventory is skipped; differing IDs or duplicate serials are reported without overwriting records. Partial batches may succeed; uncertain results are reconciled through a read and never blindly retried. Reruns preserve existing bundle assignments.
 
-Brand, model, and serial number are nullable in the base schema and optional in forms and imports. Empty, omitted, or null details are stored as null. Multiple unknown serials are allowed, while supplied serials remain case-insensitively unique. To validate your config without writing inventory, run `node scripts/bootstrap_devices.mjs --validate-only`.
+Brand, model, and serial number are nullable in the base schema and optional in forms and imports. Empty, omitted, or null details are stored as null. Multiple unknown serials are allowed, while supplied serials remain case-insensitively unique. To validate your config without writing inventory, run `node scripts/bootstrap/devices.mjs --validate-only`.
 
 ### Device verification
 
@@ -109,7 +109,7 @@ npx.cmd playwright test --config tests/devices.playwright.config.ts
 node --test tests/integration/bootstrap-devices.test.mjs
 ```
 
-SQL fixtures and their logs roll back. Checks cover role boundaries, assignment preservation, literal search, cursors, stale writes, audit events/attribution, failure rollback, and Users helper compatibility. Browser checks use a dedicated app port and verified local Supabase credentials, create temporary fixture accounts/assets, and clean them up. Local append-only audit history remains. The bootstrap integration check requires `scripts/devices.json` to be absent and refuses to overwrite an existing local input file; it checks validation, reruns, overwrite rejection, and competing inserts. Fixture account cleanup bypasses the last-manager guard only within a transaction on its own connection so it can remove a test-created first manager.
+SQL fixtures and their logs roll back. Checks cover role boundaries, assignment preservation, literal search, cursors, stale writes, audit events/attribution, failure rollback, and Users helper compatibility. Browser checks use a dedicated app port and verified local Supabase credentials, create temporary fixture accounts/assets, and clean them up. Local append-only audit history remains. The bootstrap integration check requires `scripts/bootstrap/devices.json` to be absent and refuses to overwrite an existing local input file; it checks validation, reruns, overwrite rejection, and competing inserts. Fixture account cleanup bypasses the last-manager guard only within a transaction on its own connection so it can remove a test-created first manager.
 
 Internal helpers live in `private`; externally called RPCs live in `public`. Trigger functions and bindings remain in `7xx`. Policy dependencies stay in `550?559`. Avoid migration-time data writes until all required helpers are installed.
 
@@ -119,28 +119,15 @@ See [BP06](../docs/BP06-bundles-and-deployment-integration-plan.md). Bundle sear
 
 Triggers audit bundle/membership and deployment changes. Device assignment audit events continue through the existing Device trigger. Bundle events aggregate transaction before/after state, suppress no-ops, and retain deleted record details. Inventory writes take a coarse transaction advisory lock before row locks, including Devices actions; this intentionally serializes writes for the current workload. Revisit lock granularity if measured contention warrants it.
 
-Run the local rollback-only compile/integration check without resetting records or changing migration history:
-
-```powershell
-node scripts/check-bundles-deployment.mjs
-```
-
-After applying the schema to a disposable verification database, run concurrent-session checks:
-
-```powershell
-$env:BP06_TEST_DATABASE = 'ecube_bp06_verification'
-node --test tests/integration/bundles-deployment-concurrency.test.mjs
-```
-
-The concurrency suite refuses the application database and creates fixtures only in the explicitly named disposable database. For already applied/shared migration history, use forward migrations; do not replay rewritten initial migrations onto populated schemas. The implementation verification used a disposable schema and left the working application database unchanged.
+For bootstrap setup, private inputs, execution order, and validation commands, see the [bootstrap guide](../scripts/bootstrap/README.md). The broader integration verification requirements are documented in BP06. For already applied/shared migration history, use forward migrations rather than replaying rewritten initial migrations onto populated schemas.
 
 ## Bootstrap bundles
 
-Use `scripts/bootstrap_bundles.mjs` after bootstrapping the referenced users and devices. It reads ignored `scripts/bundles.json`; [bundles.example.json](../scripts/bundles.example.json) shows the format. Each record contains `name`, `user_ids`, and `device_ids`. IDs and timestamps are database generated, and no deployment is created.
+Use `scripts/bootstrap/bundles.mjs` after bootstrapping the referenced users and devices. It reads ignored `scripts/bootstrap/bundles.json`; [bundles.example.json](../scripts/bootstrap/bundles.example.json) shows the format. Each record contains `name`, `user_ids`, and `device_ids`. IDs and timestamps are database generated, and no deployment is created.
 
 ```powershell
-node scripts/bootstrap_bundles.mjs --validate-only
-node scripts/bootstrap_bundles.mjs
+node scripts/bootstrap/bundles.mjs --validate-only
+node scripts/bootstrap/bundles.mjs
 ```
 
 Validation checks the complete input before writes, including duplicate names, repeated device claims, and references to local user/device configs when available. Normal execution also checks database references before starting. Use `--config=<path>` to select another bundle input file.
@@ -153,11 +140,11 @@ Run validation tests with `node --test tests/integration/bootstrap-bundles.test.
 
 ## Bootstrap deployment
 
-After rooms and bundles exist, insert placements using ignored `scripts/deployment.json`. See [deployment.example.json](../scripts/deployment.example.json) for the format. Room and bundle names resolve case-insensitively, so regenerated UUIDs after a reset do not invalidate the input. Deployment IDs are generated by the database.
+After rooms and bundles exist, insert placements using ignored `scripts/bootstrap/deployment.json`. See [deployment.example.json](../scripts/bootstrap/deployment.example.json) for the format. Room and bundle names resolve case-insensitively, so regenerated UUIDs after a reset do not invalidate the input. Deployment IDs are generated by the database.
 
 ```powershell
-node scripts/bootstrap_deployments.mjs --validate-only
-node scripts/bootstrap_deployments.mjs
+node scripts/bootstrap/deployments.mjs --validate-only
+node scripts/bootstrap/deployments.mjs
 ```
 
 The script only validates references and inserts placements; it does not export database records or generate its input file. Validation checks the full input for repeated bundles, duplicate room/cell coordinates, supported types, and signed integer coordinates. Normal execution verifies room and bundle names before its first write. Use `--config=<path>` for another input file; connection settings follow the other bootstrap scripts.

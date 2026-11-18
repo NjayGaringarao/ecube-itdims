@@ -20,7 +20,7 @@ const configPath = customConfig
 
 if (!existsSync(configPath))
   throw new Error(
-    "Copy scripts/deployment.example.json to scripts/deployment.json and fill in the placements.",
+    "Copy scripts/bootstrap/deployment.example.json to scripts/bootstrap/deployment.json and fill in the placements.",
   );
 
 let config;
@@ -117,7 +117,7 @@ if (args.includes("--validate-only")) {
 }
 
 for (const file of [".env.local", ".env"]) {
-  const path = fileURLToPath(new URL(`../${file}`, import.meta.url));
+  const path = fileURLToPath(new URL(`../../${file}`, import.meta.url));
   if (existsSync(path)) loadEnvFile(path);
 }
 

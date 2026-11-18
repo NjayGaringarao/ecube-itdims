@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const script = fileURLToPath(new URL("../../scripts/bootstrap_bundles.mjs", import.meta.url));
+const script = fileURLToPath(new URL("../../scripts/bootstrap/bundles.mjs", import.meta.url));
 const validate = (bundles) => {
   const directory = mkdtempSync(join(tmpdir(), "ecube-bundle-validation-"));
   const path = join(directory, "bundles.json");

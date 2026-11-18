@@ -65,7 +65,7 @@ Part 5 of the [backend implementation plan](backend-implementation-plan.md). Rep
 
 ## Device bootstrap script
 
-Add `scripts/bootstrap_devices.mjs` to load initial device inventory, following the existing `scripts/bootstrap_users.mjs` tooling conventions. Provide an example input file and document how to run it.
+Add `scripts/bootstrap/devices.mjs` to load initial device inventory, following the existing `scripts/bootstrap/users.mjs` tooling conventions. Provide an example input file and document how to run it.
 
 - Validate device inputs using the inventory rules and create devices without bundle assignments.
 - Keep privileged credentials local to the script and record bootstrap writes through the device audit triggers with explicit system attribution.
@@ -97,6 +97,6 @@ Devices uses real backend data for listing, filtering, creation, editing, and de
 
 ## Implementation status
 
-Implemented with feature-local server actions, persisted provider reads/writes, bounded inventory queries, stale-snapshot checks, and migrations 704, 800?803, and 910?914. Device auditing reuses the protected Users context without replacing credential logging. `scripts/bootstrap_devices.mjs` and `scripts/devices.example.json` support initial unassigned inventory loading without overwrites. Bundles, Deployment, and Dashboard persistence remain deferred.
+Implemented with feature-local server actions, persisted provider reads/writes, bounded inventory queries, stale-snapshot checks, and migrations 704, 800?803, and 910?914. Device auditing reuses the protected Users context without replacing credential logging. `scripts/bootstrap/devices.mjs` and `scripts/bootstrap/devices.example.json` support initial unassigned inventory loading without overwrites. Bundles, Deployment, and Dashboard persistence remain deferred.
 
 Verification lives in `supabase/tests/device-integration.sql` and the local-only `tests/devices.playwright.config.ts` browser suite. Apply the new migrations to each target before using the integrated Devices UI; no remote migrations are applied by this implementation.
