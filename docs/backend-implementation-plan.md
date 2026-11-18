@@ -2,6 +2,8 @@
 
 Integrate one complete feature at a time, starting with authentication and users. Keep feature providers as the boundary between the UI and backend so existing decomposed components remain useful.
 
+Current progress: BP07 is complete and accepted. System Logs integration is next. Dashboard backend integration follows the role-specific components tracked in the [UI backlog](ui-backlog.md).
+
 ## Implementation order
 
 0. **Finalize the database contract.** Confirm IDs, nullable relationships, enums, uniqueness, and deletion rules. Include unique user–bundle pairs, unique device serial numbers, and one bundle per deployment.
@@ -11,8 +13,8 @@ Integrate one complete feature at a time, starting with authentication and users
 4. **Move audit logging into database triggers.** Follow the [audit logging plan](BP04-audit-logging-plan.md). Start with public USER changes, preserve verified actor attribution and transactional logs, and remove duplicate explicit profile logging. Keep credential logging explicit initially because Auth updates occur separately. Establish this approach before integrating more management features.
 5. **Integrate devices.** Follow the [Devices integration plan](BP05-devices-integration-plan.md) for persisted inventory, filtering/pagination, validation, concurrency checks, and trigger-based audit logging. Include `scripts/bootstrap/devices.mjs` for initial device inventory loading, alongside the existing user bootstrap tooling.
 6. **Integrate bundles and deployment together.** Follow the [Bundles and Deployment integration plan](BP06-bundles-and-deployment-integration-plan.md). Use transactions for operations spanning bundle membership, device assignments, and deployment removal so failures cannot leave partially updated records.
-7. **Integrate Files and connect Me.** Follow the [Me and file storage integration plan](BP07-me-and-file-storage-integration-plan.md). Files owns uploads, validation, authorized reads, and cleanup; Me consumes those capabilities for profile pictures while owning profile/password edits and atomic picture linking.
-8. **Connect system logs and the dashboard.** Connect the log viewer to persisted audit events and verify trigger coverage for integrated features. Connect dashboard queries once the underlying inventory data is reliable.
+7. **Integrate Files and connect Me (complete).** Follow the [Me and file storage integration plan](BP07-me-and-file-storage-integration-plan.md). Files owns uploads, validation, authorized reads, and cleanup; Me consumes those capabilities for profile pictures while owning profile/password edits and atomic picture linking.
+8. **Connect system logs and the dashboard.** Start with the log viewer: connect it to persisted audit events and verify trigger coverage for integrated features. Connect dashboard queries after the role-specific dashboard UI in the [backlog](ui-backlog.md) is ready.
 
 ## Integration standards
 

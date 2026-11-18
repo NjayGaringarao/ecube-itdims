@@ -1,6 +1,6 @@
 # BP07: Me and File Storage Integration
 
-Status: Files extraction and Me integration implemented and verified with automated checks, including a browser picture-upload/retry/reload regression. Broader desktop/touch acceptance remains pending.
+Status: Complete. Files extraction and Me integration were implemented, verified during development, and accepted by the user after confirming that the feature works.
 
 Establish Files as the owner of file lifecycle capabilities, then integrate Me with those capabilities for profile pictures. Connect profile and password changes to persisted data and Supabase Auth. Follow the [backend roadmap](backend-implementation-plan.md), [database contract](BP00-database-contract.md), and [audit conventions](BP04-audit-logging-plan.md).
 
@@ -167,8 +167,8 @@ Cleanup respects the actual signed upload token expiry plus a grace period, incl
 
 Re-ran production build, TypeScript, ESLint (pre-existing unrelated warnings remain), fresh-database migration replay, rollback-only Files/Me lifecycle/access/audit checks, two-session picture/cleanup races, server image decoding/spoof/size checks, actual local private Storage upload/read/overwrite behavior, and local Auth username/session/password behavior. Files checks include fixture non-image metadata, purpose/bucket restrictions, cleanup retry/claim ownership, and internal-helper grants. Profile integration checks prove audit failure rolls back file metadata, reservation changes, and profile linkage together. The browser regression covers failed upload draft retention, retry, and persisted name/picture after reload using a temporary Agent account. Legacy Supabase URL/publishable-key aliases are mapped to browser configuration without exposing the secret key. Temporary Storage/Auth/profile fixtures were cleaned up; append-only fixture audit events remain. The working application's schema and existing user profiles were not changed by these checks.
 
-Migration verification used a separate empty database with only Supabase base definitions, followed by app migrations. End-to-end desktop/touch browser scenarios remain for acceptance after schema application.
+Migration verification used a separate empty database with only Supabase base definitions, followed by app migrations.
 
-## Remaining acceptance
+## Acceptance
 
-With the matching schema applied, complete the wider profile/picture/password scenarios on desktop and touch layouts. Include reset, responsive draft preservation, signed-URL renewal, duplicate usernames, session/account changes, and partial-outcome recovery. The automated picture upload/retry/reload check covers one browser flow; it does not replace the remaining scenarios.
+The user confirmed that the implementation works and approved moving on. BP07 is accepted as complete. The verification summary above records checks performed during implementation; it does not claim that every acceptance scenario was automated. The retained rollback-only database checks are in `supabase/tests/me-files.sql` and `supabase/tests/files-lifecycle.sql`.

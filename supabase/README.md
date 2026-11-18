@@ -167,27 +167,13 @@ Auth credential updates happen after the public profile stage. A failure may lea
 
 Old images and abandoned uploads use a protected cleanup queue. Profile saves attempt owner-scoped cleanup; run or schedule `node scripts/maintenance/cleanup_files.mjs` for deferred work. See [maintenance instructions](../scripts/maintenance/README.md). No automatic scheduler is installed. Reference checks currently cover user picture links; extend them when introducing other file attachments.
 
-Verification commands:
+Retained rollback-only database checks:
 
 ```powershell
-node --test tests/integration/files-images.test.mjs tests/integration/files-upload.test.mjs tests/integration/me-auth-receipt.test.mjs
-$env:BP07_LOCAL_STORAGE = '1'
-$env:BP07_LOCAL_AUTH = '1'
-node --test tests/integration/files-images.test.mjs tests/integration/me-auth.test.mjs
+Get-Content supabase/tests/files-lifecycle.sql -Raw | docker exec -i supabase_db_ecube-itdims psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1
+Get-Content supabase/tests/me-files.sql -Raw | docker exec -i supabase_db_ecube-itdims psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1
 ```
 
-The opt-in Storage/Auth tests require verified local Supabase settings and clean up their temporary object/account. Rollback-only checks are split between `supabase/tests/files-lifecycle.sql` (generic Files behavior, including a fixture non-image purpose) and `supabase/tests/me-files.sql` (profile/file transaction and credential integration). Concurrent-session tests require an explicitly prepared disposable database:
+These checks cover generic Files behavior, including a fixture non-image purpose, and profile/file transaction and credential integration. Apply the matching schema before running them; their fixture changes roll back.
 
-```powershell
-$env:BP07_TEST_DATABASE = 'ecube_bp07_fresh'
-node --test tests/integration/me-concurrency.test.mjs
-```
-
-These tests do not apply schema changes to the working application database. After applying the matching schema and starting the local app, the browser picture regression can be run with:
-
-```powershell
-$env:BP07_BROWSER = '1'
-node --test tests/integration/me-picture.test.mjs
-```
-
-It checks failed-upload draft preservation, retry, and persisted name/picture after reload. It requires Chrome, local Supabase, and Docker for fixture cleanup. Temporary profiles, Auth accounts, and objects are removed; their append-only audit events remain. Broader desktop/touch acceptance remains a separate check.
+Implementation verification also covered concurrent transactions, private Storage, Auth changes, and browser picture upload/retry/reload. The JavaScript test files used for those checks are no longer retained in this checkout. Temporary profiles, Auth accounts, and objects were removed; their append-only audit events remain. The user accepted BP07 as complete after confirming the feature works.
