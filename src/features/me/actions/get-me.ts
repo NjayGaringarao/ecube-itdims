@@ -4,10 +4,13 @@ import { self } from "../lib/server/helpers";
 import { getFile } from "@/features/files/lib/server/get-file";
 import { profilePicturePolicy } from "../lib/server/picture-policy";
 import type { MeResult, MeSnapshot } from "../lib/types";
+
 export const getMe = async (): Promise<MeResult<MeSnapshot>> => {
   const actor = await self();
+
   if (!actor)
     return { ok: false, error: "Sign in with an active account to continue." };
+
   const client = await createClient();
   const [{ data: profile, error }, auth] = await Promise.all([
     client
@@ -17,14 +20,17 @@ export const getMe = async (): Promise<MeResult<MeSnapshot>> => {
       .single(),
     client.auth.getUser(),
   ]);
+
   if (error || !profile || profile.status !== "ACTIVE" || !auth.data.user)
     return { ok: false, error: "Unable to read your active profile." };
+
   const snapshot: MeSnapshot = {
     authId: actor.auth_id,
     profile,
     username: (auth.data.user.email ?? "").split("@")[0],
     picture: null,
   };
+
   if (profile.picture_file_id) {
     const file = await getFile(
       profile.picture_file_id,
@@ -36,5 +42,6 @@ export const getMe = async (): Promise<MeResult<MeSnapshot>> => {
         "Your profile loaded, but its picture could not be read.";
     if (file.ok) snapshot.picture = file.data;
   }
+
   return { ok: true, data: snapshot };
 };

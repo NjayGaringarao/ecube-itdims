@@ -13,12 +13,14 @@ import { verifyUpload } from "@/features/files/lib/server/verify-upload";
 import { profilePicturePolicy } from "../lib/server/picture-policy";
 import { getMe } from "./get-me";
 import type { MeResult, MeSnapshot, ProfileInput } from "../lib/types";
+
 export const saveProfile = async (
   input: ProfileInput,
 ): Promise<MeResult<MeSnapshot>> => {
   const actor = await self();
   if (!actor)
     return { ok: false, error: "Sign in with an active account to continue." };
+
   if (input?.original?.authId !== actor.auth_id)
     return {
       ok: false,
@@ -26,6 +28,7 @@ export const saveProfile = async (
       error:
         "The signed-in account changed. Reload this page before continuing.",
     };
+
   if (
     !input ||
     Object.keys(input).some(
@@ -54,8 +57,11 @@ export const saveProfile = async (
       ok: false,
       error: "Enter valid name, username, and picture details.",
     };
+
   const admin = createAdminClient();
+
   const username = input.username.trim().toLowerCase();
+
   // Check before committing profile fields, then check again before the separate Auth update.
   const identity = await admin.auth.admin.getUserById(actor.auth_id);
   if (
@@ -67,7 +73,9 @@ export const saveProfile = async (
       reloadRequired: true,
       error: "The username changed. Reload and review before saving.",
     };
+
   let verified = null;
+
   if (input.pictureIntent === "replace") {
     if (!input.uploadId || !uuidPattern.test(input.uploadId))
       return { ok: false, error: "Select and upload the image again." };
@@ -79,6 +87,7 @@ export const saveProfile = async (
     if (!result.ok) return result;
     verified = result.data;
   }
+
   const committed = await admin.rpc("save_me_profile", {
     p_actor: actor.id,
     p_auth: actor.auth_id,
@@ -92,6 +101,7 @@ export const saveProfile = async (
     p_verified: verified ?? undefined,
     p_operation: input.operation,
   });
+
   if (committed.error)
     return {
       ok: false,
@@ -100,8 +110,11 @@ export const saveProfile = async (
         committed.error.code,
       ),
     };
+
   let partial = "";
+
   let receipt: string | undefined;
+
   if (username !== input.original.username) {
     const begun = await admin.rpc("begin_me_credentials", {
       p_actor: actor.id,
@@ -110,6 +123,7 @@ export const saveProfile = async (
       p_kind: "username",
       p_email: `${username}@gmail.com`,
     });
+
     if (begun.error) partial = meError(begun.error);
     else if (begun.data !== "new")
       partial =
@@ -168,9 +182,13 @@ export const saveProfile = async (
       }
     }
   }
+
   const cleaned = await cleanFiles(actor).catch(() => false);
+
   refreshMe();
+
   const current = await getMe();
+
   if (!current.ok)
     return {
       ok: false,
@@ -181,6 +199,7 @@ export const saveProfile = async (
         "Profile saved, but reloading failed. Reload before another attempt.",
       receipt,
     };
+
   if (partial)
     return {
       ok: false,
@@ -189,7 +208,9 @@ export const saveProfile = async (
       snapshot: current.data,
       receipt,
     };
+
   if (!cleaned)
     console.warn("Me picture cleanup retained for maintenance retry.");
+
   return { ok: true, data: current.data };
 };

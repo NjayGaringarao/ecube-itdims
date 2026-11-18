@@ -1,12 +1,15 @@
 "use server";
+
 import { createAdminClient } from "@/lib/supabase/admin";
 import { uuidPattern } from "@/constants/regex";
 import { self, validReceipt } from "../lib/server/helpers";
 import type { MeResult, CredentialRecovery } from "../lib/types";
+
 export const recoverCredentialAudit = async (
   input: CredentialRecovery,
 ): Promise<MeResult<null>> => {
   const actor = await self();
+
   if (
     !actor ||
     !input ||
@@ -19,12 +22,14 @@ export const recoverCredentialAudit = async (
       error:
         "The save confirmation is invalid or expired. Reload your account details before continuing.",
     };
+
   const { error } = await createAdminClient().rpc("finish_me_credentials", {
     p_actor: actor.id,
     p_auth: actor.auth_id,
     p_operation: input.operation,
     p_state: "complete",
   });
+
   return error
     ? {
         ok: false,
