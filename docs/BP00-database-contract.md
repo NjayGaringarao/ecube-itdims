@@ -46,7 +46,7 @@ After the first active administrator is provisioned, at least one active IT/Exec
 | uploaded_by | text | Nullable FK to USER.id |
 | created_at | timestamptz | Database generated |
 
-Unique `(bucket, path)`. Store object identifiers rather than expiring signed URLs or file contents. This table supports images, documents, and other future file types; attachment-specific restrictions belong to their upload flow. Profile pictures accept JPEG, PNG, and WebP up to 20 MB (20 * 1024 * 1024 bytes), to be enforced consistently by the UI, backend, and storage bucket configuration. The existing UI limit must be updated during integration.
+Unique `(bucket, path)`. Store object identifiers rather than expiring signed URLs or file contents. This table supports images, documents, and other future file types; attachment-specific restrictions belong to their upload flow. Profile pictures accept JPEG, PNG, and WebP up to 20 MB (20 * 1024 * 1024 bytes), enforced consistently by the UI, backend, and storage bucket configuration.
 
 Use private storage and authorized access. Upload, metadata creation, and storage cleanup require compensation because storage operations are not part of a database transaction. Replace a picture by linking the new file before cleaning up the old unreferenced file. Do not delete an object still referenced elsewhere.
 
@@ -175,3 +175,15 @@ These decisions do not require additional entities in the ERD.
 Bundle and relationship audit triggers retain a protected transaction before-image and emit one meaningful bundle event per affected bundle at deferred processing. Deployment triggers log placement changes; existing Device triggers log assignment changes. Trusted actions establish verified attribution; timestamp-only changes produce no bundle event. Before-images are drained within the transaction, and audit failure aborts the mutation.
 
 Bundle reads use a stable UUID cursor and literal name/user/device search. Map and picker snapshots are complete and avoid default PostgREST row truncation. Related records are currently returned in the snapshot in full; larger inventories may require independently paged picker queries without changing provider ownership. New placements are created through the map; bundle forms preserve or clear an existing placement.
+
+## Me and Files integration
+
+Files owns generic metadata, upload transport/verification, signed reads, lifecycle locks, reference checks, and cleanup. Me owns profile-picture eligibility and USER.picture_file_id. Its profile RPC calls internal Files helpers for metadata finalization and cleanup scheduling in the same transaction as the profile update. Browser requests cannot select a bucket, object path, policy, or verified metadata proof. Private lifecycle keys are unique by `(bucket, path)`.
+
+Self-service writes derive the public and Auth identity from the verified active session. Client direct profile mutations and FILE inserts are revoked; trusted finalization rechecks identity and compares the original name/picture snapshot under a row lock. ID, Auth linkage, role, and status remain unchanged. Profile triggers use source `me`; confirmed credential events are explicit and deduplicated.
+
+FILE remains a general object-location model. Private lifecycle records track upload reservations and cleanup claims, without adding a public attachment entity. New profile images use random keys under the owner's Auth UUID, are uploaded without upsert, and are decoded server-side before metadata creation. Profile images are JPEG/PNG/WebP up to 20 MiB, with a 40-million-pixel decoder resource bound.
+
+Replacement/removal commits the new reference before old-file cleanup. Objects remain until at least three hours after reservation and one hour after the actual signed upload authorization expires. Cleanup claims prevent new references; the worker rechecks current references and deletes object bytes before removing metadata. Failures back off and interrupted claims expire for retry. All current references are USER.picture_file_id; new attachment relationships must extend the reference checks before using cleanup.
+
+Auth/database/Storage operations are separate. Partial outcomes are returned explicitly. Protected credential reservations prevent immediate competing/repeated writes; uncertain reservations are held for five minutes. Signed, short-lived recovery proof permits audit-only completion after a confirmed Auth response; it contains no passwords and remains in feature memory. A lost response without proof is reported as uncertain rather than fabricating an audit result or automatically repeating the Auth mutation.

@@ -4,7 +4,7 @@ IT Device Inventory Management System for eCube Solutions. Provides administrati
 
 ## Current Scope
 
-Authentication, Users, Devices, Bundles, and Deployment have Supabase integration. Each provider owns its workspace state and refreshes persisted records without a centralized frontend store. System Logs remains a read-only fixture viewer. Apply the matching database migrations before using the integrated workspaces.
+Authentication, Users, Devices, Bundles, Deployment, Files, and Me have Supabase integration. Each provider owns its workspace state and refreshes persisted records without a centralized frontend store. Files supplies storage capabilities without a record provider or management page. System Logs remains a read-only fixture viewer. Apply the matching database migrations before using the integrated workspaces.
 
 Versioned database migrations, constraints, room seeds, and backend transaction functions are included. Real login/logout and server-side page access are enforced: IT/Executive can open all workspaces; TL/Agent can open Dashboard and My Profile. Integrated management operations persist and generate transactional audit logs; the audit-log viewer remains local. Dashboard data integration is deferred.
 
@@ -33,7 +33,8 @@ For initial data, see the [bootstrap guide](scripts/bootstrap/README.md) for pre
 
 ## Features
 
-- **Me:** personal picture, name, username, and password form with change tracking, reset, and session-only saving. Username derives from the Auth email.
+- **Me:** persisted personal picture, name, username, and separate password form with change tracking and reset. Username derives from Auth email; pictures use private Storage and verified file metadata.
+- **Files:** private upload reservations, content verification, authorized reads, and retryable cleanup. Me consumes these capabilities for profile pictures and commits file finalization with its profile changes.
 - **Dashboard:** available inventory counts by device type with dialog lists. Only unbundled devices with inventory status are counted.
 - **Users:** enum roles (Executive, Team Leader, IT, Agent), Active/Inactive status, search and filters, profile editing, and activation/deactivation. IDs are editable during creation and read-only afterward.
 - **Devices:** inventory search, type filters, editable IDs during creation, identity and serial validation, condition/status editing, and confirmed deletion.
@@ -56,6 +57,8 @@ src/
   features/
     dashboard/          Available inventory overview
     app-shell/          Session identity, access, navigation, and application frame
+    files/              Private file storage and lifecycle capabilities
+    me/                 Self-service profile and credential editing
     users/              User workspace
     devices/            Device workspace
     bundles/            Bundle workspace and relationship management
@@ -66,9 +69,9 @@ src/
 supabase/               Backend development configuration
 ```
 
-Each feature separates `components/`, `context/`, and `lib/`. Pages mount the feature provider; management components compose the UI, and feature hooks expose state and actions without passing workspace data through component props. Providers own drafts so unsaved edits survive switching between desktop panels and mobile dialogs. Each feature owns its records and mutation actions. Shared pickers accept data and callbacks rather than depending on a feature context.
+Workspace features separate `components/`, `context/`, and `lib/`. Pages mount the feature provider; management components compose the UI, and feature hooks expose state and actions without passing workspace data through component props. Providers own drafts so unsaved edits survive switching between desktop panels and mobile dialogs. Each feature owns its records and mutation actions. Files exposes stateless services instead of introducing a provider. Shared pickers accept data and callbacks rather than depending on a feature context.
 
-Read the feature guides for responsibilities and constraints: [Dashboard](src/features/dashboard/README.md), [Users](src/features/users/README.md), [Devices](src/features/devices/README.md), [Bundles](src/features/bundles/README.md), [Deployment](src/features/deployment/README.md), and [System Logs](src/features/system-logs/README.md).
+Read the feature guides for responsibilities and constraints: [Dashboard](src/features/dashboard/README.md), [Users](src/features/users/README.md), [Devices](src/features/devices/README.md), [Bundles](src/features/bundles/README.md), [Deployment](src/features/deployment/README.md), [Files](src/features/files/README.md), [Me](src/features/me/README.md), and [System Logs](src/features/system-logs/README.md).
 
 ## Development Guidelines
 
@@ -84,6 +87,6 @@ Read the feature guides for responsibilities and constraints: [Dashboard](src/fe
 
 Browser checks require local Supabase with migrations applied and use temporary test accounts. They use Playwright with an installed Chrome on Windows (set `PLAYWRIGHT_CHANNEL` to override). On other platforms, run `npx playwright install chromium` first. The test runner reuses a running development server or starts one.
 
-The map follows [the deployment plan](docs/deployment-map-plan.md). Domain tests cover finite bounds, coordinate conversion, occupancy, swapping, removal, and relationship integrity.
+The map follows [the Bundles and Deployment plan](docs/BP06-bundles-and-deployment-integration-plan.md). Domain tests cover finite bounds, coordinate conversion, occupancy, swapping, removal, and relationship integrity.
 
 Built with Next.js App Router, React, TypeScript, Tailwind CSS, Radix UI, Lucide icons, and React Konva.

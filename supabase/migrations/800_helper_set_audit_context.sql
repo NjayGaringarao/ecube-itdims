@@ -3,7 +3,10 @@ create function private.set_audit_context(p_actor text, p_operation uuid, p_sour
 set
   search_path = '' as $$ declare previous jsonb;
 
-begin if p_source in (
+begin if p_source = 'me' then
+ perform id from public."user" where id=p_actor and status='ACTIVE' for share;
+ if not found then raise exception 'Active profile required' using errcode='42501'; end if;
+elsif p_source in (
   'users-management',
   'devices-management',
   'bundles-management',

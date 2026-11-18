@@ -1,6 +1,6 @@
 # Database setup
 
-The schema follows [the database contract](../docs/BP00-database-contract.md) and [migration plan](../docs/BP01-migrations-and-seeds-plan.md). Users, Devices, Bundles, and Deployment have persisted backend adapters; apply the matching schema before using them. Providers retain independent workspace state.
+The schema follows [the database contract](../docs/BP00-database-contract.md) and [migration plan](../docs/BP01-migrations-and-seeds-plan.md). Users, Devices, Bundles, Deployment, and Me have persisted backend adapters; apply the matching schema before using them. Providers retain independent workspace state.
 
 ## Local setup
 
@@ -154,3 +154,40 @@ Requires the current migrations through `924_rpc_bootstrap_deployment.sql`, incl
 The initial private config was populated from the current database by the agent, preserving placement names and coordinates. Subsequent changes to the map do not automatically change that config.
 
 Run validation tests with `node --test tests/integration/bootstrap-deployment.test.mjs`. Rollback-only database checks are in `supabase/tests/deployment-bootstrap.sql`.
+
+## Files and Me integration
+
+Follow [BP07](../docs/BP07-me-and-file-storage-integration-plan.md). Apply the updated initial schema definitions (including private lifecycle/credential storage) and migrations through `932_rpc_set_file_upload_expiry.sql` before using the Me integration. For shared/applied history, deliver equivalent forward migrations; applying only the new RPC files does not retrofit changed initial table definitions.
+
+Files owns storage reservations, verification, metadata access, signed reads, and cleanup. Me binds the profile-picture policy on the server and owns self-profile linking for all four active roles. Direct profile/FILE writes are revoked in favor of validated server operations. Pictures use immutable keys and server-decoded JPEG/PNG/WebP up to 20 MiB, with a 40-million-pixel decoder bound. The general FILE model remains open to other types. Signed reads expire and renew without resetting drafts; FILE never stores signed URLs.
+
+File-only entry points are `prepare_file_upload` (925), `get_file_upload` (926), `set_file_upload_expiry` (932), and the existing cleanup RPCs (928-929). Each is service-role-only. Me's `save_me_profile` delegates to Files helpers 809-812 for reference checks, reference locking, metadata finalization, and cleanup scheduling; finalization and profile linking remain one transaction. The profile-specific guard in 712 retains ownership and picture eligibility checks. Extend the reference registry before adding another attachment relationship.
+
+Auth credential updates happen after the public profile stage. A failure may leave name/picture saved with username unsaved; the result reports that explicitly. Confirmed Auth changes have a signed audit-recovery receipt retained in feature memory. Finish saving never changes credentials again. Unknown Auth results are not blindly retried; expired five-minute reservations allow a deliberate later operation after checking the account. No passwords, hashes, signed tokens, or recovery receipts are written to application logs.
+
+Old images and abandoned uploads use a protected cleanup queue. Profile saves attempt owner-scoped cleanup; run or schedule `node scripts/maintenance/cleanup_files.mjs` for deferred work. See [maintenance instructions](../scripts/maintenance/README.md). No automatic scheduler is installed. Reference checks currently cover user picture links; extend them when introducing other file attachments.
+
+Verification commands:
+
+```powershell
+node --test tests/integration/files-images.test.mjs tests/integration/files-upload.test.mjs tests/integration/me-auth-receipt.test.mjs
+$env:BP07_LOCAL_STORAGE = '1'
+$env:BP07_LOCAL_AUTH = '1'
+node --test tests/integration/files-images.test.mjs tests/integration/me-auth.test.mjs
+```
+
+The opt-in Storage/Auth tests require verified local Supabase settings and clean up their temporary object/account. Rollback-only checks are split between `supabase/tests/files-lifecycle.sql` (generic Files behavior, including a fixture non-image purpose) and `supabase/tests/me-files.sql` (profile/file transaction and credential integration). Concurrent-session tests require an explicitly prepared disposable database:
+
+```powershell
+$env:BP07_TEST_DATABASE = 'ecube_bp07_fresh'
+node --test tests/integration/me-concurrency.test.mjs
+```
+
+These tests do not apply schema changes to the working application database. After applying the matching schema and starting the local app, the browser picture regression can be run with:
+
+```powershell
+$env:BP07_BROWSER = '1'
+node --test tests/integration/me-picture.test.mjs
+```
+
+It checks failed-upload draft preservation, retry, and persisted name/picture after reload. It requires Chrome, local Supabase, and Docker for fixture cleanup. Temporary profiles, Auth accounts, and objects are removed; their append-only audit events remain. Broader desktop/touch acceptance remains a separate check.

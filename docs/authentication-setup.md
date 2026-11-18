@@ -5,10 +5,10 @@
 Use `.env.local` (see `.env.example`):
 
 - `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for server/browser clients.
-- Existing server variables `SUPABASE_PROJECT_URL` and `SUPABASE_PUBLISHABLE_KEY` are also supported for server-rendered login.
+- Existing `SUPABASE_PROJECT_URL` and `SUPABASE_PUBLISHABLE_KEY` aliases are also supported. Next.js maps only that URL/publishable key into the corresponding public browser configuration at build time, so direct Storage uploads work with either naming scheme. Explicit `NEXT_PUBLIC_` values take precedence.
 - `SUPABASE_SECRET_KEY` is server-only and needed only for administrative operations. Never prefix it with `NEXT_PUBLIC`.
 
-Apply local migrations and provision an IT/Executive account using the [database setup](../supabase/README.md). Restart the development server after changing environment variables. Public signup and account provisioning are separate: users sign in with an administrator-created account.
+Apply local migrations and provision an IT/Executive account using the [database setup](../supabase/README.md). Restart the development server after changing environment variables; production browser configuration requires a rebuild. Public signup and account provisioning are separate: users sign in with an administrator-created account.
 
 Provisioning uses `scripts/bootstrap/users.mjs` and ignored `scripts/bootstrap/users.json`, copied from `users.example.json`. Include an ACTIVE IT/Executive record to create the initial administrator. Supabase connection settings remain in `.env.local`; no separate admin config or sign-in is needed.
 
@@ -20,7 +20,7 @@ Login trims and lowercases usernames, accepts letters/digits separated by single
 
 The proxy refreshes cookie sessions. Server pages verify Auth and resolve the active public user by auth_id. IT/Executive can open every workspace; TL/Agent can open Dashboard and My Profile only. Each protected page checks access independently of the shared layout. Navigation visibility follows the same role rules. Changes to role/status are checked on subsequent requests.
 
-App Shell provides the verified actor to client presentation. My Profile starts from that identity, but its saves/password updates/uploads remain local until the scheduled Me integration. Other feature providers retain their independent inline fixtures. Dashboard backend data and role-specific components remain deferred in the UI backlog.
+App Shell provides the verified actor to client presentation. My Profile persists self-service name, username, password, and private picture changes through the [Me integration](BP07-me-and-file-storage-integration-plan.md). [Files](../src/features/files/README.md) independently authorizes storage operations using Me's server-bound picture policy. Identity changes refresh the shell; editable drafts remain feature-owned. Dashboard backend data and role-specific components remain deferred in the UI backlog.
 
 ## Validation
 

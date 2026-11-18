@@ -40,3 +40,34 @@ from
   anon,
   authenticated,
   service_role;
+-- Immutable upload reservations and durable, retryable Storage cleanup work.
+create table private.file_lifecycle (
+ id uuid primary key default gen_random_uuid(),
+ owner_id text not null,
+ bucket text not null,
+ path text not null,
+ original_name text not null,
+ mime_type text not null,
+ size_bytes bigint not null,
+ file_id uuid,
+ state text not null default 'upload' check(state in ('upload','linked','cleanup','deleting')),
+ available_at timestamptz not null default now() + interval '3 hours',
+ claim_token uuid,
+ claimed_until timestamptz,
+ created_at timestamptz not null default now(),
+ unique(bucket,path)
+);
+revoke all on private.file_lifecycle from public,anon,authenticated,service_role;
+
+-- Cross-request credential deduplication; never stores passwords or password hashes.
+create table private.me_credentials (
+ id uuid primary key,
+ actor_id text not null,
+ auth_id uuid not null,
+ kind text not null check(kind in ('username','password')),
+ desired_email text,
+ state text not null default 'pending' check(state in ('pending','complete','failed','uncertain','expired')),
+ expires_at timestamptz not null default now() + interval '5 minutes',
+ created_at timestamptz not null default now()
+);
+revoke all on private.me_credentials from public,anon,authenticated,service_role;
