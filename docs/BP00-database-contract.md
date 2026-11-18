@@ -164,11 +164,19 @@ Bundle edits must atomically update the bundle, user links, device assignments, 
 
 ## Remaining integration decisions
 
-- IT and Executive can perform all existing management actions and read system logs. Every active user can edit their own picture, name, username, and password, but not their own ID, role, or status through My Profile. TL/Agent page access is limited to Dashboard and My Profile. See the [authorization plan](BP02-authentication-and-authorization-plan.md); dashboard data integration is deferred.
+- IT and Executive can perform all existing management actions and read system logs. Every active user can edit their own picture, name, username, and password, but not their own ID, role, or status through My Profile. TL/Agent page access is limited to Dashboard and My Profile. See the [authorization plan](BP02-authentication-and-authorization-plan.md) and Dashboard scope below.
 - Username syntax follows My Profile validation: lowercase letters/digits separated by single dots or underscores. Login trims and lowercases input; account provisioning confirms Auth email without sending verification mail.
 - Bundle edits, deletion confirmations, and placement operations compare the original `updated_at` under transaction locks. Placement changes advance the owning bundle revision; swaps check both bundles. Inventory mutation RPCs acquire a shared transaction advisory lock before row locks to avoid cross-feature lock inversion.
 
 These decisions do not require additional entities in the ERD.
+
+## Dashboard reads
+
+IT/Executive see inventory counts by type and available-device lists. Availability requires both `device.bundle_id IS NULL` and `device.status = INVENTORY`; count/list reads use the same predicate, while concurrent changes are reconciled on subsequent reads.
+
+TL/Agent see read-only bundles explicitly linked through `USER_BUNDLE`, their devices, and nullable deployment/room details. Shared membership exposes the same bundle to each linked user; it does not expose the other members' profiles. Assigned devices retain their actual condition/status, including disposal states. Personal bundle pages are bounded by UUID cursor, with complete device projections per returned bundle.
+
+The personal read RPC derives its actor from the verified session and active public profile. It accepts no user target and exposes only the approved projection. It adds no raw table policies or write permissions to TL/Agent. Removing membership or deactivating an account removes access on the next read. See [BP09](BP09-dashboard-integration-plan.md).
 
 ## Bundle and deployment integration
 

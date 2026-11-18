@@ -20,7 +20,7 @@ Login trims and lowercases usernames, accepts letters/digits separated by single
 
 The proxy refreshes cookie sessions. Server pages verify Auth and resolve the active public user by auth_id. IT/Executive can open every workspace; TL/Agent can open Dashboard and My Profile only. Each protected page checks access independently of the shared layout. Navigation visibility follows the same role rules. Changes to role/status are checked on subsequent requests.
 
-App Shell provides the verified actor to client presentation. My Profile persists self-service name, username, password, and private picture changes through the [Me integration](BP07-me-and-file-storage-integration-plan.md). [Files](../src/features/files/README.md) independently authorizes storage operations using Me's server-bound picture policy. Identity changes refresh the shell; editable drafts remain feature-owned. Dashboard backend data and role-specific components remain deferred in the UI backlog.
+App Shell provides the verified actor to client presentation. My Profile persists self-service name, username, password, and private picture changes through the [Me integration](BP07-me-and-file-storage-integration-plan.md). [Files](../src/features/files/README.md) independently authorizes storage operations using Me's server-bound picture policy. Identity changes refresh the shell; editable drafts remain feature-owned. [Dashboard](BP09-dashboard-integration-plan.md) conditionally mounts the manager inventory view or the TL/Agent personal-bundle view, with independent authorized data reads.
 
 ## Validation
 

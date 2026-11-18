@@ -7,14 +7,20 @@ import ListItemSmall from "@/components/ui/list-item-small";
 import { DeviceIcon } from "@/features/shared/utils/device-icon";
 import { enumLabel } from "@/features/shared/utils/enum-label";
 import { useDashboard } from "@/features/dashboard/context/use-dashboard";
+import { LoaderCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
-export function ModalAvailableDevices() {
+export const ModalAvailableDevices = () => {
   const {
     selectedType,
     selectedDevices,
     deviceSearch,
     setDeviceSearch,
-    filteredDevices,
+    devicesLoading,
+    devicesLoadingMore,
+    devicesFailed,
+    devicesHaveMore,
+    loadMoreDevices,
     close,
     restoreFocus,
   } = useDashboard();
@@ -30,7 +36,7 @@ export function ModalAvailableDevices() {
         if (!open) close();
       }}
       title={`${label}`}
-      description={`${selectedDevices.length} available/unbundled ${selectedDevices.length === 1 ? "device" : "devices"}.`}
+      description="Unbundled devices with inventory status."
       variant="floating-medium"
     >
       <div className="space-y-4 p-4">
@@ -38,11 +44,12 @@ export function ModalAvailableDevices() {
           type="search"
           aria-label="Search available devices"
           placeholder="Search by ID, brand, model, or serial number"
+          maxLength={120}
           value={deviceSearch}
           onChange={(event) => setDeviceSearch(event.target.value)}
         />
         <div className="grid grid-cols-1 gap-0.5 sm:grid-cols-2">
-          {filteredDevices.map((device) => (
+          {selectedDevices.map((device) => (
             <ListItemSmall
               key={device.id}
               title={deviceLabel(device)}
@@ -57,21 +64,43 @@ export function ModalAvailableDevices() {
             />
           ))}
         </div>
-        {!filteredDevices.length && (
+        {(devicesLoading || devicesLoadingMore) && (
+          <p
+            role="status"
+            className="flex items-center justify-center gap-2 p-4 text-sm text-muted-foreground"
+          >
+            <LoaderCircle aria-hidden className="size-4 animate-spin" />
+            Loading devices...
+          </p>
+        )}
+        {!devicesLoading && !devicesFailed && !selectedDevices.length && (
           <div className="py-10 text-center" role="status">
             <p className="font-medium">
-              {selectedDevices.length
+              {deviceSearch.trim()
                 ? "No matching devices"
                 : "No available devices"}
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
-              {selectedDevices.length
+              {deviceSearch.trim()
                 ? "Try a different search."
                 : "There are no unbundled inventory devices of this type."}
             </p>
           </div>
         )}
+        {devicesHaveMore && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={devicesLoading || devicesLoadingMore}
+            onClick={loadMoreDevices}
+          >
+            Load more
+          </Button>
+        )}
+        <p role="status" className="text-xs text-muted-foreground">
+          {selectedDevices.length} devices loaded
+        </p>
       </div>
     </AppDialog>
   );
-}
+};

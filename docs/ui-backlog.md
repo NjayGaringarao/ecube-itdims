@@ -1,12 +1,5 @@
 # UI Backlog
 
-## Role-specific dashboard components
-
-Design and implement two separate components, conditionally mounted for IT/Executive and TL/Agent. The initial UI only include the administrative experience.
-[dashboard-workspace.tsx](../../ecube-itdims/src/features/dashboard/components/dashboard-workspace.tsx) will be renamed into `admin-dashboard.tsx` and the component for the TL/Agent would be `user-dashboard`.
-
-After resolving this backlog, the integration of the backend into this module will be initiated.
-
 ## The Borrow Concept
 
 Borrowing represents a device temporarily used in a bundle other than its official allocation. For example, Bundle B borrows Bundle A's headset while its own is being replaced. The headset remains officially allocated to A until it is returned. Unallocated inventory devices may also be borrowed into a bundle and returned to inventory afterward.

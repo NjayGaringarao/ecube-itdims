@@ -2,7 +2,7 @@
 
 Integrate one complete feature at a time, starting with authentication and users. Keep feature providers as the boundary between the UI and backend so existing decomposed components remain useful.
 
-Current progress: BP07 is complete and accepted. [BP08: System Logs integration](BP08-system-logs-integration-plan.md) is implemented and verified, awaiting user acceptance. Dashboard backend integration remains deferred until the role-specific components tracked in the [UI backlog](ui-backlog.md) are ready.
+Current progress: BP07 is complete and accepted. [BP08: System Logs integration](BP08-system-logs-integration-plan.md) is implemented and verified. [BP09: Dashboard integration](BP09-dashboard-integration-plan.md) is implemented and verified, with user acceptance separate. Borrowing and user-list pictures remain in the [UI backlog](ui-backlog.md).
 
 ## Implementation order
 
@@ -14,7 +14,7 @@ Current progress: BP07 is complete and accepted. [BP08: System Logs integration]
 5. **Integrate devices.** Follow the [Devices integration plan](BP05-devices-integration-plan.md) for persisted inventory, filtering/pagination, validation, concurrency checks, and trigger-based audit logging. Include `scripts/bootstrap/devices.mjs` for initial device inventory loading, alongside the existing user bootstrap tooling.
 6. **Integrate bundles and deployment together.** Follow the [Bundles and Deployment integration plan](BP06-bundles-and-deployment-integration-plan.md). Use transactions for operations spanning bundle membership, device assignments, and deployment removal so failures cannot leave partially updated records.
 7. **Integrate Files and connect Me (complete).** Follow the [Me and file storage integration plan](BP07-me-and-file-storage-integration-plan.md). Files owns uploads, validation, authorized reads, and cleanup; Me consumes those capabilities for profile pictures while owning profile/password edits and atomic picture linking.
-8. **Connect system logs and the dashboard.** The [System Logs integration](BP08-system-logs-integration-plan.md) is implemented with persisted reads and verified audit coverage. Connect dashboard queries after the role-specific dashboard UI in the [backlog](ui-backlog.md) is ready.
+8. **Connect system logs and the dashboard.** The [System Logs integration](BP08-system-logs-integration-plan.md) provides persisted reads and verified audit coverage. The [Dashboard integration](BP09-dashboard-integration-plan.md) provides manager inventory counts/search and session-scoped linked bundles for TL/Agent through separate role-specific views.
 
 ## Integration standards
 

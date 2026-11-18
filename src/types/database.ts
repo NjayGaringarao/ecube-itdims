@@ -281,6 +281,13 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      available_device_counts: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          count: number;
+          type: Database["public"]["Enums"]["device_type_enum"];
+        }[];
+      };
       begin_me_credentials: {
         Args: {
           p_actor: string;
@@ -371,6 +378,15 @@ export type Database = {
           serial_no: string;
           status: Database["public"]["Enums"]["device_status_enum"];
           type: Database["public"]["Enums"]["device_type_enum"];
+        }[];
+      };
+      list_my_bundles: {
+        Args: { p_after?: string; p_limit?: number };
+        Returns: {
+          deployment: Json;
+          devices: Json;
+          id: string;
+          name: string;
         }[];
       };
       list_system_logs: {

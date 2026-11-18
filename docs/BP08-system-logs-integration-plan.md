@@ -9,7 +9,7 @@ Connect the existing System Logs workspace to persisted audit events. Follow the
 - Active IT/Executive users can list, search, filter, sort, and inspect system logs. Enforce access at the page, server action, and database boundaries.
 - Anonymous, inactive, TL, and Agent callers cannot read log records or metadata, including through direct table/RPC requests.
 - The viewer remains read-only. Do not add create, edit, delete, purge, export, or log-bootstrap capabilities.
-- Dashboard integration remains deferred until the role-specific components in the [UI backlog](ui-backlog.md) are ready. Borrowing and user-list pictures are also outside this plan.
+- Dashboard integration is a separate step covered by [BP09](BP09-dashboard-integration-plan.md). Borrowing and user-list pictures are also outside this plan.
 - Keep feature-owned context, provider, hooks, and actions. No centralized record store, cross-feature provider, Realtime subscription, or polling service is introduced.
 
 ## Existing implementation
@@ -113,7 +113,7 @@ The viewer consumes recorded events; it does not become a second event producer.
 
 ## Completion criteria
 
-System Logs reads persisted events through verified manager access; search/filter/order/pagination operate on the backend; independent details and loading/error/empty states follow existing UI standards; history remains intact and read-only; audit coverage and secret exclusion are verified; and documentation reflects the implemented behavior. Dashboard integration and the other UI backlog items remain deferred.
+System Logs reads persisted events through verified manager access; search/filter/order/pagination operate on the backend; independent details and loading/error/empty states follow existing UI standards; history remains intact and read-only; audit coverage and secret exclusion are verified; and documentation reflects the implemented behavior. Dashboard integration belongs to [BP09](BP09-dashboard-integration-plan.md); the remaining UI backlog items stay outside this step.
 
 ## Implementation and verification
 

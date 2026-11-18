@@ -2,20 +2,27 @@
 export const instant = false;
 import { Suspense } from "react";
 import { requireActor } from "@/features/app-shell/lib/actor";
-import DashboardWorkspace from "@/features/dashboard/components/dashboard-workspace";
+import AdminDashboard from "@/features/dashboard/components/admin-dashboard";
+import UserDashboard from "@/features/dashboard/components/user-dashboard";
 import { DashboardProvider } from "@/features/dashboard/context/dashboard-provider";
+import { UserDashboardProvider } from "@/features/dashboard/context/user-dashboard-provider";
+import { canManage } from "@/features/app-shell/lib/access";
 
-async function DashboardPage() {
-  await requireActor();
+const DashboardPage = async () => {
+  const actor = await requireActor();
 
-  return (
+  return canManage(actor.role) ? (
     <DashboardProvider>
-      <DashboardWorkspace />
+      <AdminDashboard />
     </DashboardProvider>
+  ) : (
+    <UserDashboardProvider>
+      <UserDashboard />
+    </UserDashboardProvider>
   );
-}
+};
 
-export default function Page() {
+const Page = () => {
   return (
     <Suspense
       fallback={
@@ -27,4 +34,6 @@ export default function Page() {
       <DashboardPage />
     </Suspense>
   );
-}
+};
+
+export default Page;

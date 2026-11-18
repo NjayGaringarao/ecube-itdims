@@ -22,7 +22,7 @@ Every active user can update their own picture, name, username, and password. Us
 
 ## Scope and remaining decisions
 
-Dashboard feature integration is deferred. Keep authentication/page access and the landing route, but do not implement dashboard data access, role-specific content, or new dashboard policies in this step. Its two conditionally mounted UI components are tracked separately in the [UI backlog](ui-backlog.md). Existing mock dashboard content does not establish permission to read real inventory data.
+Dashboard feature integration was deferred during this authentication step. [BP09](BP09-dashboard-integration-plan.md) now implements separate administrative and user dashboards: manager-only available inventory and session-scoped, read-only linked bundles/devices/deployment for TL/Agent. Dashboard page access alone does not grant raw inventory or management-table access.
 
 Username remains the local part of Auth email. Use the existing My Profile syntax consistently: lowercase letters/digits separated by single dots or underscores; login trims and lowercases input.
 
@@ -39,7 +39,7 @@ Username remains the local part of Auth email. Use the existing My Profile synta
 
 ## Data access boundaries
 
-- Dashboard data grants are deferred; do not grant TL/Agent raw inventory reads based on dashboard page access.
+- TL/Agent Dashboard reads are limited to the session-scoped projection approved in [BP09](BP09-dashboard-integration-plan.md); no raw inventory/management-table policies or mutation grants are added.
 - My Profile operations derive their target from the verified session; a submitted user ID must not enable changes to another account or privileged fields.
 - Administrative account creation runs server-side, checks active IT/Executive authorization, and uses the admin-entered business ID plus generated Auth UUID. Preserve the Auth/profile failure cleanup contract.
 - A role/status change must be checked on subsequent protected requests. Client navigation may refresh for usability, but stale navigation cannot grant access.

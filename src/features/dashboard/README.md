@@ -2,25 +2,31 @@
 
 ## Feature Description
 
-Provides an overview of available inventory with device-type counts and drill-down lists.
+Provides a persisted dashboard appropriate to the signed-in user's role.
 
 ## Capabilities
 
-- Show a pressable count card for each defined device type, including zero counts.
-- List available devices of the selected type in a dialog.
+- IT/Executive: available-inventory counts for every device type and searchable, paginated device dialogs.
+- TL/Agent: read-only linked bundles, assigned devices, and deployment locations, including shared and undeployed bundles.
 
 ## Decomposition Rules
 
-- Workspace composes the available-devices section and dialog.
-- The provider owns inline mock data, derived counts, and selected type.
-- Components consume the feature hook; other features retain independent data ownership.
+- The server page conditionally mounts `admin-dashboard` or `user-dashboard` with its corresponding provider/context/hook.
+- Providers own saved reads, query/selection/pagination state, request coordination, and notifications. Feature-local hooks handle bounded pages and counts.
+- Components consume their view's feature hook; other features retain independent state and persistence ownership.
 
 ## Data Flow
 
-Device records -> availability filter -> counts by type -> selected card -> device list dialog.
+Verified actor -> role-specific view -> authorized action/RPC -> saved provider state -> cards/lists.
+
+Administrative availability is counted in the database. Personal membership is resolved from the current session inside SQL. Entry/focus refreshes reconcile saved data; changed queries and identities invalidate obsolete responses.
 
 ## Constraints
 
 - Availability requires no bundle link and inventory status; disposal records are excluded.
 - Card counts and dialog lists must use the same availability rule.
-- Supported types come from feature constants, not from loaded records.
+- Supported types come from domain constants, not from loaded records. Failed counts never become zero counts.
+- Personal reads expose only linked bundles and their device/deployment projection. Raw management-table access and writes stay denied to TL/Agent.
+- Errors use the shared Toast. Loaded-page counts are not presented as database totals. Dashboard reads generate no audit events.
+
+See [BP09](../../../docs/BP09-dashboard-integration-plan.md) for access and verification details.

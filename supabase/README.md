@@ -200,3 +200,22 @@ node --test tests/integration/system-logs-browser.test.mjs
 ```
 
 SQL fixtures roll back, including audit/access/pagination checks. The opt-in browser check requires the running local app, local Supabase, Chrome, Docker, root environment settings, and an existing manager so fixture cleanup can preserve the last-manager rule. It creates temporary accounts/devices through trusted APIs and removes them afterward. Their append-only audit events remain; no existing user/device records or audit history are rewritten. Set `BP08_APP_URL` to use a different local app port.
+
+## Dashboard integration
+
+Follow [BP09](../docs/BP09-dashboard-integration-plan.md). The server conditionally mounts the manager Available Devices dashboard or the TL/Agent personal-bundle dashboard. Migration 934 adds `available_device_counts`; migration 935 adds `list_my_bundles`. Both were applied to the verified local stack without a reset. Use the normal authorized migration workflow for other targets.
+
+Manager counts and device lists include only unbundled devices with `INVENTORY` status. Counts cover the full dataset and every defined type; modal searches/pages reuse `list_devices` with availability/status fixed by the Dashboard action. Lists display loaded counts rather than aggregate totals.
+
+`list_my_bundles` is a narrowly scoped security-definer read: it resolves the active public user from `auth.uid()` and joins only that user's memberships. Its output includes linked bundles, devices, and nullable deployment/room details. It accepts no actor/user target, exposes no other members' profiles, and adds no direct management-table policies or write permissions. Device condition/status remains accurate even when assigned equipment is for disposal. Reads use authenticated clients; no service key is used by either dashboard.
+
+Both views refresh on entry/focus. Providers invalidate obsolete queries and identity changes, preserve retryable pages, and use the shared Toast for errors. Dashboard reads generate no audit events.
+
+```powershell
+Get-Content supabase/tests/dashboard.sql -Raw | docker exec -i supabase_db_ecube-itdims psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1
+node --test tests/integration/dashboard.test.mjs
+$env:BP09_BROWSER = '1'
+node --test tests/integration/dashboard-browser.test.mjs
+```
+
+The SQL checks roll back. Browser prerequisites match the System Logs checks and require an existing manager for safe fixture cleanup. Temporary accounts, devices, memberships, bundles, deployment, and room records are removed afterward; their append-only audit events remain. Use `BP09_APP_URL` for another local app port. No database reset or remote migration is part of these checks.
