@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const script = fileURLToPath(new URL("../../scripts/bootstrap_deployment.mjs", import.meta.url));
+const script = fileURLToPath(new URL("../../scripts/bootstrap_deployments.mjs", import.meta.url));
 const placement = {
   room_name: "Area 1", bundle_name: "PC01", name: "Workspace 001",
   coordinate_x: -1, coordinate_y: 1, type: "WORKSTATION",
