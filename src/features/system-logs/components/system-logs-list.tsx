@@ -1,6 +1,6 @@
 "use client";
 
-import { ScrollText } from "lucide-react";
+import { LoaderCircle, ScrollText } from "lucide-react";
 import ListItemSmall from "@/components/ui/list-item-small";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,16 +9,20 @@ import { Select } from "@/components/ui/select";
 import { useSystemLogs } from "@/features/system-logs/context/use-system-logs";
 import { formatLogDate, logTypeLabel } from "@/features/system-logs/lib/format";
 
-export function SystemLogsList() {
+export const SystemLogsList = () => {
   const {
     systemLogs,
-    filteredSystemLogs,
+    loading,
+    loadingMore,
+    failed,
+    hasMore,
+    loadMore,
     types,
     query,
     type,
     sortOrder,
     setSortOrder,
-    selected,
+    selectedId,
     setQuery,
     setType,
     selectSystemLog,
@@ -30,7 +34,8 @@ export function SystemLogsList() {
       <Input
         id="log-search"
         aria-label="Search system logs"
-        placeholder="Search by ID, event, user, or device"
+        placeholder="Search by ID, event, or metadata"
+        maxLength={120}
         value={query}
         onChange={(event) => setQuery(event.target.value)}
       />
@@ -59,21 +64,26 @@ export function SystemLogsList() {
           size="xs"
           value={sortOrder}
           className="w-auto"
-          onChange={(event) => setSortOrder(event.target.value as typeof sortOrder)}
+          onChange={(event) =>
+            setSortOrder(event.target.value as typeof sortOrder)
+          }
         >
           <option value="date-desc">Newest to Oldest</option>
           <option value="date-asc">Oldest to Newest</option>
         </Select>
       </div>
 
-      <div className="min-h-0 flex-1 flex flex-col gap-0.5 overflow-y-auto pb-4">
-        {filteredSystemLogs.map((log) => (
+      <div
+        aria-busy={loading || loadingMore}
+        className="min-h-0 flex-1 flex flex-col gap-0.5 overflow-y-auto pb-4"
+      >
+        {systemLogs.map((log) => (
           <ListItemSmall
             key={log.id}
             title={log.title}
             subtitle={[formatLogDate(log.created_at)]}
             annotations={
-              <div className="flex flex-col items-center text-[10px] text-muted-foreground flex flex-col -space-y-1 text-center">
+              <div className="flex flex-col items-center text-[10px] text-muted-foreground -space-y-1 text-center">
                 {logTypeLabel(log.type)
                   .split(/\s+/)
                   .map((word, index) => (
@@ -82,11 +92,22 @@ export function SystemLogsList() {
               </div>
             }
             icon={<ScrollText className="size-6 text-background" />}
-            isSelected={selected?.id === log.id}
+            isSelected={selectedId === log.id}
             onClick={() => selectSystemLog(log)}
           />
         ))}
-        {!filteredSystemLogs.length && (
+        {(loading || loadingMore) && (
+          <p
+            role="status"
+            className="flex items-center justify-center gap-2 p-4 text-sm text-muted-foreground"
+          >
+            <LoaderCircle aria-hidden className="size-4 animate-spin" />
+            {loadingMore
+              ? "Loading more system logs..."
+              : "Loading system logs..."}
+          </p>
+        )}
+        {!loading && !failed && !systemLogs.length && (
           <div className="py-12 text-center">
             <p className="font-medium">No system logs found</p>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -97,10 +118,21 @@ export function SystemLogsList() {
             </Button>
           </div>
         )}
+        {hasMore && (
+          <Button
+            type="button"
+            variant="outline"
+            className="mt-3 self-center"
+            disabled={loading || loadingMore}
+            onClick={loadMore}
+          >
+            Load more
+          </Button>
+        )}
       </div>
       <p role="status" className="text-xs text-muted-foreground">
-        Showing {filteredSystemLogs.length} of {systemLogs.length} system logs
+        {systemLogs.length} system logs loaded
       </p>
     </div>
   );
-}
+};

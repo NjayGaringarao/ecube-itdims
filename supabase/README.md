@@ -177,3 +177,26 @@ Get-Content supabase/tests/me-files.sql -Raw | docker exec -i supabase_db_ecube-
 These checks cover generic Files behavior, including a fixture non-image purpose, and profile/file transaction and credential integration. Apply the matching schema before running them; their fixture changes roll back.
 
 Implementation verification also covered concurrent transactions, private Storage, Auth changes, and browser picture upload/retry/reload. The JavaScript test files used for those checks are no longer retained in this checkout. Temporary profiles, Auth accounts, and objects were removed; their append-only audit events remain. The user accepted BP07 as complete after confirming the feature works.
+
+## System Logs integration
+
+Follow [BP08](../docs/BP08-system-logs-integration-plan.md). Migration `933_rpc_list_system_logs.sql` adds the bounded, security-invoker read RPC. It uses the authenticated session and existing manager-only RLS; no service key is used for viewer reads. Apply pending migrations to the local stack using the installed CLI:
+
+```powershell
+npx.cmd supabase migration up
+```
+
+The local database was advanced from 932 to 933 during implementation, without a reset. Remote/shared targets require their normal authorized migration workflow. The viewer searches stored IDs, titles, type labels, and metadata literally; sorting uses exact timestamp/UUID cursors. Metadata substring searches may scan history; the existing indexes support chronological ordering and type filtering, not arbitrary substring matches.
+
+The provider reloads the first page on entry/focus and retains selection independently of loaded pages. Load more reads bounded pages; the footer reports loaded records rather than an aggregate total. Errors use the shared Toast. The viewer never creates or edits logs, resolves current names as historical values, or installs Realtime/polling.
+
+Verification commands:
+
+```powershell
+Get-Content supabase/tests/system-logs.sql -Raw | docker exec -i supabase_db_ecube-itdims psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1
+node --test tests/integration/system-logs.test.mjs
+$env:BP08_BROWSER = '1'
+node --test tests/integration/system-logs-browser.test.mjs
+```
+
+SQL fixtures roll back, including audit/access/pagination checks. The opt-in browser check requires the running local app, local Supabase, Chrome, Docker, root environment settings, and an existing manager so fixture cleanup can preserve the last-manager rule. It creates temporary accounts/devices through trusted APIs and removes them afterward. Their append-only audit events remain; no existing user/device records or audit history are rewritten. Set `BP08_APP_URL` to use a different local app port.

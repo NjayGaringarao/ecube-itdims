@@ -373,6 +373,29 @@ export type Database = {
           type: Database["public"]["Enums"]["device_type_enum"];
         }[];
       };
+      list_system_logs: {
+        Args: {
+          p_after_at?: string;
+          p_after_id?: string;
+          p_limit?: number;
+          p_query?: string;
+          p_sort?: string;
+          p_type?: Database["public"]["Enums"]["system_log_type_enum"];
+        };
+        Returns: {
+          created_at: string;
+          id: string;
+          metadata: NonNullable<Json>;
+          title: string;
+          type: Database["public"]["Enums"]["system_log_type_enum"];
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "system_log";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       list_users: {
         Args: {
           p_after?: string;

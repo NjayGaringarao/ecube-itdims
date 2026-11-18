@@ -3,9 +3,20 @@
 import FieldView from "@/components/ui/field-view";
 import { useSystemLogs } from "@/features/system-logs/context/use-system-logs";
 import { formatLogDate, logTypeLabel } from "@/features/system-logs/lib/format";
+import { LoaderCircle } from "lucide-react";
 
-export function SystemLogProfile() {
-  const { selected } = useSystemLogs();
+export const SystemLogProfile = () => {
+  const { selected, detailLoading } = useSystemLogs();
+  if (detailLoading)
+    return (
+      <p
+        role="status"
+        className="flex items-center justify-center gap-2 p-8 text-sm text-muted-foreground"
+      >
+        <LoaderCircle aria-hidden className="size-4 animate-spin" />
+        Loading system log details...
+      </p>
+    );
   if (!selected) return null;
 
   return (
@@ -27,4 +38,4 @@ export function SystemLogProfile() {
       </section>
     </div>
   );
-}
+};

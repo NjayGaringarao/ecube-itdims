@@ -5,9 +5,11 @@ import { ManagementContainer } from "@/components/layout/management-container";
 import { useSystemLogs } from "@/features/system-logs/context/use-system-logs";
 import { SystemLogsList } from "./system-logs-list";
 import { SystemLogProfile } from "./system-log-profile";
+import { Toast } from "@/components/ui/toast";
 
-export default function SystemLogsManagement() {
-  const { selected, close } = useSystemLogs();
+const SystemLogsManagement = () => {
+  const { selectedId, close, notification, dismissNotification } =
+    useSystemLogs();
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <ManagementContainer
@@ -23,15 +25,25 @@ export default function SystemLogsManagement() {
           </div>
         }
         panel={{
-          open: selected !== null,
+          open: selectedId !== null,
           title: "System log details",
           description: "Recorded events are read-only.",
           onOpenChange: (open) => {
             if (!open) close();
           },
-          content: selected ? <SystemLogProfile /> : null,
+          content: selectedId ? <SystemLogProfile /> : null,
         }}
       />
+      {notification && (
+        <Toast
+          key={notification.id}
+          variant="error"
+          message={notification.message}
+          onDismiss={() => dismissNotification(notification.id)}
+        />
+      )}
     </div>
   );
-}
+};
+
+export default SystemLogsManagement;
