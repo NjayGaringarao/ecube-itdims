@@ -13,7 +13,7 @@ Self-service profile, picture, and password editing for the signed-in active use
 
 ## Decomposition Rules
 
-The workspace composes the forms and notifications. The provider owns snapshots, drafts, image intent, operation state, and signed-URL renewal. Components consume the feature hook. Actions authorize profile operations and coordinate credential recovery. Me binds its trusted picture policy on the server and consumes [Files](../files/README.md) for preparation, upload transport, verification, reads, and cleanup. Mount `Picture` directly in the form.
+The workspace composes the forms and notifications. The provider owns snapshots, drafts, image intent, operation state, and replacement-upload progress. Components consume the feature hook. Actions authorize profile operations and coordinate credential recovery. Me binds its trusted picture policy on the server and consumes [Files](../files/README.md) for preparation, same-origin transport, verification, reads, and cleanup. Mount `Picture` directly in the form; upload state stays in Me rather than the shared presentation component.
 
 ## Data Flow
 
@@ -25,4 +25,4 @@ Username comes from Auth email, not the public profile. Passwords are never pers
 
 Keep editable snapshots stable during background refreshes and responsive resizing. Stale edits require review. Image restrictions belong to the profile flow, while FILE remains general. Storage cleanup is reference-aware and retryable; a failed cleanup does not undo a successful save. Auth and Storage cannot be rolled back as part of a database transaction, so partial and uncertain outcomes remain explicit.
 
-See [BP07](../../../docs/BP07-me-and-file-storage-integration-plan.md) for integration and verification details, and [file maintenance](../../../scripts/maintenance/README.md) for cleanup execution.
+See [BP07](../../../docs/BP07-me-and-file-storage-integration-plan.md) for integration details, [BP11](../../../docs/BP11-profile-picture-transport-plan.md) for the app-origin transport, and [file maintenance](../../../scripts/maintenance/README.md) for cleanup execution.

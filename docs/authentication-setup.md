@@ -5,7 +5,7 @@
 Use `.env.local` (see `.env.example`):
 
 - `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for server/browser clients.
-- Existing `SUPABASE_PROJECT_URL` and `SUPABASE_PUBLISHABLE_KEY` aliases are also supported. Next.js maps only that URL/publishable key into the corresponding public browser configuration at build time, so direct Storage uploads work with either naming scheme. Explicit `NEXT_PUBLIC_` values take precedence.
+- Existing `SUPABASE_PROJECT_URL` and `SUPABASE_PUBLISHABLE_KEY` aliases are also supported. Next.js maps only that URL/publishable key into the corresponding public browser configuration at build time. Explicit `NEXT_PUBLIC_` values take precedence. Profile-picture uploads and previews use authenticated same-origin app routes, so the browser does not need a network path to the Storage origin for those transfers.
 - `SUPABASE_SECRET_KEY` is server-only and needed only for administrative operations. Never prefix it with `NEXT_PUBLIC`.
 
 Apply local migrations and provision an IT/Executive account using the [database setup](../supabase/README.md). Restart the development server after changing environment variables; production browser configuration requires a rebuild. Public signup and account provisioning are separate: users sign in with an administrator-created account.
@@ -20,7 +20,7 @@ Login trims and lowercases usernames, accepts letters/digits separated by single
 
 The proxy refreshes cookie sessions. Server pages verify Auth and resolve the active public user by auth_id. IT/Executive can open every workspace; TL/Agent can open Dashboard and My Profile only. Each protected page checks access independently of the shared layout. Navigation visibility follows the same role rules. Changes to role/status are checked on subsequent requests.
 
-App Shell provides the verified actor to client presentation. My Profile persists self-service name, username, password, and private picture changes through the [Me integration](BP07-me-and-file-storage-integration-plan.md). [Files](../src/features/files/README.md) independently authorizes storage operations using Me's server-bound picture policy. Identity changes refresh the shell; editable drafts remain feature-owned. [Dashboard](BP09-dashboard-integration-plan.md) conditionally mounts the manager inventory view or the TL/Agent personal-bundle view, with independent authorized data reads.
+App Shell provides the verified actor to client presentation. My Profile persists self-service name, username, password, and private picture changes through the [Me integration](BP07-me-and-file-storage-integration-plan.md). [Files](../src/features/files/README.md) independently authorizes storage operations using Me's server-bound picture policy and streams picture bytes through the app origin as described in [BP11](BP11-profile-picture-transport-plan.md). Identity changes refresh the shell; editable drafts remain feature-owned. [Dashboard](BP09-dashboard-integration-plan.md) conditionally mounts the manager inventory view or the TL/Agent personal-bundle view, with independent authorized data reads.
 
 ## Validation
 

@@ -1,6 +1,11 @@
 "use client";
 import { createContext } from "react";
-import type { MeDraft, MeProfile, CredentialRecovery } from "../lib/types";
+import type {
+  MeDraft,
+  MeProfile,
+  CredentialRecovery,
+  PictureSaveProgress,
+} from "../lib/types";
 export type MeNotification = {
   id: number;
   message: string;
@@ -17,6 +22,7 @@ export type MeContextValue = {
   pictureSource: File | string | null;
   pictureName: string;
   pictureExists: boolean;
+  pictureSaveProgress: PictureSaveProgress | null;
   passwordDirty: boolean;
   passwordValid: boolean;
   profileRecovery: CredentialRecovery | null;

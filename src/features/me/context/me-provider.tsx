@@ -10,13 +10,19 @@ import { useRouter } from "next/navigation";
 import { passwordPattern, usernamePattern } from "@/constants/regex";
 import { uploadFile } from "@/features/files/lib/upload-file";
 import { useActor } from "@/features/app-shell/context/use-actor";
+import { createId } from "@/utils/create-id";
 import { getMe } from "../actions/get-me";
 import { preparePicture } from "../actions/prepare-picture";
 import { saveProfile } from "../actions/save-profile";
 import { savePassword as persistPassword } from "../actions/save-password";
 import { recoverCredentialAudit } from "../actions/recover-credential-audit";
 import { pictureMaxBytes, pictureMimeTypes } from "../constant/me";
-import type { MeDraft, MeSnapshot, CredentialRecovery } from "../lib/types";
+import type {
+  MeDraft,
+  MeSnapshot,
+  CredentialRecovery,
+  PictureSaveProgress,
+} from "../lib/types";
 import { MeContext, type MeNotification } from "./me-context";
 export const MeProvider = ({ children }: { children: ReactNode }) => {
   const actor = useActor();
@@ -48,6 +54,10 @@ export const MeProvider = ({ children }: { children: ReactNode }) => {
   const readyRef = useRef(false);
   const busy = useRef(false);
   const request = useRef(0);
+  const uploadAttempt = useRef(0);
+  const uploadController = useRef<AbortController | null>(null);
+  const [pictureSaveProgress, setPictureSaveProgress] =
+    useState<PictureSaveProgress | null>(null);
   const [notification, setNotification] = useState<MeNotification | null>(null);
   const notificationId = useRef(0);
   const [profileRecovery, setProfileRecovery] =
@@ -93,6 +103,10 @@ export const MeProvider = ({ children }: { children: ReactNode }) => {
           return;
         }
         if (readyRef.current && saved.current.authId !== result.data.authId) {
+          uploadAttempt.current++;
+          uploadController.current?.abort();
+          uploadController.current = null;
+          setPictureSaveProgress(null);
           setDraft((current) => ({
             ...current,
             password: "",
@@ -149,15 +163,13 @@ export const MeProvider = ({ children }: { children: ReactNode }) => {
     };
   }, [load]);
   useEffect(() => {
-    if (!snapshot.picture?.expiresAt) return;
-    const timer = setTimeout(
-      () => {
-        if (!busy.current) void load(true);
-      },
-      Math.max(1000, snapshot.picture.expiresAt - Date.now() - 60000),
-    );
-    return () => clearTimeout(timer);
-  }, [snapshot.picture?.expiresAt, pending, load]);
+    const attempts = uploadAttempt;
+    const controller = uploadController;
+    return () => {
+      attempts.current++;
+      controller.current?.abort();
+    };
+  }, []);
   const updateDraft = (value: Partial<MeDraft>) => {
     if (busy.current) return;
     if (
@@ -209,10 +221,15 @@ export const MeProvider = ({ children }: { children: ReactNode }) => {
     busy.current = true;
     setPending(true);
     request.current++;
-    const operation = crypto.randomUUID();
+    const operation = createId();
+    const attempt = ++uploadAttempt.current;
+    const reportPictureProgress = (progress: PictureSaveProgress | null) => {
+      if (attempt === uploadAttempt.current) setPictureSaveProgress(progress);
+    };
     try {
       let uploadId: string | null = null;
       if (draft.pictureIntent === "replace" && draft.picture) {
+        reportPictureProgress({ phase: "preparing", percent: null });
         const prepared = await preparePicture({
           name: draft.picture.name,
           type: draft.picture.type,
@@ -224,12 +241,34 @@ export const MeProvider = ({ children }: { children: ReactNode }) => {
           notify(prepared.error);
           return;
         }
-        const uploaded = await uploadFile(prepared.data, draft.picture);
+        if (attempt !== uploadAttempt.current) return;
+        const controller = new AbortController();
+        uploadController.current = controller;
+        reportPictureProgress({ phase: "uploading", percent: 0 });
+        const uploaded = await uploadFile(
+          prepared.data,
+          draft.picture,
+          ({ loaded, total }) => {
+            const expected = total ?? draft.picture?.size ?? null;
+            if (!expected) return;
+            const percent = Math.min(
+              100,
+              Math.round((loaded / expected) * 100),
+            );
+            reportPictureProgress({
+              phase: percent >= 100 ? "confirming" : "uploading",
+              percent,
+            });
+          },
+          controller.signal,
+        );
+        uploadController.current = null;
         if (!uploaded.ok) {
           notify(uploaded.error);
           return;
         }
         uploadId = uploaded.data;
+        reportPictureProgress({ phase: "saving", percent: null });
       }
       const result = await saveProfile({
         name: draft.name,
@@ -270,6 +309,10 @@ export const MeProvider = ({ children }: { children: ReactNode }) => {
         "The result could not be confirmed. Reset to reload the saved profile before another attempt.",
       );
     } finally {
+      if (attempt === uploadAttempt.current) {
+        uploadController.current = null;
+        setPictureSaveProgress(null);
+      }
       busy.current = false;
       setPending(false);
     }
@@ -288,7 +331,7 @@ export const MeProvider = ({ children }: { children: ReactNode }) => {
       return notify("Both passwords must match and meet the password rule.");
     busy.current = true;
     setPending(true);
-    const operation = crypto.randomUUID();
+    const operation = createId();
     try {
       const result = await persistPassword({
         password: draft.password,
@@ -358,6 +401,7 @@ export const MeProvider = ({ children }: { children: ReactNode }) => {
           snapshot.picture?.originalName ??
           "Profile picture",
         pictureExists,
+        pictureSaveProgress,
         passwordDirty,
         passwordValid,
         profileRecovery,

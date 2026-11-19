@@ -8,7 +8,6 @@ export type UploadPolicy = {
   mimeTypes: readonly string[];
   extensions: Readonly<Record<string, string>>;
   maxBytes: number;
-  urlSeconds: number;
   verify: (
     bytes: Buffer,
     mime: string,

@@ -188,7 +188,7 @@ Bundle reads use a stable UUID cursor and literal name/user/device search. Map a
 
 ## Me and Files integration
 
-Files owns generic metadata, upload transport/verification, signed reads, lifecycle locks, reference checks, and cleanup. Me owns profile-picture eligibility and USER.picture_file_id. Its profile RPC calls internal Files helpers for metadata finalization and cleanup scheduling in the same transaction as the profile update. Browser requests cannot select a bucket, object path, policy, or verified metadata proof. Private lifecycle keys are unique by `(bucket, path)`.
+Files owns generic metadata, app-origin upload/read transport, verification, lifecycle locks, reference checks, and cleanup. Me owns profile-picture eligibility and USER.picture_file_id. Its profile RPC calls internal Files helpers for metadata finalization and cleanup scheduling in the same transaction as the profile update. Browser requests cannot select a bucket, object path, policy, Storage authorization, or verified metadata proof. Private lifecycle keys are unique by `(bucket, path)`.
 
 Self-service writes derive the public and Auth identity from the verified active session. Client direct profile mutations and FILE inserts are revoked; trusted finalization rechecks identity and compares the original name/picture snapshot under a row lock. ID, Auth linkage, role, and status remain unchanged. Profile triggers use source `me`; confirmed credential events are explicit and deduplicated.
 

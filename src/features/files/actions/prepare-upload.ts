@@ -5,8 +5,8 @@ import { fileError } from "../lib/server/error";
 import type { UploadPolicy } from "../lib/server/policy";
 import type {
   FileResult,
-  UploadAuthorization,
   UploadInput,
+  UploadReservation,
 } from "../lib/types";
 
 // The browser-facing feature action binds its purpose's policy on the server.
@@ -14,7 +14,7 @@ import type {
 export const prepareUpload = async (
   input: UploadInput,
   policy: UploadPolicy,
-): Promise<FileResult<UploadAuthorization>> => {
+): Promise<FileResult<UploadReservation>> => {
   const actor = await getFileActor();
   if (!actor)
     return { ok: false, error: "Sign in with an active account to continue." };
@@ -54,33 +54,6 @@ export const prepareUpload = async (
     p_extension: policy.extensions[input.type],
   });
   if (reserved.error) return { ok: false, error: fileError(reserved.error) };
-  const task = reserved.data as { id: string; bucket: string; path: string };
-  const signed = await admin.storage
-    .from(task.bucket)
-    .createSignedUploadUrl(task.path, { upsert: false });
-  if (signed.error)
-    return { ok: false, error: "Unable to authorize the file upload." };
-  let expires: number;
-  try {
-    // This token came from Storage, not from the caller. Read its actual lifetime.
-    expires = JSON.parse(
-      Buffer.from(signed.data.token.split(".")[1], "base64url").toString(),
-    ).exp;
-  } catch {
-    return {
-      ok: false,
-      error: "Unable to verify the upload authorization lifetime.",
-    };
-  }
-  if (!Number.isFinite(expires) || expires * 1000 <= Date.now())
-    return { ok: false, error: "The upload authorization is expired." };
-  const bound = await admin.rpc("set_file_upload_expiry", {
-    p_actor: actor.id,
-    p_auth: actor.auth_id,
-    p_id: task.id,
-    p_expires: new Date(expires * 1000).toISOString(),
-  });
-  if (bound.error)
-    return { ok: false, error: "Unable to prepare this file upload." };
-  return { ok: true, data: { ...task, token: signed.data.token } };
+  const task = reserved.data as { id: string };
+  return { ok: true, data: { id: task.id } };
 };

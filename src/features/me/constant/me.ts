@@ -7,5 +7,3 @@ export const pictureMimeTypes = [
 ] as const;
 
 export const pictureMaxBytes = 20 * 1024 * 1024;
-
-export const pictureUrlSeconds = 600;

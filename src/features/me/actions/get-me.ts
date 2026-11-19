@@ -40,7 +40,12 @@ export const getMe = async (): Promise<MeResult<MeSnapshot>> => {
     if (!file.ok || file.warning)
       snapshot.pictureError =
         "Your profile loaded, but its picture could not be read.";
-    if (file.ok) snapshot.picture = file.data;
+    if (file.ok)
+      snapshot.picture = {
+        id: file.data.id,
+        originalName: file.data.originalName,
+        url: `/api/files/profile-pictures/${file.data.id}`,
+      };
   }
 
   return { ok: true, data: snapshot };

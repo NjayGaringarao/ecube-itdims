@@ -1,6 +1,6 @@
 # BP11 Profile Picture Transport
 
-Status — Planned.
+Status — Implemented.
 
 Use the app's origin for My Profile picture uploads and previews in both local and hosted deployments. Preserve the JPEG, PNG, and WebP policy and the 20 MiB upload limit from [BP07](BP07-me-and-file-storage-integration-plan.md).
 
@@ -40,3 +40,9 @@ ESO Initiative Lifecycle provides two useful patterns. Its profile action and au
 - Throttle an upload and delay the save response to verify the progress circle, the transition from transfer to saving, and removal of the overlay on success or failure. Verify retry starts fresh and the existing text and password saves use their usual pending feedback.
 - Verify denial for anonymous and inactive accounts, another user's reservation or photo ID, expired reservations, and unsupported route methods. Check MIME and byte-count mismatches, oversized and interrupted bodies, duplicate uploads, and corrupt images. Verify a failed or stale save retains the current picture, the draft can be retried, and cleanup removes only eligible objects.
 - Run focused browser checks, the existing rollback-only Files and Me SQL checks, TypeScript, and ESLint. Confirm that picture operations preserve audit behavior and that profile and password edits still work independently.
+
+## Implementation and verification
+
+Profile-picture reservations now return only an ID and app-relative upload URL. The authenticated PUT route creates and binds the signed Storage authorization server-side, forwards a counted Web stream through the installed Storage SDK, and rejects policy, MIME, declared-length, and actual-length mismatches. The authenticated GET route requires the current picture reference, rechecks Files metadata and ownership, and streams through the user's Supabase client with private no-store and nosniff headers. Me owns XHR progress phases and its preview overlay; the shared `Picture` remains presentation-only. Signed-preview expiry state and renewal were removed, and profile/password operations use the existing UUID fallback.
+
+Verification used the default Next.js request-body behavior with the configured Cache Components Node runtime. Phone-sized browser round trips in both development and the production build uploaded and read a valid 19,541,266-byte PNG through the app origin with exact preview bytes. The development check also replaced it with a new immutable file URL, removed it, confirmed persistence across reloads and required headers, observed app-origin PUT/GET traffic, and received 401 for anonymous reads/uploads, 404 for foreign, superseded, and removed IDs, and 405 for an unsupported method. Temporary Auth, profile, file, object, and lifecycle fixtures were removed. The production build, TypeScript, focused ESLint, and rollback-only Files and Me SQL suites pass. Full-repository ESLint still reaches an unrelated pre-existing `react-hooks/set-state-in-effect` error in `src/features/dashboard/components/available-devices.tsx`; BP11 files pass lint.

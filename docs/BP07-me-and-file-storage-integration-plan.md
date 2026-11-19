@@ -2,6 +2,8 @@
 
 Status: Complete. Files extraction and Me integration were implemented, verified during development, and accepted by the user after confirming that the feature works.
 
+Transport note: [BP11](BP11-profile-picture-transport-plan.md) later moved profile-picture uploads and previews to authenticated app-origin routes. The browser no longer receives Storage upload tokens, object paths, or expiring preview URLs.
+
 Establish Files as the owner of file lifecycle capabilities, then integrate Me with those capabilities for profile pictures. Connect profile and password changes to persisted data and Supabase Auth. Follow the [backend roadmap](backend-implementation-plan.md), [database contract](BP00-database-contract.md), and [audit conventions](BP04-audit-logging-plan.md).
 
 ## Scope and boundaries
@@ -21,13 +23,13 @@ Establish Files as the owner of file lifecycle capabilities, then integrate Me w
 - The implementation validates uploaded content server-side and restricts direct file/profile writes. Preserve those controls during extraction.
 - Current profile audit triggers cover name and picture reference changes. Auth credential events remain explicit after Auth succeeds.
 - Keep the implemented keep/replace/remove picture intent and shared `usernamePattern`/`passwordPattern` validation.
-- Upload preparation, image verification, signed reads, and cleanup are Files-owned. The profile transaction delegates file finalization and cleanup scheduling to internal Files helpers.
+- Upload preparation, streamed Storage transfer, authorized reads, image verification, and cleanup are Files-owned. The profile transaction delegates file finalization and cleanup scheduling to internal Files helpers.
 
 ## 1. Establish the Files feature boundary
 
 | Owner | Responsibilities |
 | --- | --- |
-| Files | FILE contracts/metadata access, upload reservations and signed authorizations, upload transport, content verification, authorized read URLs, lifecycle state, cleanup claims/retries, and reusable transaction helpers |
+| Files | FILE contracts/metadata access, upload reservations, app-origin Storage transport, content verification, authorized reads, lifecycle state, cleanup claims/retries, and reusable transaction helpers |
 | Me | Profile/password snapshots and drafts, picture selection/preview and keep/replace/remove intent, profile-specific eligibility rules, linking/clearing USER.picture_file_id, credential changes, and profile notifications |
 | Shared Picture | Display a supplied URL or File, full-image viewing, and supplied edit options; no storage or feature-state dependency |
 
@@ -43,10 +45,10 @@ Establish Files as the owner of file lifecycle capabilities, then integrate Me w
 ## 2. Establish the Me contracts and read path
 
 - Add a feature-local read action that verifies the current session and active public profile. Derive both public user ID and Auth UUID server-side; never accept another account as a browser-selected target.
-- Return safe profile fields, normalized username derived from Auth email, and owned picture metadata with a short-lived authorized display URL. Never return passwords, tokens, service credentials, or unrestricted Auth records.
-- Obtain picture metadata and signed reads through Files; keep Auth/profile reads in Me.
-- Keep storage bucket/path in FILE, not signed URLs. Refresh an expired display URL without resetting the form or changing its dirty state. An image read failure must not imply image removal.
-- Represent picture intent explicitly: keep existing, replace with a selected File, or remove. Keep local preview state separate from saved file identity and its expiring URL.
+- Return safe profile fields, normalized username derived from Auth email, and owned picture metadata with an immutable app-relative display URL. Never return passwords, tokens, service credentials, object paths, or unrestricted Auth records.
+- Obtain picture metadata and authenticated streamed reads through Files; keep Auth/profile reads in Me.
+- Keep storage bucket/path in FILE and server-only transport code. An image read failure must not imply image removal.
+- Represent picture intent explicitly: keep existing, replace with a selected File, or remove. Keep local preview state separate from saved file identity and its app-relative URL.
 - Store the original name, picture reference, and username snapshot for the editing session. Background identity refreshes must not silently replace unsaved drafts or advance their expected snapshot.
 - Provide loading/read-error state and persisted values on reload. Show ID/role from authoritative data even when other fields have unsaved changes.
 
@@ -59,15 +61,15 @@ Establish Files as the owner of file lifecycle capabilities, then integrate Me w
 - Add narrowly scoped self-service audit attribution for Me. Do not reuse the manager-only assertion in a way that excludes TL/Agent or broadens manager permissions.
 - Route profile writes and FILE creation through the validated boundary. Review and remove authenticated direct FILE inserts and name/picture updates where they would bypass finalization or required concurrency checks. Preserve approved reads and existing Users management actions.
 - Public profile mutation input is limited to name and intended picture changes. Username/password remain Auth data. Reject attempted changes to role, status, IDs, upload owner, bucket, or arbitrary paths.
-- Compare the original editable profile snapshot under a row lock. Reject stale edits instead of overwriting an administrator's change. A metadata or signed-URL refresh alone is not a profile edit.
+- Compare the original editable profile snapshot under a row lock. Reject stale edits instead of overwriting an administrator's change. A metadata refresh alone is not a profile edit.
 
 ## 4. Prepare, upload, and finalize pictures
 
 Files owns the upload and verification capabilities in this section; Me provides the profile-picture purpose and coordinates linking the verified result.
 
 - Keep the existing JPEG/PNG/WebP and 20 MiB limit in UI, server validation, and bucket settings. Validate actual byte length and image content; do not trust filename extension, browser MIME, or submitted metadata alone.
-- Me's browser-callable purpose adapter binds its picture policy on the server and delegates to Files' server-only authenticated preparation action. Files issues a short-lived signed upload authorization for a new random object key under the current Auth UUID folder. The browser cannot supply policy; do not reuse the original filename as the object key.
-- Upload directly to Storage so a 20 MiB picture does not pass through a default-size Server Action request. Check the installed SDK and Next.js documentation before choosing the concrete upload API.
+- Me's browser-callable purpose adapter binds its picture policy on the server and delegates to Files' server-only authenticated preparation action. Files reserves a new random object key under the current Auth UUID folder and returns only a reservation ID and app-relative upload route. The browser cannot supply policy; do not reuse the original filename as the object key.
+- Stream uploads through the authenticated Node route so a 20 MiB picture does not pass through a Server Action request. The route creates and retains the signed Storage authorization server-side, then uses the installed SDK's stream support.
 - New uploads must not overwrite existing objects. Verify that direct Storage policies and signed-upload options cannot change the object after finalization validation.
 - After upload, a Files-owned server service verifies ownership, object existence, actual content type/size, and valid image contents for the trusted profile-picture purpose. Reject invalid content even if its claimed MIME is allowed. Do not expose a browser-callable endpoint that accepts fabricated verification results.
 - Only then create FILE metadata and link the profile in one database transaction. Record the original filename as metadata; use the verified bucket, path, MIME, size, and server-derived owner.
@@ -149,7 +151,7 @@ Files owns cleanup state and processing. Me requests cleanup scheduling inside i
 - Persist name/username changes and picture upload/replacement/removal across reload and a new session. Verify TL/Agent as well as IT/Executive self-service access.
 - Reject forged targets, role/status/ID changes, foreign file references, arbitrary object paths, inactive sessions, unauthorized Storage reads, and direct-write bypasses.
 - Reject oversized, unsupported, corrupt, and spoofed-MIME images server-side. Check an allowed image at the size boundary and a file just over it.
-- Verify full-image viewing, signed-URL renewal, reset behavior, local preview cleanup, independent password/profile drafts, pending state, and responsive draft preservation.
+- Verify full-image viewing through the app route, reset behavior, local preview cleanup, independent password/profile drafts, pending/progress state, and responsive draft preservation.
 - Test stale saves, concurrent picture replacements, reference-versus-cleanup races, duplicate usernames, upload/finalization failures, Auth partial failures, lost responses, and cleanup retries. No failure may delete an active picture.
 - Verify transactional profile auditing, no-op suppression, credential-event recovery without repeated Auth writes, and absence of secrets in logs/metadata.
 - Test subsequent login with the changed username/password and correct handling of session refresh or reauthentication.
@@ -159,7 +161,7 @@ Complete when Files owns file lifecycle capabilities independently, Me consumes 
 
 ## Implementation and verification
 
-Me retains persisted state, explicit keep/replace/remove picture intent, signed-URL renewal, separate password submission, and partial/uncertain results. Files owns immutable upload preparation, transport, content verification, metadata/signed reads, and cleanup. Me's thin upload action binds its server-only profile-picture policy; Files independently verifies the actor. Files imports no Me state, actions, or contracts. Read-only fields and direct `Picture` composition remain intact. Account identity is bound to the editing snapshot.
+Me retains persisted state, explicit keep/replace/remove picture intent, replacement progress, separate password submission, and partial/uncertain results. Files owns immutable upload preparation, app-origin transport, content verification, metadata/private reads, and cleanup. Me's thin upload action and route handlers bind the server-only profile-picture policy; Files independently verifies the actor. Files imports no Me state, actions, or contracts. Read-only fields and direct `Picture` composition remain intact. Account identity is bound to the editing snapshot.
 
 Database responsibilities follow the existing migration regions: private tables in 201, indexes in 401, access changes in 603, the profile-specific reference guard in 712, self assertion in 808, Files helpers in 809-812, and individual RPCs 925-932. File entry points are `prepare_file_upload`, `get_file_upload`, and `set_file_upload_expiry`; cleanup names remain unchanged. Metadata finalization and cleanup scheduling run inside `save_me_profile`, never as separate commits. Lifecycle object keys use `(bucket, path)` uniqueness. Credential audit completion can record a previously confirmed external change even after later deactivation; new mutations still require an active self identity. Signed audit proof stays in feature memory and is never logged. If that proof and the action response are both lost, the result remains explicitly uncertain; no automatic credential replay is claimed.
 
