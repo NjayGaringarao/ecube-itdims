@@ -15,15 +15,15 @@ Provides a room-specific grid map for placing equipment bundles, inspecting thei
 
 - Name modal files `modal-<action>-<entity>.tsx` and components `Modal<Action><Entity>`. Use `create` for creation actions, with visibility named `isModalCreate<Entity>Visible`.
 - Workspace composes the map and deployment dialogs.
-- The provider owns inline mock data, records, room selection, dialog drafts, picker state, and atomic relationship actions.
+- The provider owns loaded records, room selection, dialog drafts, picker state, and calls to authorized transaction actions.
 - Geometry and domain rules stay independent of canvas nodes. Gesture tracking remains separate from saved coordinates.
 - Shared pickers accept data and callbacks rather than deployment context.
 
 ## Data Flow
 
-Interaction -> draft or gesture preview -> validated deployment action -> deployment-local records -> map and dialogs.
+Interaction -> draft or gesture preview -> authorized server action -> transactional RPC -> authoritative snapshot -> map and dialogs.
 
-Drafts survive resizing. Room changes cancel gestures and clear selection/drafts. Leaving the feature or reloading resets the preview. Other workspaces own independent records; cross-feature persistence remains undecided.
+Drafts survive resizing. Room changes cancel gestures and clear selection/drafts. Reloading reads persisted records. Providers remain independent; mount/focus refreshes and explicit reloads reconcile shared database changes without a centralized frontend store.
 
 ## Constraints
 
@@ -31,4 +31,4 @@ Drafts survive resizing. Room changes cancel gestures and clear selection/drafts
 - Keep three empty cells beyond occupied bounds and never renumber coordinates.
 - Removing a bundle deletes its deployment while preserving its equipment and user assignments.
 - Revalidate placement, edits, and swaps before committing; failure must not partially update records.
-- Production persistence must enforce uniqueness, foreign keys, authorization, and transactional changes.
+- Persistence enforces uniqueness, foreign keys, authorization, transactional changes, and stale-write rejection.

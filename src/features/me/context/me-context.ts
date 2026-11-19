@@ -1,23 +1,41 @@
 "use client";
-
 import { createContext } from "react";
-import type { MeDraft, MeProfile } from "../lib/types";
-
+import type {
+  MeDraft,
+  MeProfile,
+  CredentialRecovery,
+  PictureSaveProgress,
+} from "../lib/types";
+export type MeNotification = {
+  id: number;
+  message: string;
+  variant: "success" | "error";
+};
 export type MeContextValue = {
   profile: MeProfile;
   draft: MeDraft;
   dirty: boolean;
-  error: string;
-  message: string;
+  pending: boolean;
+  loading: boolean;
+  ready: boolean;
+  profileNeedsReload: boolean;
+  pictureSource: File | string | null;
+  pictureName: string;
+  pictureExists: boolean;
+  pictureSaveProgress: PictureSaveProgress | null;
   passwordDirty: boolean;
   passwordValid: boolean;
-  passwordError: string;
-  passwordMessage: string;
+  profileRecovery: CredentialRecovery | null;
+  passwordRecovery: CredentialRecovery | null;
+  notification: MeNotification | null;
+  dismissNotification: (id: number) => void;
   resetPassword: () => void;
-  savePassword: () => void;
+  savePassword: () => Promise<void>;
   updateDraft: (value: Partial<MeDraft>) => void;
   choosePicture: (file: File) => void;
+  removePicture: () => void;
   reset: () => void;
-  save: () => void;
+  save: () => Promise<void>;
+  recoverAudit: (kind: "profile" | "password") => Promise<void>;
 };
 export const MeContext = createContext<MeContextValue | null>(null);

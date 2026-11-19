@@ -9,7 +9,7 @@ Groups devices and user assignments into named inventory bundles.
 - Browse and search bundles, including their users and devices.
 - Create, view, edit, and delete bundles.
 - Add or remove user assignments and device links through searchable pickers.
-- Select or clear a deployment target.
+- Preserve or clear a deployment; use the Deployment map for new placements.
 
 ## Decomposition Rules
 
@@ -20,16 +20,18 @@ Groups devices and user assignments into named inventory bundles.
 
 ## Data Flow
 
-Interaction ? feature hook ? provider action ? records and relationships ? derived bundle details ? UI.
+Interaction -> feature hook -> provider -> authorized server action -> transactional RPC -> refreshed records and relationships -> UI.
 
 Draft assignments remain separate from saved relationships until submission. Preserve drafts across responsive layout changes; clear them when editing ends or its target changes.
 
 ## Constraints
 
 - Bundle names must be unique; empty and undeployed bundles are allowed.
-- A deployment reference must resolve to an available deployment record.
+- A deployment represents an occupied cell; undeployed bundles have no deployment record.
 - Users can belong to multiple bundles through assignment records.
 - A device belongs to at most one bundle; pickers exclude devices linked elsewhere.
 - Preserve creation and existing assignment timestamps; update the bundle modification timestamp on save.
 - Deletion removes assignment records and releases device links without deleting users or devices.
 - Persistence must enforce uniqueness, authorization, and relationship integrity.
+
+Reads use server-side search and cursor pagination. Providers keep local query/draft state; the database owns saved records. Refreshes preserve drafts, and writes compare the original bundle revision. Resolve a conflict by refreshing and reviewing/resetting the draft before saving again.

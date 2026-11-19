@@ -9,7 +9,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         <AppBrand />
         <AppNavigation />
       </header>
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <div
+        data-app-shell-content
+        className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
+      >
         {children}
       </div>
     </div>

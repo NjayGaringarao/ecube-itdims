@@ -1,5 +1,6 @@
 "use client";
-
+import { deviceLabel } from "@/features/shared/utils/device-label";
+import { Button } from "@/components/ui/button";
 import { Monitor } from "lucide-react";
 import { ManagementContainer } from "@/components/layout/management-container";
 import { useDevices } from "@/features/devices/context/use-devices";
@@ -7,9 +8,18 @@ import { DevicesList } from "./devices-list";
 import { DeviceProfile } from "./device-profile";
 import { DeviceForm } from "./device-form";
 import { DeviceDeleteDialog } from "./device-delete-dialog";
+const DevicesManagement = () => {
+  const {
+    selected,
+    mode,
+    close,
+    detailLoading,
+    detailError,
+    refreshDetail,
+    pending,
+    recoveryRequired,
+  } = useDevices();
 
-export default function DevicesManagement() {
-  const { selected, mode, close } = useDevices();
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <ManagementContainer
@@ -32,24 +42,41 @@ export default function DevicesManagement() {
               : mode === "edit"
                 ? "Edit device"
                 : selected
-                  ? `${selected.brand} ${selected.model}`
+                  ? deviceLabel(selected)
                   : "Device details",
           description:
-            mode === "create"
-              ? "Add a device to the inventory preview."
-              : undefined,
+            mode === "create" ? "Add a device to inventory." : undefined,
           onOpenChange: (open) => {
             if (!open) close();
           },
-          content:
-            mode === "view" && selected ? (
-              <DeviceProfile />
-            ) : mode === "create" || (mode === "edit" && selected) ? (
-              <DeviceForm />
-            ) : null,
+          content: (
+            <>
+              {detailLoading && <p role="status">Loading device details...</p>}
+              {detailError && (
+                <p role="alert" className="text-sm text-destructive">
+                  {detailError}
+                </p>
+              )}
+              {(mode !== "create" || recoveryRequired) && (
+                <Button
+                  variant="outline"
+                  disabled={pending || detailLoading}
+                  onClick={refreshDetail}
+                >
+                  Reload details
+                </Button>
+              )}
+              {mode === "view" && selected ? (
+                <DeviceProfile />
+              ) : mode === "create" || (mode === "edit" && selected) ? (
+                <DeviceForm />
+              ) : null}
+            </>
+          ),
         }}
       />
       <DeviceDeleteDialog />
     </div>
   );
-}
+};
+export default DevicesManagement;

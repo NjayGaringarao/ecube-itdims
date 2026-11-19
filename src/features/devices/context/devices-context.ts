@@ -1,13 +1,16 @@
 "use client";
-
 import { createContext } from "react";
 import type { Device, DeviceWithBundle } from "@/features/devices/lib/types";
-
-export type DeviceDraft = Device & { error: string };
+export type DeviceDraft = Omit<Device, "brand" | "model" | "serial_no"> & {
+  brand: string;
+  model: string;
+  serial_no: string;
+  error: string;
+};
 export type DevicesContextValue = {
   devices: Device[];
   filtered: DeviceWithBundle[];
-  selected: Device | null;
+  selected: DeviceWithBundle | null;
   selectedId: string | null;
   mode: "view" | "edit" | "create" | null;
   query: string;
@@ -17,6 +20,18 @@ export type DevicesContextValue = {
   setStatusFilter: (value: string) => void;
   setAvailabilityFilter: (value: "all" | "available" | "in-use") => void;
   notice: string;
+  error: string;
+  detailError: string;
+  saveError: string;
+  fields: Partial<Record<keyof Device, string>>;
+  loading: boolean;
+  detailLoading: boolean;
+  pending: boolean;
+  recoveryRequired: boolean;
+  hasMore: boolean;
+  reload: () => void;
+  loadMore: () => void;
+  refreshDetail: () => void;
   deleting: boolean;
   draft: DeviceDraft;
   setQuery: (value: string) => void;
@@ -33,5 +48,4 @@ export type DevicesContextValue = {
   deleteDevice: () => void;
   save: (device: Device) => void;
 };
-
 export const DevicesContext = createContext<DevicesContextValue | null>(null);

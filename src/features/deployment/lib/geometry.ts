@@ -1,7 +1,7 @@
 import { GRID } from "@/features/deployment/constant/deployment";
-import type { Bounds, Cell, Deployment, Viewport } from "./types";
+import type { Bounds, Cell, MapOccupancy, Viewport } from "./types";
 
-export function gridBounds(deployments: Deployment[]): Bounds {
+export function gridBounds(deployments: MapOccupancy[]): Bounds {
   if (!deployments.length) return { minX: -3, maxX: 3, minY: -3, maxY: 3 };
   return deployments.reduce((bounds, item) => ({
     minX: Math.min(bounds.minX, item.coordinate_x - GRID.padding), maxX: Math.max(bounds.maxX, item.coordinate_x + GRID.padding),

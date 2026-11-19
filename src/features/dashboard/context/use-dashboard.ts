@@ -3,8 +3,9 @@
 import { useContext } from "react";
 import { DashboardContext } from "./dashboard-context";
 
-export function useDashboard() {
+export const useDashboard = () => {
   const context = useContext(DashboardContext);
-  if (!context) throw new Error("useDashboard must be used within DashboardProvider.");
+  if (!context)
+    throw new Error("useDashboard must be used within DashboardProvider.");
   return context;
-}
+};

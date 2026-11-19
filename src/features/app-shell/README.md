@@ -8,6 +8,8 @@ Provides the application frame and navigation, with a feature boundary for authe
 
 - Present application identity and route navigation.
 - Indicate the active workspace and adapt navigation to available screen space.
+- Authenticate username/password sessions and perform actual logout.
+- Resolve the active actor server-side and enforce IT/Executive management access; TL/Agent access Dashboard and My Profile.
 
 ## Decomposition Rules
 
@@ -18,6 +20,8 @@ Provides the application frame and navigation, with a feature boundary for authe
 ## Data Flow
 
 Route and session information -> available navigation and account actions -> application shell -> workspace.
+
+Cookie-aware Supabase server client -> verified Auth identity -> public profile via auth_id -> request-scoped actor -> ActorProvider and page guards. Navigation uses actor context for presentation; each protected page resolves access on the server.
 
 ## Constraints
 

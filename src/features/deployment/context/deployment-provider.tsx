@@ -1,9 +1,18 @@
 "use client";
-
-import { useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { loadDeployment } from "../actions/load-deployment";
+import { placeBundle } from "../actions/place-bundle";
+import { savePlacement } from "../actions/save-placement";
+import { moveDeployment } from "../actions/move-deployment";
+import { swapDeployments } from "../actions/swap-deployments";
+import { removePlacement } from "../actions/remove-placement";
 import { createId } from "@/utils/create-id";
-import type { User } from "@/features/users/lib/types";
-import type { Device } from "@/features/devices/lib/types";
 import type {
   DeploymentState,
   DeploymentAction,
@@ -11,176 +20,19 @@ import type {
 import { applyDeploymentAction } from "@/features/deployment/lib/deployment-actions";
 import type { Cell } from "@/features/deployment/lib/types";
 import { containsCell, gridBounds } from "@/features/deployment/lib/geometry";
-import { DeploymentContext, type PlacementDraft } from "./deployment-context";
-
-// Deployment-only preview fixtures. Other workspaces own independent records and persistence.
-const initialUsers: User[] = [
-  {
-    id: "2024-11-0001",
-    name: "Enrique Corpus",
-    username: "ecorpus",
-    role: "EXECUTIVE",
-    status: "ACTIVE",
-  },
-  {
-    id: "2026-07-0001",
-    name: "Mathew Espejo",
-    username: "mespejo",
-    role: "IT",
-    status: "ACTIVE",
-  },
-  {
-    id: "2026-07-0002",
-    name: "Isabella Cruz",
-    username: "icruz",
-    role: "AGENT",
-    status: "ACTIVE",
-  },
-  {
-    id: "2026-07-0003",
-    name: "Gabriel Mendoza",
-    username: "gmendoza",
-    role: "AGENT",
-    status: "ACTIVE",
-  },
-];
-
-const initialDevices: Device[] = [
-  {
-    id: "M-0012",
-    type: "MACHINE",
-    brand: "Hailan",
-    model: "X6",
-    serial_no: "MEWMTCWEJ09",
-    bundle_id: "1",
-    condition: "GOOD",
-    status: "INVENTORY",
-  },
-  {
-    id: "K-0002",
-    type: "KEYBOARD",
-    brand: "Logitech",
-    model: "MX Keys",
-    serial_no: "LG-MX-0001",
-    bundle_id: null,
-    condition: "GOOD",
-    status: "INVENTORY",
-  },
-  {
-    id: "M-0023",
-    type: "MOUSE",
-    brand: "Logitech",
-    model: "S24R350",
-    serial_no: "SM-S24-0001",
-    bundle_id: null,
-    condition: "GOOD",
-    status: "INVENTORY",
-  },
-  {
-    id: "H-0025",
-    type: "HEADSET",
-    brand: "Logitech",
-    model: "H390",
-    serial_no: "LG-H390-0001",
-    bundle_id: null,
-    condition: "GOOD",
-    status: "INVENTORY",
-  },
-  {
-    id: "C-0034",
-    type: "CHAIR",
-    brand: "Generic",
-    model: "N/A",
-    serial_no: "C-7010-0001",
-    bundle_id: null,
-    condition: "GOOD",
-    status: "INVENTORY",
-  },
-  {
-    id: "ND-0045",
-    type: "FIREWALL",
-    brand: "Sophos Firewall",
-    model: "N/A",
-    serial_no: "ND-0045-0001",
-    bundle_id: null,
-    condition: "GOOD",
-    status: "INVENTORY",
-  },
-];
+import {
+  DeploymentContext,
+  type DeploymentNotification,
+  type PlacementDraft,
+} from "./deployment-context";
 const initialState: DeploymentState = {
-  users: initialUsers,
-  devices: initialDevices,
-  rooms: [
-    { id: "R-001", name: "Operations" },
-    { id: "R-002", name: "Network Room" },
-    { id: "R-003", name: "Training Room" },
-  ],
-  deployments: [
-    {
-      id: "D-0001",
-      room_id: "R-001",
-      name: "Workstation 01",
-      coordinate_x: 0,
-      coordinate_y: 0,
-      type: "WORKSTATION",
-    },
-    {
-      id: "D-0002",
-      room_id: "R-001",
-      name: "Workstation 02",
-      coordinate_x: 2,
-      coordinate_y: 0,
-      type: "WORKSTATION",
-    },
-    {
-      id: "D-0003",
-      room_id: "R-002",
-      name: "Network Rack 01",
-      coordinate_x: 0,
-      coordinate_y: 0,
-      type: "NETWORK",
-    },
-  ],
-  bundles: [
-    {
-      id: "1",
-      name: "PC 1",
-      deployment_id: "D-0001",
-      created_at: "2026-11-01T00:00:00.000Z",
-      updated_at: "2026-11-01T00:00:00.000Z",
-    },
-    {
-      id: "2",
-      name: "PC 2",
-      deployment_id: "D-0002",
-      created_at: "2026-11-01T00:00:00.000Z",
-      updated_at: "2026-11-01T00:00:00.000Z",
-    },
-    {
-      id: "3",
-      name: "Network equipment",
-      deployment_id: "D-0003",
-      created_at: "2026-11-01T00:00:00.000Z",
-      updated_at: "2026-11-01T00:00:00.000Z",
-    },
-    {
-      id: "4",
-      name: "PC 3",
-      deployment_id: null,
-      created_at: "2026-11-01T00:00:00.000Z",
-      updated_at: "2026-11-01T00:00:00.000Z",
-    },
-  ],
-  userBundles: [
-    {
-      id: "ub-1",
-      user_id: initialUsers[0].id,
-      bundle_id: "1",
-      created_at: "2026-11-01T00:00:00.000Z",
-    },
-  ],
+  users: [],
+  devices: [],
+  bundles: [],
+  userBundles: [],
+  rooms: [],
+  deployments: [],
 };
-
 const emptyDraft = (): PlacementDraft => ({
   id: "",
   name: "",
@@ -191,38 +43,194 @@ const emptyDraft = (): PlacementDraft => ({
   deploymentName: "",
   deploymentType: "WORKSTATION",
 });
-
-export function DeploymentProvider({ children }: { children: ReactNode }) {
+export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
   const [state, setState] = useState(initialState);
   const current = useRef(state);
-  function commit(action: DeploymentAction) {
+  const [roomId, setRoomId] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+  const busy = useRef(false);
+  const reconcile = useRef(false);
+  const expected = useRef<string | null>(null);
+  const request = useRef(0);
+
+  const [notification, setNotification] =
+    useState<DeploymentNotification | null>(null);
+  const notificationId = useRef(0);
+  const notify = useCallback(
+    (message: string, variant: "success" | "error" = "success") => {
+      setNotification({ id: ++notificationId.current, message, variant });
+    },
+    [],
+  );
+
+  const reload = useCallback(async () => {
+    const sequence = ++request.current;
+    setLoading(true);
     try {
-      const next = applyDeploymentAction(current.current, action);
-      current.current = next;
-      setState(next);
-      return null;
-    } catch (error) {
-      return error instanceof Error
-        ? error.message
-        : "Unable to update deployment records.";
+      const result = await loadDeployment();
+      if (sequence !== request.current) return false;
+      if (!result.ok) {
+        setError(result.error);
+        notify(result.error, "error");
+        return false;
+      }
+      current.current = result.state;
+      setState(result.state);
+      setRoomId((id) =>
+        result.state.rooms.some((r) => r.id === id)
+          ? id
+          : (result.state.rooms[0]?.id ?? ""),
+      );
+      reconcile.current = false;
+      setError("");
+      return true;
+    } catch {
+      if (sequence === request.current) {
+        setError("Unable to load the map. Please retry.");
+        notify("Unable to load the map. Please retry.", "error");
+      }
+      return false;
+    } finally {
+      if (sequence === request.current) setLoading(false);
     }
-  }
-  const [roomId, setRoomId] = useState(state.rooms[0]?.id ?? "");
+  }, [notify]);
+
+  useEffect(() => {
+    const requests = request;
+    const timer = setTimeout(() => void reload(), 0);
+    const focus = () => {
+      if (!busy.current) void reload();
+    };
+    window.addEventListener("focus", focus);
+    return () => {
+      clearTimeout(timer);
+      requests.current++;
+      window.removeEventListener("focus", focus);
+    };
+  }, [reload]);
+
+  const commit = async (action: DeploymentAction) => {
+    if (busy.current || reconcile.current)
+      return "Refresh the map before retrying.";
+    busy.current = true;
+    setPending(true);
+    try {
+      applyDeploymentAction(current.current, action);
+      const data = current.current;
+      let result;
+      if (action.type === "place") {
+        const b = data.bundles.find((b) => b.id === action.bundleId)!;
+        result = await placeBundle({
+          id: b.id,
+          expected: expected.current,
+          room_id: action.deployment.room_id,
+          x: action.deployment.coordinate_x,
+          y: action.deployment.coordinate_y,
+          deploymentName: action.deployment.name,
+          deploymentType: action.deployment.type,
+        });
+      } else if (action.type === "editPlacement") {
+        result = await savePlacement({
+          ...action.bundle,
+          expected: expected.current,
+          deployment_id: action.deployment.id,
+          deploymentName: action.deployment.name,
+          deploymentType: action.deployment.type,
+        });
+      } else if (action.type === "removePlacement") {
+        const b = data.bundles.find(
+          (b) => b.deployment_id === action.deploymentId,
+        )!;
+        result = await removePlacement({
+          id: b.id,
+          expected: expected.current,
+        });
+      } else if (action.type === "move") {
+        const b = data.bundles.find(
+          (b) => b.deployment_id === action.deploymentId,
+        )!;
+        const destination = data.deployments.find(
+          (d) =>
+            d.room_id === action.roomId &&
+            d.coordinate_x === action.x &&
+            d.coordinate_y === action.y,
+        );
+        if (destination) {
+          const other = data.bundles.find(
+            (b) => b.deployment_id === destination.id,
+          )!;
+          result = await swapDeployments({
+            id: b.id,
+            expected: b.updated_at,
+            other_id: other.id,
+            other_expected: other.updated_at,
+          });
+        } else
+          result = await moveDeployment({
+            id: b.id,
+            expected: b.updated_at,
+            deployment_id: b.deployment_id,
+            room_id: action.roomId,
+            x: action.x,
+            y: action.y,
+          });
+      } else return "Unsupported operation.";
+      if (!result.ok) {
+        reconcile.current = !!result.uncertain;
+        return result.error;
+      }
+      if (!(await reload())) {
+        reconcile.current = true;
+        return "Saved, but the map could not be refreshed. Close and refresh before retrying.";
+      }
+      return null;
+    } catch {
+      reconcile.current = true;
+      return "Result could not be confirmed. Refresh before retrying.";
+    } finally {
+      busy.current = false;
+      setPending(false);
+    }
+  };
+
   const [cell, setCell] = useState<Cell | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<PlacementDraft>(emptyDraft);
-  const [notice, setNotice] = useState("");
-  const [isModalRemoveDeploymentVisible, setIsModalRemoveDeploymentVisible] = useState(false);
-  const [isModalUserPickerVisible, setIsModalUserPickerVisible] = useState(false);
-  const [isModalDevicePickerVisible, setIsModalDevicePickerVisible] = useState(false);
+  const [isModalRemoveDeploymentVisible, setIsModalRemoveDeploymentVisible] =
+    useState(false);
+  const [isModalUserPickerVisible, setIsModalUserPickerVisible] =
+    useState(false);
+  const [isModalDevicePickerVisible, setIsModalDevicePickerVisible] =
+    useState(false);
   const [userQuery, setUserQuery] = useState("");
   const [deviceQuery, setDeviceQuery] = useState("");
   const [deviceType, setDeviceType] = useState("all");
-  const [isModalBundlePickerVisible, setIsModalBundlePickerVisible] = useState(false);
+  const [isModalBundlePickerVisible, setIsModalBundlePickerVisible] =
+    useState(false);
   const [bundleQuery, setBundleQuery] = useState("");
+  useEffect(() => {
+    if (
+      !isModalUserPickerVisible &&
+      !isModalDevicePickerVisible &&
+      !isModalBundlePickerVisible
+    )
+      return;
+    const timer = setTimeout(() => {
+      if (!busy.current) void reload();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [
+    isModalUserPickerVisible,
+    isModalDevicePickerVisible,
+    isModalBundlePickerVisible,
+    reload,
+  ]);
   const editing =
     state.deployments.find((item) => item.id === editingId) ?? null;
-  function close() {
+  const close = () => {
+    if (busy.current) return;
     setCell(null);
     setEditingId(null);
     setDraft(emptyDraft());
@@ -234,12 +242,13 @@ export function DeploymentProvider({ children }: { children: ReactNode }) {
     setDeviceType("all");
     setBundleQuery("");
     setIsModalBundlePickerVisible(false);
-  }
-  function chooseBundle(id: string) {
+  };
+  const chooseBundle = (id: string) => {
     const bundle = state.bundles.find(
       (item) => item.id === id && item.deployment_id === null,
     );
-    if (!bundle) return;
+    if (!bundle || busy.current) return;
+    expected.current = bundle.updated_at;
     setDraft((current) => ({
       ...current,
       id,
@@ -252,8 +261,10 @@ export function DeploymentProvider({ children }: { children: ReactNode }) {
         .map((device) => device.id),
       error: "",
     }));
-  }
-  function openCell(target: Cell) {
+  };
+
+  const openCell = (target: Cell) => {
+    if (busy.current || loading || error) return;
     if (
       !containsCell(
         gridBounds(state.deployments.filter((item) => item.room_id === roomId)),
@@ -273,6 +284,7 @@ export function DeploymentProvider({ children }: { children: ReactNode }) {
       deployment &&
       state.bundles.find((item) => item.deployment_id === deployment.id);
     if (deployment && bundle) {
+      expected.current = bundle.updated_at;
       setEditingId(deployment.id);
       setDraft({
         id: bundle.id,
@@ -291,16 +303,20 @@ export function DeploymentProvider({ children }: { children: ReactNode }) {
     } else {
       setDraft({
         ...emptyDraft(),
-        deploymentName: `Workstation ${target.x}, ${target.y}`,
+        deploymentName: `Workspace ${target.x}, ${target.y}`,
       });
     }
-  }
-  function save() {
+  };
+  const save = async () => {
     if (!cell) return;
     const now = new Date().toISOString();
     let error: string | null;
     if (editingId) {
       if (!editing) {
+        notify(
+          "This deployment no longer exists. Close and reopen the map cell.",
+          "error",
+        );
         setDraft((current) => ({
           ...current,
           error:
@@ -308,7 +324,7 @@ export function DeploymentProvider({ children }: { children: ReactNode }) {
         }));
         return;
       }
-      error = commit({
+      error = await commit({
         type: "editPlacement",
         deployment: {
           ...editing,
@@ -323,13 +339,14 @@ export function DeploymentProvider({ children }: { children: ReactNode }) {
       });
     } else {
       if (!draft.id) {
+        notify("Choose an undeployed bundle.", "error");
         setDraft((current) => ({
           ...current,
           error: "Choose an undeployed bundle.",
         }));
         return;
       }
-      error = commit({
+      error = await commit({
         type: "place",
         bundleId: draft.id,
         deployment: {
@@ -344,13 +361,16 @@ export function DeploymentProvider({ children }: { children: ReactNode }) {
       });
     }
     if (error) {
+      notify(error, "error");
       setDraft((current) => ({ ...current, error }));
       return;
     }
-    setNotice(editingId ? "Deployment and bundle saved." : "Bundle deployed.");
+    notify(editingId ? "Deployment and bundle saved." : "Bundle deployed.");
     close();
-  }
-  function move(deploymentId: string, target: Cell) {
+  };
+
+  const move = async (deploymentId: string, target: Cell) => {
+    if (busy.current || loading || error) return;
     const source = state.deployments.find((item) => item.id === deploymentId);
     if (source?.coordinate_x === target.x && source.coordinate_y === target.y)
       return;
@@ -360,7 +380,7 @@ export function DeploymentProvider({ children }: { children: ReactNode }) {
         item.coordinate_x === target.x &&
         item.coordinate_y === target.y,
     );
-    const error = commit({
+    const failure = await commit({
       type: "move",
       deploymentId,
       roomId,
@@ -368,36 +388,42 @@ export function DeploymentProvider({ children }: { children: ReactNode }) {
       y: target.y,
       now: new Date().toISOString(),
     });
-    setNotice(
-      error ??
+    notify(
+      failure ??
         (isTargetOccupied ? "Bundle locations swapped." : "Bundle relocated."),
+      failure ? "error" : "success",
     );
-  }
-  function remove() {
+  };
+  const remove = async () => {
     if (!editingId) return;
-    const error = commit({
+    const error = await commit({
       type: "removePlacement",
       deploymentId: editingId,
       now: new Date().toISOString(),
     });
     if (error) {
+      notify(error, "error");
       setDraft((current) => ({ ...current, error }));
-      setIsModalRemoveDeploymentVisible(false);
       return;
     }
     close();
-    setNotice(
+    notify(
       "Bundle removed from the map. Its devices and user assignments are preserved.",
     );
-  }
+  };
   return (
     <DeploymentContext.Provider
       value={{
+        loading,
+        error,
+        pending,
+        reload,
         state,
         roomId,
         setRoom: (id) => {
+          if (busy.current) return;
           close();
-          setNotice("");
+          setNotification(null);
           setRoomId(id);
         },
         cell,
@@ -413,7 +439,9 @@ export function DeploymentProvider({ children }: { children: ReactNode }) {
         isModalRemoveDeploymentVisible,
         setIsModalRemoveDeploymentVisible,
         remove,
-        notice,
+        notification,
+        dismissNotification: (id) =>
+          setNotification((current) => (current?.id === id ? null : current)),
         isModalUserPickerVisible,
         isModalDevicePickerVisible,
         setIsModalUserPickerVisible,
@@ -433,4 +461,4 @@ export function DeploymentProvider({ children }: { children: ReactNode }) {
       {children}
     </DeploymentContext.Provider>
   );
-}
+};

@@ -1,5 +1,4 @@
 "use client";
-
 import { createContext } from "react";
 import type {
   Bundle,
@@ -11,6 +10,12 @@ import type {
 } from "@/features/bundles/lib/types";
 
 export type BundlesContextValue = {
+  next: string | null;
+  loadMore: () => void;
+  loading: boolean;
+  error: string;
+  pending: boolean;
+  reload: () => Promise<boolean>;
   bundles: Bundle[];
   deployments: BundleDeployment[];
   filtered: BundleWithRelations[];

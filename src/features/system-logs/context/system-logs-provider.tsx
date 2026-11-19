@@ -1,166 +1,131 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import type { SystemLog } from "@/features/system-logs/lib/types";
-import { logTypeLabel } from "@/features/system-logs/lib/format";
-import { systemLogTypes } from "@/features/system-logs/constant/system-logs";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { useRouter } from "next/navigation";
+import { useActor } from "@/features/app-shell/context/use-actor";
+import { canManage } from "@/features/app-shell/lib/access";
+import { systemLogTypes } from "../constant/system-logs";
+import { useSystemLogsList } from "../hooks/use-system-logs-list";
+import { useSystemLogDetail } from "../hooks/use-system-log-detail";
+import type { SystemLogsFailure, SystemLogsQuery } from "../lib/contracts";
 import { SystemLogsContext } from "./system-logs-context";
 
-// Independent, read-only preview records. No actions on other pages generate these logs yet.
-const initialSystemLogs: SystemLog[] = [
-  {
-    id: "LOG-0001",
-    type: "USER_CREATED",
-    created_at: "2026-11-10T00:15:00.000Z",
-    title: "Created user Isabella Cruz",
-    metadata: {
-      actor: { id: "2026-07-0001", name: "Mathew Espejo" },
-      entity: { type: "USER", id: "2026-07-0002" },
-      values: { name: "Isabella Cruz", username: "icruz", role: "AGENT" },
+export const SystemLogsProvider = ({ children }: { children: ReactNode }) => {
+  const actor = useActor();
+  const router = useRouter();
+  const [filters, setFilters] = useState<Omit<SystemLogsQuery, "after">>({
+    query: "",
+    type: "all",
+    sortOrder: "date-desc",
+  });
+  const [selection, setSelection] = useState<{
+    owner: string;
+    id: string;
+  } | null>(null);
+  const [deniedOwner, setDeniedOwner] = useState<string | null>(null);
+  const [notification, setNotification] = useState<{
+    id: number;
+    message: string;
+  } | null>(null);
+  const noticeId = useRef(0);
+  const allowed = canManage(actor.role) && deniedOwner !== actor.auth_id;
+  const selectedId =
+    allowed && selection?.owner === actor.auth_id ? selection.id : null;
+  const onFailure = useCallback(
+    (failure: SystemLogsFailure) => {
+      setNotification({ id: ++noticeId.current, message: failure.error });
+      if (failure.code === "forbidden") {
+        setDeniedOwner(actor.auth_id);
+        setSelection(null);
+        router.refresh();
+      }
     },
-  },
-  {
-    id: "LOG-0002",
-    type: "DEVICE_CREATED",
-    created_at: "2026-11-10T01:30:00.000Z",
-    title: "Registered M-0012 Hailan X6",
-    metadata: {
-      actor: { id: "2026-07-0001", name: "Mathew Espejo" },
-      entity: { type: "DEVICE", id: "M-0012" },
-      values: {
-        type: "MACHINE",
-        brand: "Hailan",
-        model: "X6",
-        serial_no: "MEWMTCWEJ09",
-        condition: "GOOD",
-        status: "INVENTORY",
-      },
-    },
-  },
-  {
-    id: "LOG-0003",
-    type: "BUNDLE_CREATED",
-    created_at: "2026-11-10T02:00:00.000Z",
-    title: "Created bundle W 2024-002",
-    metadata: {
-      actor: { id: "2026-07-0001", name: "Mathew Espejo" },
-      entity: { type: "BUNDLE", id: "1" },
-      values: { name: "W 2024-002" },
-    },
-  },
-  {
-    id: "LOG-0004",
-    type: "USER_UPDATED",
-    created_at: "2026-11-10T02:10:00.000Z",
-    title: "Updated Isabella Cruz's username",
-    metadata: {
-      actor: { id: "2026-07-0001", name: "Mathew Espejo" },
-      entity: { type: "USER", id: "2026-07-0002" },
-      changes: { username: { before: "icruz", after: "isabella.cruz" } },
-    },
-  },
-  {
-    id: "LOG-0005",
-    type: "BUNDLE_UPDATED",
-    created_at: "2026-11-11T00:20:00.000Z",
-    title: "Updated users and devices in W 2024-002",
-    metadata: {
-      actor: { id: "2026-07-0001", name: "Mathew Espejo" },
-      entity: { type: "BUNDLE", id: "1" },
-      changes: {
-        users: { added: ["2024-11-0001"], removed: [] },
-        devices: { added: ["M-0012"], removed: ["K-0002"] },
-      },
-    },
-  },
-  {
-    id: "LOG-0006",
-    type: "DEVICE_UPDATED",
-    created_at: "2026-11-11T03:45:00.000Z",
-    title: "Updated H-0025 device condition",
-    metadata: {
-      actor: { id: "2026-07-0001", name: "Mathew Espejo" },
-      entity: { type: "DEVICE", id: "H-0025" },
-      changes: { condition: { before: "GOOD", after: "FAIR" } },
-    },
-  },
-  {
-    id: "LOG-0007",
-    type: "DEVICE_STATUS_CHANGED",
-    created_at: "2026-11-12T01:00:00.000Z",
-    title: "Marked H-0025 for disposal",
-    metadata: {
-      actor: { id: "2026-07-0001", name: "Mathew Espejo" },
-      entity: { type: "DEVICE", id: "H-0025" },
-      changes: { status: { before: "INVENTORY", after: "FOR_DISPOSAL" } },
-    },
-  },
-  {
-    id: "LOG-0008",
-    type: "USER_DISABLED",
-    created_at: "2026-11-12T02:15:00.000Z",
-    title: "Disabled Gabriel Mendoza's account",
-    metadata: {
-      actor: { id: "2026-07-0001", name: "Mathew Espejo" },
-      entity: { type: "USER", id: "2026-07-0003" },
-      changes: { status: { before: "ACTIVE", after: "INACTIVE" } },
-    },
-  },
-  {
-    id: "LOG-0009",
-    type: "BUNDLE_DELETED",
-    created_at: "2026-11-12T03:00:00.000Z",
-    title: "Deleted bundle W 2024-002",
-    metadata: {
-      actor: { id: "2026-07-0001", name: "Mathew Espejo" },
-      entity: { type: "BUNDLE", id: "1" },
-      values: { name: "W 2024-002" },
-      released_device_ids: ["M-0012"],
-      removed_user_ids: ["2024-11-0001"],
-    },
-  },
-];
-export function SystemLogsProvider({ children }: { children: ReactNode }) {
-  const [query, setQuery] = useState("");
-  const [type, setType] = useState("all");
-  const [sortOrder, setSortOrder] = useState<"date-desc" | "date-asc">("date-desc");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const systemLogs = [...initialSystemLogs].sort(
-    (a, b) => (sortOrder === "date-desc" ? -1 : 1) * (Date.parse(a.created_at) - Date.parse(b.created_at)),
+    [actor.auth_id, router],
   );
-  const types = [...systemLogTypes];
-  const filteredSystemLogs = systemLogs.filter(
-    (log) =>
-      (type === "all" || log.type === type) &&
-      `${log.id} ${log.title} ${log.type} ${logTypeLabel(log.type)} ${JSON.stringify(log.metadata)}`
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()),
+  const unavailable = useCallback(() => setSelection(null), []);
+  const list = useSystemLogsList(filters, actor.auth_id, onFailure);
+  const detail = useSystemLogDetail(
+    selectedId,
+    actor.auth_id,
+    onFailure,
+    unavailable,
   );
-  const selected = systemLogs.find((log) => log.id === selectedId) ?? null;
+  const { reload: reloadList } = list;
+  const { reload: reloadDetail } = detail;
+
+  useEffect(() => {
+    const focus = () => {
+      reloadList();
+      void reloadDetail();
+    };
+    window.addEventListener("focus", focus);
+    return () => window.removeEventListener("focus", focus);
+  }, [reloadList, reloadDetail]);
+
+  const updateFilters = (patch: Partial<typeof filters>) => {
+    if (
+      Object.entries(patch).every(
+        ([key, value]) => filters[key as keyof typeof filters] === value,
+      )
+    ) {
+      list.reload();
+      return;
+    }
+    list.invalidate();
+    setFilters((current) => ({ ...current, ...patch }));
+  };
+  const close = () => {
+    detail.invalidate();
+    setSelection(null);
+  };
 
   return (
     <SystemLogsContext.Provider
       value={{
-        systemLogs,
-        filteredSystemLogs,
-        types,
-        query,
-        type,
-        sortOrder,
-        setSortOrder,
-        selected,
-        setQuery,
-        setType,
-        selectSystemLog: (log) => setSelectedId(log.id),
-        clearFilters: () => {
-          setQuery("");
-          setType("all");
-          setSortOrder("date-desc");
+        systemLogs: allowed ? list.logs : [],
+        loading: allowed && list.loading,
+        loadingMore: allowed && list.loadingMore,
+        failed: !allowed || list.failed,
+        hasMore: allowed && !!list.next,
+        loadMore: list.loadMore,
+        detailLoading: allowed && detail.loading,
+        selectedId,
+        selected: allowed ? detail.selected : null,
+        types: systemLogTypes,
+        ...filters,
+        setQuery: (query) => updateFilters({ query }),
+        setType: (value) => {
+          const type =
+            value === "all"
+              ? "all"
+              : systemLogTypes.find((item) => item === value);
+          if (type) updateFilters({ type });
         },
-        close: () => setSelectedId(null),
+        setSortOrder: (sortOrder) => updateFilters({ sortOrder }),
+        selectSystemLog: (log) => {
+          if (!allowed) return;
+          if (selectedId === log.id) {
+            void detail.reload();
+            return;
+          }
+          detail.invalidate();
+          setSelection({ owner: actor.auth_id, id: log.id });
+        },
+        clearFilters: () =>
+          updateFilters({ query: "", type: "all", sortOrder: "date-desc" }),
+        close,
+        notification,
+        dismissNotification: (id) =>
+          setNotification((current) => (current?.id === id ? null : current)),
       }}
     >
       {children}
     </SystemLogsContext.Provider>
   );
-}
+};

@@ -1,24 +1,34 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, LoaderCircle } from "lucide-react";
 import { DeviceIcon } from "@/features/shared/utils/device-icon";
 import { enumLabel } from "@/features/shared/utils/enum-label";
 import { useDashboard } from "@/features/dashboard/context/use-dashboard";
+import { useEffect, useState } from "react";
 
-export function AvailableDevices() {
-  const { counts, selectType } = useDashboard();
+export const AvailableDevices = () => {
+  const { counts, countsLoading, selectType } = useDashboard();
+  const [availableCounts, setAvailableCounts] = useState(counts);
+
+  useEffect(() => {
+    if (counts)
+      setAvailableCounts(
+        counts
+          .filter(({ count }) => count > 0)
+          .sort((a, b) => a.type.localeCompare(b.type)),
+      );
+  }, [counts]);
+
   return (
-    <section className="space-y-4" aria-labelledby="available-devices-title">
+    <section className="flex flex-col gap-2" aria-labelledby="available-devices-title">
       <div>
-        <h2 id="available-devices-title" className="text-lg font-semibold">
+        <h2 id="available-devices-title" className="text-xl font-semibold text-muted-foreground">
           Available devices
         </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Inventory devices that are not belonging to a bundle.
-        </p>
       </div>
-      <div className="grid gap-3 grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-        {counts.map(({ type, count }) => (
+
+      <div className="relative grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+        {availableCounts?.map(({ type, count }) => (
           <button
             key={type}
             type="button"
@@ -44,7 +54,16 @@ export function AvailableDevices() {
             />
           </button>
         ))}
+        {countsLoading && (
+          <div
+            role="status"
+            className="absolute w-full flex flex-col items-center gap-2 text-sm text-muted-foreground"
+          >
+            <LoaderCircle aria-hidden className="size-4 animate-spin" />
+            Loading inventory counts...
+          </div>
+        )}
       </div>
     </section>
   );
-}
+};

@@ -5,9 +5,9 @@ export type BundleUser = { id: string; name: string; username: string; role: Rol
 export type BundleDevice = {
   id: string;
   type: DeviceType;
-  brand: string;
-  model: string;
-  serial_no: string;
+  brand: string | null;
+  model: string | null;
+  serial_no: string | null;
   bundle_id: string | null;
 };
 export type BundleDeployment = { id: string; name: string; type: "WORKSTATION" | "NETWORK"; room_name: string };

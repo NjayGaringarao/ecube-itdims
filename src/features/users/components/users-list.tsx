@@ -13,7 +13,12 @@ export function UsersList() {
   const {
     statusFilter,
     setStatusFilter,
-    users,
+    loading,
+    pending,
+    listError,
+    nextCursor,
+    loadMore,
+    retry,
     filtered,
     roles,
     query,
@@ -30,6 +35,7 @@ export function UsersList() {
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-xl font-semibold">Users</h2>
         <Button
+          disabled={pending}
           size="sm"
           onClick={() => {
             onCreate();
@@ -91,7 +97,25 @@ export function UsersList() {
             }}
           />
         ))}
-        {!filtered.length && (
+        {loading && <p role="status">Loading users...</p>}
+        {listError && (
+          <div role="alert">
+            <p>{listError}</p>
+            <Button variant="outline" onClick={retry}>
+              Retry
+            </Button>
+          </div>
+        )}
+        {nextCursor && !listError && (
+          <Button
+            variant="outline"
+            disabled={loading}
+            onClick={() => void loadMore()}
+          >
+            Load more
+          </Button>
+        )}
+        {!filtered.length && !loading && !listError && (
           <div className="py-12 text-center">
             <p className="font-medium">No users found</p>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -110,7 +134,7 @@ export function UsersList() {
         )}
       </div>
       <p className="text-xs text-muted-foreground">
-        Showing {filtered.length} of {users.length} users
+        Showing {filtered.length} users{nextCursor ? " (more available)" : ""}
       </p>
     </div>
   );

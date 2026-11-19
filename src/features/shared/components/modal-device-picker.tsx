@@ -1,5 +1,6 @@
 "use client";
 
+import { deviceLabel } from "@/features/shared/utils/device-label";
 import { AppDialog } from "@/components/ui/app-dialog";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -10,9 +11,9 @@ import { DeviceIcon } from "@/features/shared/utils/device-icon";
 type PickerDevice = {
   id: string;
   type: string;
-  brand: string;
-  model: string;
-  serial_no: string;
+  brand: string | null;
+  model: string | null;
+  serial_no: string | null;
 };
 type Props<T> = {
   open: boolean;
@@ -40,7 +41,9 @@ export function ModalDevicePicker<T extends PickerDevice>({
   const filtered = devices.filter(
     (device) =>
       (typeFilter === "all" || device.type === typeFilter) &&
-      `${device.id} ${device.brand} ${device.model} ${device.serial_no}`
+      [device.id, device.brand, device.model, device.serial_no]
+        .filter(Boolean)
+        .join(" ")
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   );
@@ -80,8 +83,8 @@ export function ModalDevicePicker<T extends PickerDevice>({
           {filtered.map((device) => (
             <ListItemSmall
               key={device.id}
-              title={`${device.id} ${device.brand} ${device.model}`}
-              subtitle={[device.serial_no]}
+              title={deviceLabel(device)}
+              subtitle={[device.serial_no ?? "Not specified"]}
               icon={<DeviceIcon type={device.type} />}
               annotations={
                 <span className="text-xs text-muted-foreground">

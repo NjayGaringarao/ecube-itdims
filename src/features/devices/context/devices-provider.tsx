@@ -1,72 +1,19 @@
 "use client";
-
-import { useState, type ReactNode } from "react";
-import type { Device } from "@/features/devices/lib/types";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import type { Device, DeviceWithBundle } from "../lib/types";
+import { deviceInput } from "../lib/contracts";
+import { listDevices } from "../actions/list-devices";
+import { getDevice } from "../actions/get-device";
+import { useSaveDevice } from "../hooks/use-save-device";
+import { useDeleteDevice } from "../hooks/use-delete-device";
 import { DevicesContext, type DeviceDraft } from "./devices-context";
-// UI preview data only; no inventory or assignment operations are sent to a backend.
-const bundles = [{ id: "1", name: "W 2024-002" }];
-const initialDevices: Device[] = [
-  {
-    id: "M-0012",
-    type: "MACHINE",
-    brand: "Hailan",
-    model: "X6",
-    serial_no: "MEWMTCWEJ09",
-    bundle_id: "1",
-    condition: "GOOD",
-    status: "INVENTORY",
-  },
-  {
-    id: "K-0002",
-    type: "KEYBOARD",
-    brand: "Logitech",
-    model: "MX Keys",
-    serial_no: "LG-MX-0001",
-    bundle_id: null,
-    condition: "GOOD",
-    status: "INVENTORY",
-  },
-  {
-    id: "M-0023",
-    type: "MOUSE",
-    brand: "Logitech",
-    model: "S24R350",
-    serial_no: "SM-S24-0001",
-    bundle_id: null,
-    condition: "GOOD",
-    status: "INVENTORY",
-  },
-  {
-    id: "H-0025",
-    type: "HEADSET",
-    brand: "Logitech",
-    model: "H390",
-    serial_no: "LG-H390-0001",
-    bundle_id: null,
-    condition: "GOOD",
-    status: "INVENTORY",
-  },
-  {
-    id: "C-0034",
-    type: "CHAIR",
-    brand: "Generic",
-    model: "N/A",
-    serial_no: "C-7010-0001",
-    bundle_id: null,
-    condition: "GOOD",
-    status: "INVENTORY",
-  },
-  {
-    id: "ND-0045",
-    type: "FIREWALL",
-    brand: "Sophos Firewall",
-    model: "N/A",
-    serial_no: "ND-0045-0001",
-    bundle_id: null,
-    condition: "GOOD",
-    status: "INVENTORY",
-  },
-];
+
 const emptyDraft = (): DeviceDraft => ({
   id: "",
   type: "MACHINE",
@@ -79,133 +26,313 @@ const emptyDraft = (): DeviceDraft => ({
   error: "",
 });
 
-export function DevicesProvider({ children }: { children: ReactNode }) {
+export const DevicesProvider = ({ children }: { children: ReactNode }) => {
+  const [devices, setDevices] = useState<DeviceWithBundle[]>([]);
+  const [selected, setSelected] = useState<DeviceWithBundle | null>(null);
   const [draft, setDraft] = useState<DeviceDraft>(emptyDraft);
-  const resetDraft = () => setDraft(emptyDraft());
-  const [devices, setDevices] = useState(initialDevices);
   const [query, setQuery] = useState("");
   const [type, setType] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [availabilityFilter, setAvailabilityFilter] = useState<"all" | "available" | "in-use">("all");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [availabilityFilter, setAvailabilityFilter] = useState<
+    "all" | "available" | "in-use"
+  >("all");
   const [mode, setMode] = useState<"view" | "edit" | "create" | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [notice, setNotice] = useState("");
-  const selected = devices.find((device) => device.id === selectedId) ?? null;
-  const filtered = devices.filter(
-    (device) =>
-      (type === "all" || device.type === type) &&
-      (statusFilter === "all" || device.status === statusFilter) &&
-      (availabilityFilter === "all" || (availabilityFilter === "available" ? device.bundle_id === null : device.bundle_id !== null)) &&
-      `${device.type} ${device.brand} ${device.model} ${device.serial_no}`
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()),
-  ).map((device) => ({
-    ...device,
-    bundle: bundles.find((bundle) => bundle.id === device.bundle_id) ?? null,
-  }));
+  const [error, setError] = useState("");
+  const [detailError, setDetailError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [next, setNext] = useState<string | null>(null);
+  const [revision, setRevision] = useState(0);
+  const listRequest = useRef(0);
+  const detailRequest = useRef(0);
+  const reload = () => {
+    listRequest.current++;
+    setRevision((value) => value + 1);
+  };
 
-  function save(values: Device) {
-    if (mode !== "create" && (mode !== "edit" || !selected)) return;
-    const creating = mode === "create";
-    const saved = {
-      ...values,
-      id: creating ? values.id : selected!.id,
+  useEffect(() => {
+    const focus = () => setRevision((value) => value + 1);
+    window.addEventListener("focus", focus);
+    return () => window.removeEventListener("focus", focus);
+  }, []);
+
+  const readPage = useCallback(
+    async (after?: string) => {
+      const request = ++listRequest.current;
+      setLoading(true);
+      setError("");
+      try {
+        const result = await listDevices({
+          query,
+          type,
+          status: statusFilter,
+          availability: availabilityFilter,
+          after,
+        });
+        if (request !== listRequest.current) return;
+        if (result.ok) {
+          setDevices((current) =>
+            after
+              ? [
+                  ...current,
+                  ...result.devices.filter(
+                    (d) => !current.some((item) => item.id === d.id),
+                  ),
+                ]
+              : result.devices,
+          );
+          setNext(result.next);
+        } else setError(result.error);
+      } catch {
+        if (request === listRequest.current)
+          setError("Unable to load devices. Please retry.");
+      } finally {
+        if (request === listRequest.current) setLoading(false);
+      }
+    },
+    [query, type, statusFilter, availabilityFilter],
+  );
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDevices([]);
+      setNext(null);
+      void readPage();
+    }, 300);
+    const requests = listRequest;
+    return () => {
+      clearTimeout(timer);
+      requests.current++;
     };
-    setDevices((current) =>
-      creating
-        ? [saved, ...current]
-        : current.map((device) => (device.id === saved.id ? saved : device)),
-    );
-    resetDraft();
-    setSelectedId(saved.id);
-    setMode("view");
-    if (creating) {
-      setStatusFilter("all");
-      setAvailabilityFilter("all");
-      setQuery("");
-      setType("all");
-    }
-    setNotice(
-      creating
-        ? "Device created in this preview."
-        : "Device updated in this preview.",
-    );
-  }
+  }, [readPage, revision]);
 
-  function close() {
-    resetDraft();
+  useEffect(
+    () => () => {
+      detailRequest.current++;
+    },
+    [],
+  );
+
+  const readDetail = async (id: string, refresh = false) => {
+    const request = ++detailRequest.current;
+    setDetailLoading(true);
+    setDetailError("");
+    try {
+      const result = await getDevice(id);
+      if (request !== detailRequest.current) return;
+      if (result.ok && result.device) {
+        setSelected(result.device);
+        if (refresh) {
+          setDraft({
+            ...result.device,
+            brand: result.device.brand ?? "",
+            model: result.device.model ?? "",
+            serial_no: result.device.serial_no ?? "",
+            error: "",
+          });
+          resetActions();
+          setDeleting(false);
+          if (mode === "create") {
+            setSelectedId(result.device.id);
+            setMode("view");
+          }
+        }
+      } else {
+        setDetailError(result.ok ? "Unable to load device." : result.error);
+        if (!result.ok && result.code === "not-found") {
+          setSelected(null);
+          resetActions();
+          setDeleting(false);
+          if (mode === "create")
+            setDraft((current) => ({
+              ...current,
+              error: "No saved device found. You can retry creation.",
+            }));
+        }
+      }
+    } catch {
+      if (request === detailRequest.current)
+        setDetailError("Unable to load device details. Retry.");
+    } finally {
+      if (request === detailRequest.current) setDetailLoading(false);
+    }
+  };
+
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const clearFilters = () => {
+    setQuery("");
+    setType("all");
+    setStatusFilter("all");
+    setAvailabilityFilter("all");
+  };
+
+  const close = () => {
+    if (isBusy()) return;
+    detailRequest.current++;
+    setSelectedId(null);
+    setDetailLoading(false);
+    setMode(null);
+    setDeleting(false);
+    setDraft(emptyDraft());
+    resetActions();
+    setDetailError("");
+  };
+
+  const saveAction = useSaveDevice((device, creating) => {
+    setSelected(device);
+    setSelectedId(device.id);
+    setDraft(emptyDraft());
+    setMode("view");
+    if (creating) clearFilters();
+    setNotice(creating ? "Device created." : "Device updated.");
+    setDetailError("");
+    reload();
+  });
+
+  const deleteAction = useDeleteDevice(() => {
     setDeleting(false);
     setMode(null);
-  }
-  function deleteDevice() {
-    if (!selected) return;
-    setDevices((current) =>
-      current.filter((device) => device.id !== selected.id),
-    );
-    close();
+    setSelected(null);
     setSelectedId(null);
-    setNotice("Device deleted from this preview.");
-  }
+    setNotice("Device deleted.");
+    setDetailError("");
+    reload();
+  });
+
+  const pending = saveAction.pending || deleteAction.pending;
+
+  const recoveryRequired =
+    saveAction.recoveryRequired || deleteAction.recoveryRequired;
+
+  const isBusy = () => saveAction.isBusy() || deleteAction.isBusy();
+
+  const resetActions = () => {
+    saveAction.reset();
+    deleteAction.reset();
+  };
+
+  const save = (values: Device) => {
+    if (
+      isBusy() ||
+      recoveryRequired ||
+      detailLoading ||
+      (mode !== "create" && (mode !== "edit" || !selected))
+    )
+      return;
+    setDraft((current) => ({ ...current, error: "" }));
+    saveAction.submit({
+      values: deviceInput(values),
+      original: mode === "create" ? null : selected,
+    });
+  };
+
+  const deleteDevice = () => {
+    if (isBusy() || recoveryRequired || !selected || detailLoading) return;
+    setDetailError("");
+    deleteAction.submit(selected);
+  };
 
   return (
     <DevicesContext.Provider
       value={{
         devices,
-        filtered,
+        filtered: devices,
         selected,
+        selectedId: mode !== null && mode !== "create" ? selectedId : null,
         mode,
         query,
         type,
         statusFilter,
         availabilityFilter,
+        setQuery,
+        setType,
         setStatusFilter,
         setAvailabilityFilter,
         notice,
+        error,
+        detailError: detailError || deleteAction.error?.error || "",
+        saveError: saveAction.error?.error ?? "",
+        fields: saveAction.error?.fields ?? {},
+        loading,
+        detailLoading,
+        pending,
+        recoveryRequired,
+        hasMore: next !== null,
+        reload,
+        loadMore: () => {
+          if (!loading && next) void readPage(next);
+        },
+        refreshDetail: () => {
+          if (!isBusy()) {
+            reload();
+            const id = mode === "create" ? draft.id.trim() : selectedId;
+            if (id) void readDetail(id, true);
+          }
+        },
         deleting,
+        setDeleting: (value) => {
+          if (!isBusy()) setDeleting(value);
+        },
         draft,
-        selectedId: mode !== null && mode !== "create" ? selectedId : null,
-        setQuery,
-        setType,
-        setDeleting,
-        save,
-        close,
-        deleteDevice,
-        updateDraft: (values) =>
-          setDraft((current) => ({ ...current, ...values })),
+        updateDraft: (values) => {
+          if (!isBusy()) setDraft((current) => ({ ...current, ...values }));
+        },
         selectDevice: (device) => {
-          resetDraft();
+          if (isBusy()) return;
           setSelectedId(device.id);
+          setSelected(null);
           setMode("view");
+          setDeleting(false);
+          setDraft(emptyDraft());
+          resetActions();
           setNotice("");
+          void readDetail(device.id);
         },
         openCreate: () => {
-          setDraft({ ...emptyDraft(), id: crypto.randomUUID() });
+          if (isBusy()) return;
+          detailRequest.current++;
+          setSelectedId(null);
+          setDetailLoading(false);
+          setDetailError("");
+          resetActions();
+          setDraft(emptyDraft());
           setMode("create");
           setNotice("");
         },
         openEdit: () => {
-          if (selected) {
-            setDraft({ ...selected, error: "" });
+          if (!isBusy() && !detailLoading && !detailError && selected) {
+            setDraft({
+              ...selected,
+              brand: selected.brand ?? "",
+              model: selected.model ?? "",
+              serial_no: selected.serial_no ?? "",
+              error: "",
+            });
+            resetActions();
             setMode("edit");
           }
         },
         requestDelete: () => {
-          if (selected) setDeleting(true);
+          if (!isBusy() && !detailLoading && !detailError && selected)
+            setDeleting(true);
         },
         cancelForm: () => {
-          resetDraft();
-          setMode(mode === "edit" ? "view" : null);
+          if (!isBusy()) {
+            setDraft(emptyDraft());
+            resetActions();
+            setMode(mode === "edit" ? "view" : null);
+          }
         },
-        clearFilters: () => {
-          setStatusFilter("all");
-          setAvailabilityFilter("all");
-          setQuery("");
-          setType("all");
-        },
+        save,
+        close,
+        deleteDevice,
+        clearFilters,
       }}
     >
       {children}
     </DevicesContext.Provider>
   );
-}
+};

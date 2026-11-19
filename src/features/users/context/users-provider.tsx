@@ -1,99 +1,250 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { roleOptions } from "@/features/users/constant/users";
-import type { User } from "@/features/users/lib/types";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { roleOptions } from "../constant/users";
+import type { User } from "../lib/types";
+import type { UserInput, UserResult } from "../lib/contracts";
+import { listUsers } from "../actions/list-users";
+import { getUser } from "../actions/get-user";
+import { createUser } from "../actions/create-user";
+import { updateUser } from "../actions/update-user";
+import { setUserStatus } from "../actions/set-user-status";
 import { UsersContext, type UserDraft } from "./users-context";
-// Preview fixtures stay local until backend integration.
-const roles = [...roleOptions];
 
-const initialUsers: User[] = [
-  {
-    id: "2024-11-0001",
-    name: "Enrique Corpus",
-    username: "ecorpus",
-    role: "EXECUTIVE", status: "ACTIVE",
-  },
-  {
-    id: "2026-07-0001",
-    name: "Mathew Espejo",
-    username: "mespejo",
-    role: "IT", status: "ACTIVE",
-  },
-  {
-    id: "2026-07-0002",
-    name: "Isabella Cruz",
-    username: "icruz",
-    role: "AGENT", status: "ACTIVE",
-  },
-  {
-    id: "2026-07-0003",
-    name: "Gabriel Mendoza",
-    username: "gmendoza",
-    role: "AGENT", status: "ACTIVE",
-  },
-];
-
-const emptyDraft = (): UserDraft => ({ id: "", name: "", username: "", role: "AGENT", status: "ACTIVE", password: "", visible: false, error: "" });
-
-const emailFor = (username: string) => `${username}@gmail.com`;
-
+const emptyDraft = (): UserDraft => ({
+  id: "",
+  name: "",
+  username: "",
+  role: "AGENT",
+  status: "ACTIVE",
+  password: "",
+  repeatPassword: "",
+  operationId: "",
+  visible: false,
+  error: "",
+  fieldErrors: {},
+});
 export function UsersProvider({ children }: { children: ReactNode }) {
-  const [users, setUsers] = useState(initialUsers);
+  const router = useRouter();
+  const [users, setUsers] = useState<User[]>([]);
   const [draft, setDraft] = useState<UserDraft>(emptyDraft);
-  const resetDraft = () => setDraft(emptyDraft());
   const [query, setQuery] = useState("");
   const [role, setRole] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selected, setSelected] = useState<User | null>(null);
   const [mode, setMode] = useState<"view" | "edit" | "create" | null>(null);
-  const selected = users.find((user) => user.id === selectedId) ?? null;
-  const filtered = users.filter(
-    (user) =>
-      (role === "all" || user.role === role) &&
-      (statusFilter === "all" || user.status === statusFilter) &&
-      `${user.name} ${emailFor(user.username)}`
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()),
-  );
-  const close = () => { resetDraft(); setMode(null); };
-
-  function save(values: User) {
-    if (mode !== "create" && (mode !== "edit" || !selected)) return;
-    const creating = mode === "create";
-    const saved = {
-      ...values,
-      id: creating ? values.id : selected!.id,
+  const [loading, setLoading] = useState(true);
+  const [pending, setPending] = useState(false);
+  const [listError, setListError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [revision, setRevision] = useState(0);
+  const request = useRef(0);
+  const selection = useRef(0);
+  const busy = useRef(false);
+  useEffect(() => {
+    const generation = ++request.current;
+    const timer = setTimeout(async () => {
+      setLoading(true);
+      setListError("");
+      try {
+        const result = await listUsers({ query, role, status: statusFilter });
+        if (generation !== request.current) return;
+        if (result.ok) {
+          setUsers(result.users);
+          setNextCursor(result.next);
+        } else {
+          setUsers([]);
+          setNextCursor(null);
+          setListError(result.error);
+        }
+      } catch {
+        if (generation === request.current)
+          setListError("Unable to load users. Please retry.");
+      } finally {
+        if (generation === request.current) setLoading(false);
+      }
+    }, 250);
+    return () => {
+      clearTimeout(timer);
+      request.current = generation + 1;
     };
-    setUsers((current) =>
-      creating
-        ? [saved, ...current]
-        : current.map((user) => (user.id === saved.id ? saved : user)),
-    );
-    resetDraft();
-    setSelectedId(saved.id);
-    setMode("view");
-    if (creating) {
-      setQuery("");
-      setRole("all");
-      setStatusFilter("all");
+  }, [query, role, statusFilter, revision]);
+  async function loadMore() {
+    if (loading || !nextCursor) return;
+    const generation = request.current;
+    setLoading(true);
+    setListError("");
+    try {
+      const result = await listUsers({
+        query,
+        role,
+        status: statusFilter,
+        after: nextCursor,
+      });
+      if (generation !== request.current) return;
+      if (result.ok) {
+        setUsers((current) => [
+          ...current,
+          ...result.users.filter(
+            (user) => !current.some((item) => item.id === user.id),
+          ),
+        ]);
+        setNextCursor(result.next);
+      } else setListError(result.error);
+    } catch {
+      if (generation === request.current)
+        setListError("Unable to load more users. Retry.");
+    } finally {
+      if (generation === request.current) setLoading(false);
     }
   }
-
-  return <UsersContext.Provider value={{
-    users, roles, filtered, query, role, statusFilter, setStatusFilter, selected, mode, draft,
-    updateDraft: (values) => setDraft((current) => ({ ...current, ...values })),
-    selectedId: mode !== null && mode !== "create" ? selectedId : null,
-    setQuery, setRole, save, close,
-    toggleStatus: () => {
-      if (!selected) return;
-      setUsers((current) => current.map((user) => user.id === selected.id ? { ...user, status: user.status === "ACTIVE" ? "INACTIVE" : "ACTIVE" } : user));
-      resetDraft();
-    },
-    selectUser: (user) => { resetDraft(); setSelectedId(user.id); setMode("view"); },
-    openCreate: () => { setDraft({ ...emptyDraft(), id: crypto.randomUUID() }); setMode("create"); },
-    openEdit: () => { if (selected) { setDraft({ ...emptyDraft(), ...selected }); setMode("edit"); } },
-    cancelForm: () => { resetDraft(); setMode(mode === "edit" ? "view" : null); },
-    clearFilters: () => { setQuery(""); setRole("all"); setStatusFilter("all"); },
-  }}>{children}</UsersContext.Provider>;
+  function close() {
+    if (busy.current) return;
+    ++selection.current;
+    setDraft(emptyDraft());
+    setMode(null);
+    setActionError("");
+  }
+  async function selectUser(user: User) {
+    if (busy.current) return;
+    const generation = ++selection.current;
+    setSelected(user);
+    setMode("view");
+    setDraft(emptyDraft());
+    setActionError("");
+    try {
+      const result = await getUser(user.id);
+      if (generation !== selection.current) return;
+      if (result.ok) setSelected(result.user);
+      else setActionError(result.error);
+    } catch {
+      if (generation === selection.current)
+        setActionError("Unable to refresh this profile. Retry from the list.");
+    }
+  }
+  async function mutate(
+    operation: () => Promise<UserResult>,
+    creating = false,
+  ) {
+    if (busy.current) return;
+    busy.current = true;
+    ++selection.current;
+    setPending(true);
+    setActionError("");
+    try {
+      const result = await operation();
+      if (!result.ok) {
+        setDraft((current) => ({
+          ...current,
+          error: result.error,
+          fieldErrors: result.fields ?? {},
+        }));
+        setActionError(result.error);
+        if (result.user) setSelected(result.user);
+        if (result.partial) {
+          setRevision((value) => value + 1);
+          router.refresh();
+        }
+        return;
+      }
+      setSelected(result.user);
+      setDraft(emptyDraft());
+      setMode("view");
+      if (creating) {
+        setQuery("");
+        setRole("all");
+        setStatusFilter("all");
+      }
+      setRevision((value) => value + 1);
+      if (result.selfChanged) router.refresh();
+    } catch {
+      const message = creating
+        ? "The result could not be confirmed. Keep this form open and retry to reconcile the account."
+        : "The result could not be confirmed. Reload the profile before retrying.";
+      setDraft((current) => ({ ...current, error: message }));
+      setActionError(message);
+    } finally {
+      busy.current = false;
+      setPending(false);
+    }
+  }
+  function save(input: UserInput) {
+    if (mode === "create") return mutate(() => createUser(input), true);
+    if (mode === "edit" && selected)
+      return mutate(() => updateUser(input, selected));
+    return Promise.resolve();
+  }
+  return (
+    <UsersContext.Provider
+      value={{
+        users,
+        roles: [...roleOptions],
+        filtered: users,
+        query,
+        role,
+        statusFilter,
+        setStatusFilter,
+        selected,
+        mode,
+        draft,
+        pending,
+        loading,
+        listError,
+        actionError,
+        nextCursor,
+        loadMore,
+        retry: () => setRevision((value) => value + 1),
+        updateDraft: (values) =>
+          setDraft((current) => ({ ...current, ...values })),
+        selectedId: mode && mode !== "create" ? (selected?.id ?? null) : null,
+        setQuery,
+        setRole,
+        save,
+        close,
+        selectUser,
+        toggleStatus: () =>
+          selected
+            ? mutate(() =>
+                setUserStatus(
+                  selected,
+                  selected.status === "ACTIVE" ? "INACTIVE" : "ACTIVE",
+                  crypto.randomUUID(),
+                ),
+              )
+            : Promise.resolve(),
+        openCreate: () => {
+          if (busy.current) return;
+          ++selection.current;
+          setActionError("");
+          setDraft({ ...emptyDraft(), operationId: crypto.randomUUID() });
+          setMode("create");
+        },
+        openEdit: () => {
+          if (busy.current || !selected || actionError) return;
+          ++selection.current;
+          setDraft({
+            ...emptyDraft(),
+            ...selected,
+            operationId: crypto.randomUUID(),
+          });
+          setMode("edit");
+        },
+        cancelForm: () => {
+          if (busy.current) return;
+          setDraft(emptyDraft());
+          setActionError("");
+          setMode(mode === "edit" ? "view" : null);
+        },
+        clearFilters: () => {
+          setQuery("");
+          setRole("all");
+          setStatusFilter("all");
+        },
+      }}
+    >
+      {children}
+    </UsersContext.Provider>
+  );
 }

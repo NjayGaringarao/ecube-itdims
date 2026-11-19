@@ -2,26 +2,27 @@
 
 ## Feature Description
 
-Allows the signed-in user to edit their own profile picture and account details.
+Self-service profile, picture, and password editing for the signed-in active user.
 
 ## Capabilities
 
-- Edit picture, name, username, and password; user ID remains read-only.
-- Show Reset and Save only when fields differ from saved values.
-- Profile and password forms save and reset independently. Password actions appear when either field is filled; Save requires matching values and the password rule.
+- Persist name, username, picture replacement/removal, and password changes.
+- Keep user ID and role read-only; keep profile and password drafts/reset behavior independent.
+- Display stored private pictures and local previews through the shared `Picture` component.
+- Report partial outcomes and finish credential auditing without repeating the Auth change.
 
 ## Decomposition Rules
 
-The workspace composes the form. The provider owns saved records, drafts, validation, and actions. Components use the feature hook. Keep state independent from other features and preserve drafts across responsive changes.
+The workspace composes the forms and notifications. The provider owns snapshots, drafts, image intent, operation state, and replacement-upload progress. Components consume the feature hook. Actions authorize profile operations and coordinate credential recovery. Me binds its trusted picture policy on the server and consumes [Files](../files/README.md) for preparation, same-origin transport, verification, reads, and cleanup. Mount `Picture` directly in the form; upload state stays in Me rather than the shared presentation component.
 
 ## Data Flow
 
-Auth email and public profile -> draft -> validation -> save -> saved values.
+Verified identity -> profile and Files read -> independent drafts -> authorized action -> profile transaction/Auth operation -> authoritative result -> refreshed UI.
 
-Username is derived from Auth email; saving maps it to username@gmail.com. Never store passwords or username in the public profile. File selection is limited to profile images, independent of the general file storage model.
+Username comes from Auth email, not the public profile. Passwords are never persisted in application records or logs. The profile transaction delegates metadata finalization and cleanup scheduling to Files helpers while owning the picture reference. Those changes commit together. Profile auditing is trigger-based; confirmed Auth changes are logged explicitly.
 
-## Persistence Contract
+## Constraints
 
-The current implementation owns inline data and saves only for the mounted session. Auth updates and file uploads are not connected; passwords are validated and discarded.
+Keep editable snapshots stable during background refreshes and responsive resizing. Stale edits require review. Image restrictions belong to the profile flow, while FILE remains general. Storage cleanup is reference-aware and retryable; a failed cleanup does not undo a successful save. Auth and Storage cannot be rolled back as part of a database transaction, so partial and uncertain outcomes remain explicit.
 
-For integration, add nullable USER.picture_file_id referencing FILE.id. FILE supports all content types with id, bucket, path, original_name, mime_type, size_bytes, nullable uploaded_by referencing USER.id, and created_at. Enforce unique (bucket, path). Store object locations, not expiring URLs. A picture must reference an allowed image type; upload success supplies picture_file_id. File removal/replacement must account for other references before deleting stored objects.
+See [BP07](../../../docs/BP07-me-and-file-storage-integration-plan.md) for integration details, [BP11](../../../docs/BP11-profile-picture-transport-plan.md) for the app-origin transport, and [file maintenance](../../../scripts/maintenance/README.md) for cleanup execution.

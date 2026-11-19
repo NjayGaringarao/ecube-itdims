@@ -5,7 +5,14 @@ import { Button } from "@/components/ui/button";
 import { useUsers } from "@/features/users/context/use-users";
 
 export function UserProfile() {
-  const { selected: user, roles, toggleStatus, openEdit: onEdit } = useUsers();
+  const {
+    selected: user,
+    roles,
+    toggleStatus,
+    openEdit: onEdit,
+    pending,
+    actionError,
+  } = useUsers();
   if (!user) return null;
   return (
     <div className="flex flex-col gap-4">
@@ -24,12 +31,22 @@ export function UserProfile() {
           value={user.status === "ACTIVE" ? "Active" : "Inactive"}
         />
       </div>
+      {actionError && (
+        <p role="alert" className="text-sm text-destructive">
+          {actionError}
+        </p>
+      )}
       <div className="flex flex-row gap-2 self-end">
-        <Button variant="outline" onClick={onEdit}>
+        <Button
+          variant="outline"
+          disabled={pending || !!actionError}
+          onClick={onEdit}
+        >
           Edit user
         </Button>
         <Button
           variant={user.status === "ACTIVE" ? "destructive" : "secondary"}
+          disabled={pending}
           onClick={toggleStatus}
         >
           {user.status === "ACTIVE" ? "Disable user" : "Activate user"}
