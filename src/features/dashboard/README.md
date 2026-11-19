@@ -7,7 +7,7 @@ Provides a persisted dashboard appropriate to the signed-in user's role.
 ## Capabilities
 
 - IT/Executive: available-inventory counts for every device type and searchable, paginated device dialogs.
-- All roles: read-only linked bundles, assigned devices, and deployment locations, including shared and undeployed bundles.
+- All roles: read-only linked bundles, assigned devices, and deployment locations, including shared and undeployed bundles. Each deployed bundle shows the room grid and outlines its placement. On mobile, tapping the preview expands the interactive map below the app header.
 
 ## Decomposition Rules
 
@@ -26,7 +26,7 @@ Administrative availability is counted in the database. Personal membership is r
 - Availability requires no bundle link and inventory status; disposal records are excluded.
 - Card counts and dialog lists must use the same availability rule.
 - Supported types come from domain constants, not from loaded records. Failed counts never become zero counts.
-- Personal reads expose only linked bundles and their device/deployment projection. Raw management-table access and writes stay denied to TL/Agent.
+- Personal bundle reads require membership. Room maps expose same-room occupancy, deployment types, and the display names of workspaces, bundles, and linked members after checking membership in the selected bundle. Raw management-table access and writes stay denied to TL/Agent.
 - Errors use the shared Toast. Loaded-page counts are not presented as database totals. Dashboard reads generate no audit events.
 
-See [BP09](../../../docs/BP09-dashboard-integration-plan.md) for access and verification details.
+See [BP09](../../../docs/BP09-dashboard-integration-plan.md) and [BP10](../../../docs/BP10-dashboard-deployment-map-plan.md) for access and verification details.

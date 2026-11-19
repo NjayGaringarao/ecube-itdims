@@ -174,9 +174,11 @@ These decisions do not require additional entities in the ERD.
 
 IT/Executive see inventory counts by type and available-device lists. Availability requires both `device.bundle_id IS NULL` and `device.status = INVENTORY`; count/list reads use the same predicate, while concurrent changes are reconciled on subsequent reads.
 
-TL/Agent see read-only bundles explicitly linked through `USER_BUNDLE`, their devices, and nullable deployment/room details. Shared membership exposes the same bundle to each linked user; it does not expose the other members' profiles. Assigned devices retain their actual condition/status, including disposal states. Personal bundle pages are bounded by UUID cursor, with complete device projections per returned bundle.
+All roles see read-only bundles explicitly linked through `USER_BUNDLE`, their devices, and nullable deployment/room details. Shared membership exposes the same bundle to each linked user; it does not expose the other members' profiles. Assigned devices retain their actual condition/status, including disposal states. Personal bundle pages are bounded by UUID cursor, with complete device projections per returned bundle.
 
 The personal read RPC derives its actor from the verified session and active public profile. It accepts no user target and exposes only the approved projection. It adds no raw table policies or write permissions to TL/Agent. Removing membership or deactivating an account removes access on the next read. See [BP09](BP09-dashboard-integration-plan.md).
+
+For a deployed bundle, the dashboard room map requires an active account linked to that bundle. The map includes the room identity and name, the bundle's placement identity and coordinates, and the coordinates, type, workspace name, bundle name, and linked member display names for every placement in the same room. The projection omits member account details, devices, and unrelated rooms. Undeployed bundles have no room map. See [BP10](BP10-dashboard-deployment-map-plan.md).
 
 ## Bundle and deployment integration
 

@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState, type RefObject, type PointerEvent as ReactPointerEvent } from "react";
 import { GRID } from "@/features/deployment/constant/deployment";
 import { containsCell, fitViewport, screenToCell, zoomAt } from "@/features/deployment/lib/geometry";
-import type { Bounds, Cell, Deployment, Viewport } from "@/features/deployment/lib/types";
+import type { Bounds, Cell, MapPlacement, Viewport } from "@/features/deployment/lib/types";
 
 type Gesture =
   | { kind: "idle" | "blocked" }
-  | { kind: "press" | "pan"; start: Cell; view: Viewport; cell: Cell; sourceId: string | null; isTouch: boolean }
+  | { kind: "press" | "pan"; start: Cell; view: Viewport; cell: Cell }
   | { kind: "pinch"; midpoint: Cell; distance: number; view: Viewport }
   | { kind: "drag"; sourceId: string };
 export type DragPreview = { sourceId: string; point: Cell; target: Cell; isValid: boolean };
@@ -19,7 +19,7 @@ function minimumScale(bounds: Bounds, element: HTMLDivElement) {
 
 export function useMapGestures({ container, view, setView, bounds, placements, onSelect, onMove }: {
   container: RefObject<HTMLDivElement | null>; view: Viewport; setView: (view: Viewport) => void;
-  bounds: Bounds; placements: Deployment[]; onSelect: (cell: Cell) => void; onMove: (id: string, cell: Cell) => void;
+  bounds: Bounds; placements: MapPlacement[]; onSelect?: (cell: Cell) => void; onMove?: (id: string, cell: Cell) => void;
 }) {
   const [drag, setDrag] = useState<DragPreview | null>(null);
   const pointers = useRef(new Map<number, Cell>());
@@ -47,8 +47,8 @@ export function useMapGestures({ container, view, setView, bounds, placements, o
     }
     clearTimer();
     const cell = screenToCell(at, latest.current.view);
-    const source = latest.current.placements.find((item) => item.coordinate_x === cell.x && item.coordinate_y === cell.y);
-    gesture.current = { kind: "press", start: at, view: latest.current.view, cell, sourceId: source?.id ?? null, isTouch: event.pointerType === "touch" };
+    const source = latest.current.onMove && latest.current.placements.find((item) => item.coordinate_x === cell.x && item.coordinate_y === cell.y);
+    gesture.current = { kind: "press", start: at, view: latest.current.view, cell };
     if (source) timer.current = setTimeout(() => {
       if (gesture.current.kind !== "press" || pointers.current.size !== 1) return;
       gesture.current = { kind: "drag", sourceId: source.id };
@@ -68,7 +68,6 @@ export function useMapGestures({ container, view, setView, bounds, placements, o
     }
     if (active.kind === "press" && distance(at, active.start) > GRID.dragThreshold) {
       clearTimer();
-      if (active.isTouch) { gesture.current = { kind: "blocked" }; return; }
       gesture.current = { ...active, kind: "pan" };
     }
     const current = gesture.current;
@@ -84,10 +83,10 @@ export function useMapGestures({ container, view, setView, bounds, placements, o
     const active = gesture.current;
     clearTimer(); pointers.current.delete(event.pointerId);
     if (pointers.current.size === 0) {
-      if (active.kind === "press" && distance(at, active.start) <= GRID.dragThreshold && containsCell(latest.current.bounds, active.cell)) latest.current.onSelect(active.cell);
+      if (active.kind === "press" && distance(at, active.start) <= GRID.dragThreshold && containsCell(latest.current.bounds, active.cell)) latest.current.onSelect?.(active.cell);
       if (active.kind === "drag") {
         const target = screenToCell(at, latest.current.view);
-        if (containsCell(latest.current.bounds, target)) latest.current.onMove(active.sourceId, target);
+        if (containsCell(latest.current.bounds, target)) latest.current.onMove?.(active.sourceId, target);
       }
       gesture.current = { kind: "idle" };
     } else gesture.current = { kind: "blocked" };

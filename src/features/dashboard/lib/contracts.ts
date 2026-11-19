@@ -4,7 +4,8 @@ import {
   conditionTypes,
   deviceStatuses,
 } from "@/features/devices/constant/devices";
-import type { DashboardDevice, MyBundle } from "./types";
+import { deploymentTypes } from "@/features/deployment/constant/deployment";
+import type { BundleRoomMap, DashboardDevice, MyBundle } from "./types";
 
 export type DashboardFailure = {
   ok: false;
@@ -100,5 +101,50 @@ export const myBundle = (value: unknown): MyBundle => {
     name: text(row.name),
     devices: row.devices.map(dashboardDevice),
     deployment,
+  };
+};
+
+export const bundleRoomMap = (value: unknown): BundleRoomMap => {
+  const row = record(value);
+  const room = record(row.room);
+  const selected = record(row.selected);
+  const coordinate = (input: unknown) => {
+    if (typeof input !== "number" || !Number.isSafeInteger(input))
+      throw new Error("Invalid map coordinate");
+    return input;
+  };
+  const identifier = (input: unknown) => {
+    const id = text(input);
+    if (!uuidPattern.test(id)) throw new Error("Invalid map identifier");
+    return id;
+  };
+  if (!Array.isArray(row.placements)) throw new Error("Invalid room placements");
+  const placements = row.placements.map((input) => {
+    const placement = record(input);
+    const type = deploymentTypes.find((item) => item === placement.type);
+    if (!type) throw new Error("Invalid placement type");
+    const label = record(placement.label);
+    const x = coordinate(placement.coordinate_x);
+    const y = coordinate(placement.coordinate_y);
+    return {
+      id: `${x},${y}`,
+      type,
+      coordinate_x: x,
+      coordinate_y: y,
+      label: {
+        bundle: text(label.bundle),
+        deployment: text(label.deployment),
+        members: text(label.members),
+      },
+    };
+  });
+  const x = coordinate(selected.x);
+  const y = coordinate(selected.y);
+  if (!placements.some((placement) => placement.coordinate_x === x && placement.coordinate_y === y))
+    throw new Error("Highlighted placement missing from room");
+  return {
+    room: { id: identifier(room.id), name: text(room.name) },
+    selected: { id: identifier(selected.id), x, y },
+    placements,
   };
 };

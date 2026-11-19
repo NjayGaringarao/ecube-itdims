@@ -7,10 +7,51 @@ import { Toast } from "@/components/ui/toast";
 import { useDeployment } from "../context/use-deployment";
 
 const DeploymentWorkspace = () => {
-  const { notification, dismissNotification } = useDeployment();
+  const {
+    notification, dismissNotification, state, roomId, setRoom,
+    openCell, move, loading, pending, error, reload,
+  } = useDeployment();
+  const bundlesByPlacement = new Map(
+    state.bundles.map((bundle) => [bundle.deployment_id, bundle]),
+  );
+  const placements = state.deployments
+    .filter((placement) => placement.room_id === roomId)
+    .map((placement) => {
+      const bundle = bundlesByPlacement.get(placement.id);
+      if (!bundle) return placement;
+      const members = new Set(
+        state.userBundles
+          .filter((link) => link.bundle_id === bundle.id)
+          .map((link) => link.user_id),
+      );
+      return {
+        ...placement,
+        label: {
+          bundle: bundle.name,
+          deployment: placement.name,
+          members: state.users
+            .filter((user) => members.has(user.id))
+            .map((user) => user.name)
+            .filter(Boolean)
+            .join(", "),
+        },
+      };
+    });
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <DeploymentMap />
+      <DeploymentMap
+        mode="control"
+        roomId={roomId}
+        rooms={state.rooms}
+        placements={placements}
+        setRoom={setRoom}
+        openCell={openCell}
+        move={move}
+        loading={loading}
+        pending={pending}
+        error={error}
+        reload={reload}
+      />
       <ModalCreateDeployment />
       <ModalEditDeployment />
       {notification && (

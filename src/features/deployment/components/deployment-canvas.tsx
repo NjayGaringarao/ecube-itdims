@@ -7,10 +7,9 @@ import { visibleCells } from "@/features/deployment/lib/geometry";
 import type {
   Bounds,
   Cell,
-  Deployment,
+  MapPlacement,
   Viewport,
 } from "@/features/deployment/lib/types";
-import type { Bundle, BundleWithRelations } from "@/features/bundles/lib/types";
 import type { DragPreview } from "@/features/deployment/hooks/use-map-gestures";
 
 type Props = {
@@ -18,8 +17,9 @@ type Props = {
   height: number;
   bounds: Bounds;
   view: Viewport;
-  deployments: Deployment[];
-  bundles: (Bundle & Pick<BundleWithRelations, "users">)[];
+  deployments: MapPlacement[];
+  mode: "control" | "view";
+  highlight: Cell | null;
   drag: DragPreview | null;
   focused: Cell | null;
 };
@@ -29,7 +29,8 @@ const DeploymentCanvas = ({
   bounds,
   view,
   deployments,
-  bundles,
+  mode,
+  highlight,
   drag,
   focused,
 }: Props) => {
@@ -40,11 +41,6 @@ const DeploymentCanvas = ({
       item,
     ]),
   );
-  const bundleByDeployment = new Map(
-    bundles
-      .filter((bundle) => bundle.deployment_id !== null)
-      .map((bundle) => [bundle.deployment_id!, bundle]),
-  );
   const source = deployments.find((item) => item.id === drag?.sourceId);
   return (
     <Stage width={width} height={height} listening={false}>
@@ -52,9 +48,8 @@ const DeploymentCanvas = ({
         <Group x={view.x} y={view.y} scaleX={view.scale} scaleY={view.scale}>
           {cells.map((cell) => {
             const deployment = occupied.get(`${cell.x},${cell.y}`);
-            const bundle = deployment
-              ? bundleByDeployment.get(deployment.id)
-              : undefined;
+            const isHighlighted =
+              highlight?.x === cell.x && highlight.y === cell.y;
             const isDropTarget =
               drag?.target.x === cell.x && drag?.target.y === cell.y;
             const isKeyboardFocused =
@@ -64,7 +59,7 @@ const DeploymentCanvas = ({
                 key={`${cell.x},${cell.y}`}
                 x={cell.x * GRID.cellSize}
                 y={cell.y * GRID.cellSize}
-                opacity={deployment?.id === drag?.sourceId ? 0.45 : 1}
+                opacity={drag && deployment?.id === drag.sourceId ? 0.45 : 1}
               >
                 <Rect
                   x={3}
@@ -80,13 +75,21 @@ const DeploymentCanvas = ({
                         : "#1e1e1e"
                   }
                   stroke={
-                    isDropTarget || isKeyboardFocused
-                      ? "#89c7ca"
-                      : deployment
-                        ? "#4e8588"
-                        : "#343a3a"
+                    isHighlighted
+                      ? "#f7cc63"
+                      : isDropTarget || isKeyboardFocused
+                        ? "#89c7ca"
+                        : deployment
+                          ? "#4e8588"
+                          : "#343a3a"
                   }
-                  strokeWidth={isDropTarget || isKeyboardFocused ? 2 : 1}
+                  strokeWidth={
+                    isHighlighted
+                      ? Math.max(5, 2 / view.scale)
+                      : isDropTarget || isKeyboardFocused
+                        ? 2
+                        : 1
+                  }
                 />
                 <Text
                   x={12}
@@ -96,7 +99,7 @@ const DeploymentCanvas = ({
                   fill="#ababab"
                   fontSize={11}
                 />
-                {deployment && bundle ? (
+                {deployment && (mode === "view" || deployment.label) ? (
                   <>
                     <DeploymentTypeIcon type={deployment.type} />
                     <Text
@@ -104,7 +107,10 @@ const DeploymentCanvas = ({
                       y={55}
                       width={GRID.cellSize - 50}
                       height={18}
-                      text={bundle.name}
+                      text={
+                        deployment.label?.bundle ??
+                        (deployment.type === "NETWORK" ? "Network" : "Workstation")
+                      }
                       fontSize={14}
                       fontStyle="bold"
                       fill="#f5f5f5"
@@ -116,7 +122,7 @@ const DeploymentCanvas = ({
                       y={75}
                       width={GRID.cellSize - 50}
                       height={28}
-                      text={deployment.name}
+                      text={deployment.label?.deployment ?? ""}
                       fill="#b6d3d4"
                       fontSize={11}
                       ellipsis
@@ -127,13 +133,9 @@ const DeploymentCanvas = ({
                       width={GRID.cellSize - 24}
                       height={14}
                       text={
-                        bundle.users
-                          .map((user) => user.name)
-                          .filter(Boolean)
-                          .join(", ") ||
-                        (deployment.type === "NETWORK"
-                          ? "NETWORK"
-                          : "WORKSTATION")
+                        deployment.label
+                          ? deployment.label.members || deployment.type
+                          : ""
                       }
                       fill="#ababab"
                       fontSize={9}
@@ -141,7 +143,7 @@ const DeploymentCanvas = ({
                       ellipsis
                     />
                   </>
-                ) : (
+                ) : mode === "control" ? (
                   <Text
                     x={12}
                     y={50}
@@ -151,7 +153,7 @@ const DeploymentCanvas = ({
                     fill="#6f8586"
                     fontSize={42}
                   />
-                )}
+                ) : null}
               </Group>
             );
           })}
@@ -169,7 +171,7 @@ const DeploymentCanvas = ({
               x={10}
               y={9}
               width={130}
-              text={bundleByDeployment.get(source.id)?.name ?? "Bundle"}
+              text={source.label?.bundle ?? "Bundle"}
               fill="#ffffff"
               fontSize={12}
             />

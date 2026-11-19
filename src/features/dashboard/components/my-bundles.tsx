@@ -1,13 +1,6 @@
 "use client";
 
 import { LoaderCircle, LocateOff } from "lucide-react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-} from "@/components/ui/card";
-import FieldView from "@/components/ui/field-view";
 import ListItemSmall from "@/components/ui/list-item-small";
 import { Button } from "@/components/ui/button";
 import { Toast } from "@/components/ui/toast";
@@ -15,6 +8,7 @@ import { DeviceIcon } from "@/features/shared/utils/device-icon";
 import { deviceLabel } from "@/features/shared/utils/device-label";
 import { enumLabel } from "@/features/shared/utils/enum-label";
 import { useUserDashboard } from "../context/use-user-dashboard";
+import { MyBundleRoomMap } from "./my-bundle-room-map";
 
 export const MyBundles = () => {
   const {
@@ -41,16 +35,18 @@ export const MyBundles = () => {
             aria-label={`Bundle ${bundle.name}`}
             className="border-border rounded-sm border bg-surface shadow-sm"
           >
-            <div className="h-[60vh] w-full bg-foreground/5 flex flex-col items-center justify-center ">
-              {/** Deployment Map */}
-
-              <div className="flex flex-row items-center justify-center gap-2 text-base text-muted-foreground">
-                <LocateOff size={32}/>
-                <p>Not Deployed</p>
-              </div>
+            <div className="flex h-[40vh] md:h-[60vh] w-full flex-col items-center justify-center bg-foreground/5">
+              {bundle.deployment ? (
+                <MyBundleRoomMap bundle={bundle} />
+              ) : (
+                <div className="flex items-center gap-2 text-base text-muted-foreground">
+                  <LocateOff aria-hidden size={32} />
+                  <p>Not Deployed</p>
+                </div>
+              )}
             </div>
 
-            <div className="flex flex-col gap-2 p-4">
+            <div className="flex flex-col gap-2 p-4 bg-foreground/5 border-t border-border">
               <h2 className="text-lg font-semibold">{bundle.name}</h2>
 
               <section

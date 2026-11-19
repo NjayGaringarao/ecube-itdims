@@ -359,6 +359,10 @@ export type Database = {
         Args: { p_actor: string; p_auth: string; p_id: string };
         Returns: Json;
       };
+      get_my_bundle_room_map: {
+        Args: { p_bundle_id: string };
+        Returns: Json;
+      };
       list_devices: {
         Args: {
           p_after?: string;
