@@ -7,11 +7,11 @@ Provides a persisted dashboard appropriate to the signed-in user's role.
 ## Capabilities
 
 - IT/Executive: available-inventory counts for every device type and searchable, paginated device dialogs.
-- TL/Agent: read-only linked bundles, assigned devices, and deployment locations, including shared and undeployed bundles.
+- All roles: read-only linked bundles, assigned devices, and deployment locations, including shared and undeployed bundles.
 
 ## Decomposition Rules
 
-- The server page conditionally mounts `admin-dashboard` or `user-dashboard` with its corresponding provider/context/hook.
+- Both dashboards render `MyBundles` under `UserDashboardProvider`. The server page mounts the inventory provider only for `admin-dashboard`.
 - Providers own saved reads, query/selection/pagination state, request coordination, and notifications. Feature-local hooks handle bounded pages and counts.
 - Components consume their view's feature hook; other features retain independent state and persistence ownership.
 

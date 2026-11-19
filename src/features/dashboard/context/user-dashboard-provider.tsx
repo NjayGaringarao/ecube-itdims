@@ -8,7 +8,6 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { useActor } from "@/features/app-shell/context/use-actor";
-import { canManage } from "@/features/app-shell/lib/access";
 import { listMyBundles } from "../actions/list-my-bundles";
 import { useDashboardPage } from "../hooks/use-dashboard-page";
 import type { DashboardFailure } from "../lib/contracts";
@@ -27,7 +26,7 @@ export const UserDashboardProvider = ({
     message: string;
   } | null>(null);
   const noticeId = useRef(0);
-  const enabled = !canManage(actor.role) && deniedOwner !== actor.auth_id;
+  const enabled = deniedOwner !== actor.auth_id;
   const onFailure = useCallback(
     (failure: DashboardFailure) => {
       if (failure.code === "access" || failure.code === "role-changed") {

@@ -203,7 +203,7 @@ SQL fixtures roll back, including audit/access/pagination checks. The opt-in bro
 
 ## Dashboard integration
 
-Follow [BP09](../docs/BP09-dashboard-integration-plan.md). The server conditionally mounts the manager Available Devices dashboard or the TL/Agent personal-bundle dashboard. Migration 934 adds `available_device_counts`; migration 935 adds `list_my_bundles`. Both were applied to the verified local stack without a reset. Use the normal authorized migration workflow for other targets.
+Follow [BP09](../docs/BP09-dashboard-integration-plan.md). All roles see their personal bundles. The server mounts Available Devices only for managers. Migration 934 adds `available_device_counts`; migration 935 adds `list_my_bundles`. Both were applied to the verified local stack without a reset. Use the normal authorized migration workflow for other targets.
 
 Manager counts and device lists include only unbundled devices with `INVENTORY` status. Counts cover the full dataset and every defined type; modal searches/pages reuse `list_devices` with availability/status fixed by the Dashboard action. Lists display loaded counts rather than aggregate totals.
 

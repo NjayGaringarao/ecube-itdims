@@ -11,13 +11,15 @@ import { canManage } from "@/features/app-shell/lib/access";
 const DashboardPage = async () => {
   const actor = await requireActor();
 
-  return canManage(actor.role) ? (
-    <DashboardProvider>
-      <AdminDashboard />
-    </DashboardProvider>
-  ) : (
+  return (
     <UserDashboardProvider>
-      <UserDashboard />
+      {canManage(actor.role) ? (
+        <DashboardProvider>
+          <AdminDashboard />
+        </DashboardProvider>
+      ) : (
+        <UserDashboard />
+      )}
     </UserDashboardProvider>
   );
 };

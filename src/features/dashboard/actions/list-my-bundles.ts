@@ -1,6 +1,5 @@
 "use server";
 import { getActor } from "@/features/app-shell/lib/actor";
-import { canManage } from "@/features/app-shell/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { myBundle, validMyBundlesQuery } from "../lib/contracts";
 import { dashboardFailure } from "../lib/server/access";
@@ -17,7 +16,6 @@ export const listMyBundles = async (
   try {
     const actor = await getActor();
     if (!actor) return dashboardFailure("access");
-    if (canManage(actor.role)) return dashboardFailure("role-changed");
     if (!validMyBundlesQuery(input)) return dashboardFailure("invalid");
     const client = await createClient();
     const { data, error } = await client.rpc("list_my_bundles", {
