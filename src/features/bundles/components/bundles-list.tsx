@@ -8,6 +8,7 @@ import { LoadMoreButton } from "@/components/ui/load-more-button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useBundles } from "@/features/bundles/context/use-bundles";
+import { BundlesExportButton } from "./bundles-export-button";
 
 export const BundlesList = () => {
   const {
@@ -58,6 +59,10 @@ export const BundlesList = () => {
           <option value="deployed">Deployed</option>
           <option value="undeployed">Undeployed</option>
         </Select>
+        <BundlesExportButton
+          query={query}
+          deploymentFilter={deploymentFilter}
+        />
       </div>
       <div className="min-h-0 flex-1 flex flex-col gap-0.5 overflow-y-auto">
         {filtered.map((bundle) => (

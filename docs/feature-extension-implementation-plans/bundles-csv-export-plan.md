@@ -1,6 +1,6 @@
 # Bundles CSV Export Plan
 
-Status — Proposed.
+Status — Implemented.
 
 Add a manager-only CSV export to the Bundles workspace. The export produces one row per bundle, includes every record matching the active bundle search and deployment filter, and groups official user/device assignments into a fixed, spreadsheet-friendly column layout. It does not depend on which bundle pages are currently loaded in the provider.
 

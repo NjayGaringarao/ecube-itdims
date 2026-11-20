@@ -358,6 +358,15 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      export_bundles: {
+        Args: {
+          p_actor: string;
+          p_filter?: string;
+          p_limit?: number;
+          p_query?: string;
+        };
+        Returns: Json;
+      };
       export_system_logs: {
         Args: {
           p_end?: string;

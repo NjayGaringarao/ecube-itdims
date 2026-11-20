@@ -2,13 +2,7 @@ import { formatLogDateForExport } from "./format";
 import { interpretSystemLog } from "./interpret";
 import { logTypeLabel } from "./format";
 import type { SystemLog } from "./types";
-
-const dangerousCell = /^[\t\r\n ]*[=+\-@]/;
-
-export const csvCell = (value: string) => {
-  const safe = dangerousCell.test(value) ? `'${value}` : value;
-  return `"${safe.replace(/"/g, '""')}"`;
-};
+import { csvDocument } from "@/features/shared/utils/csv";
 
 export function systemLogsCsv(logs: SystemLog[]) {
   const header = [
@@ -36,5 +30,5 @@ export function systemLogsCsv(logs: SystemLog[]) {
       log.id,
     ];
   });
-  return `\uFEFF${[header, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n")}`;
+  return csvDocument([header, ...rows]);
 }
