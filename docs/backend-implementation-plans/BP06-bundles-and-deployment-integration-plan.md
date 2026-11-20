@@ -94,7 +94,7 @@ The former combined bundle/deployment migration is replaced by individual transa
 
 - Update generated database types after schema/RPC changes, and align application contracts with the actual response shapes.
 - Update the database contract with the chosen concurrency and audit behavior. Update feature READMEs to remove obsolete fixture/reset and available-empty-deployment descriptions.
-- Update database setup/reference links and the roadmap to point to this plan. Keep remaining UI work in the [UI backlog](ui-backlog.md).
+- Update database setup/reference links and the roadmap to point to this plan. Keep remaining UI work in the [UI/UX enhancement backlog](../uiux-enhancement-implementation-plans/uiux-enhancement-backlog.md).
 - Edit original migrations only where the current initial-schema workflow permits it; use forward migrations for shared applied history. Do not reset data or rewrite migration history as part of implementation verification without authorization.
 
 ## Verification and completion criteria

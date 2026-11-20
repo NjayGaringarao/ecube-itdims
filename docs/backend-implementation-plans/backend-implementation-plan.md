@@ -2,7 +2,9 @@
 
 Integrate one complete feature at a time, starting with authentication and users. Keep feature providers as the boundary between the UI and backend so existing decomposed components remain useful.
 
-Current progress: BP07 is complete and accepted. [BP08: System Logs integration](BP08-system-logs-integration-plan.md) is implemented and verified. [BP09: Dashboard integration](BP09-dashboard-integration-plan.md) is implemented and verified, with user acceptance separate. [BP10 Dashboard Deployment Map](BP10-dashboard-deployment-map-plan.md) is implemented. [BP11 Profile Picture Transport](BP11-profile-picture-transport-plan.md) is planned. Borrowing and user-list pictures remain in the [UI backlog](ui-backlog.md).
+Current progress: BP07 is complete and accepted. [BP08: System Logs integration](BP08-system-logs-integration-plan.md) is implemented and verified. [BP09: Dashboard integration](BP09-dashboard-integration-plan.md) is implemented and verified, with user acceptance separate. [BP10 Dashboard Deployment Map](BP10-dashboard-deployment-map-plan.md) and [BP11 Profile Picture Transport](BP11-profile-picture-transport-plan.md) are implemented.
+
+The [UI/UX enhancement backlog](../uiux-enhancement-implementation-plans/uiux-enhancement-backlog.md) tracks borrowing and user profile pictures.
 
 ## Implementation order
 
