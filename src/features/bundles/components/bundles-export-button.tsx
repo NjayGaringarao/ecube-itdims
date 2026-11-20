@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Download, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Toast } from "@/components/ui/toast";
+import { downloadResponse } from "@/features/shared/utils/download-response";
 
 type Props = {
   query: string;
@@ -32,18 +33,7 @@ export function BundlesExportButton({ query, deploymentFilter }: Props) {
         return;
       }
 
-      const blob = await response.blob();
-      const disposition = response.headers.get("content-disposition") ?? "";
-      const filename =
-        disposition.match(/filename="([^"]+)"/)?.[1] ?? "bundles.csv";
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = filename;
-      document.body.append(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 0);
+      await downloadResponse(response, "bundles.csv");
     } catch {
       setError("Unable to export bundles. Please retry.");
     } finally {

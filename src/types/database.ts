@@ -367,6 +367,17 @@ export type Database = {
         };
         Returns: Json;
       };
+      export_devices: {
+        Args: {
+          p_actor: string;
+          p_availability?: string;
+          p_limit?: number;
+          p_query?: string;
+          p_status?: Database["public"]["Enums"]["device_status_enum"];
+          p_type?: Database["public"]["Enums"]["device_type_enum"];
+        };
+        Returns: Json;
+      };
       export_system_logs: {
         Args: {
           p_end?: string;
