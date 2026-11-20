@@ -6,7 +6,7 @@ import type { ActiveBorrowDevice, BorrowDevice, BorrowWorkspace } from "../lib/t
 export type BorrowContextValue = {
   workspace: BorrowWorkspace | null;
   source: string | null | undefined;
-  chooseSource: (source: string | null) => void;
+  chooseSource: (source: string | null | undefined) => void;
   devices: BorrowDevice[];
   chooseDevice: (device: BorrowDevice) => void;
   receiver: string;

@@ -1,4 +1,4 @@
--- Read eligible devices, receiving bundles, and active borrows in one snapshot.
+-- Read eligible devices, bundle member names, and active borrows in one snapshot.
 create or replace function public.borrow_workspace() returns jsonb
 language plpgsql stable security invoker set search_path = '' as $$
 begin
@@ -18,8 +18,16 @@ begin
         and not exists (select 1 from public.device_borrow x where x.device_id = d.id and x.resolved_at is null)
     ), '[]'::jsonb),
     'bundles', coalesce((
-      select jsonb_agg(jsonb_build_object('id', b.id, 'name', b.name) order by b.name, b.id)
+      select jsonb_agg(jsonb_build_object(
+        'id', b.id, 'name', b.name, 'users', coalesce(members.users, '[]'::jsonb)
+      ) order by b.name, b.id)
       from public.bundle b
+      left join lateral (
+        select jsonb_agg(jsonb_build_object('name', u.name) order by u.name, u.id) users
+        from public.user_bundle membership
+        join public."user" u on u.id = membership.user_id
+        where membership.bundle_id = b.id
+      ) members on true
     ), '[]'::jsonb),
     'active', coalesce((
       select jsonb_agg(jsonb_build_object(

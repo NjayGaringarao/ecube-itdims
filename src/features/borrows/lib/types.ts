@@ -24,7 +24,7 @@ export type ActiveBorrow = {
 
 export type BorrowWorkspace = {
   devices: BorrowDevice[];
-  bundles: { id: string; name: string }[];
+  bundles: { id: string; name: string; users: { name: string }[] }[];
   active: ActiveBorrow[];
 };
 

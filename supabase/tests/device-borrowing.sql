@@ -113,6 +113,12 @@ select pg_temp.check_result(
   not exists(select 1 from jsonb_array_elements(public.borrow_workspace()->'devices') d where d->>'id' like '__borrow_%'),
   'manager workspace shows active borrows and hides them in the picker');
 select pg_temp.check_result(
+  exists(select 1 from jsonb_array_elements(public.borrow_workspace()->'bundles') b
+    where b->>'name' = 'Borrow receiver' and b->'users' = '[{"name":"Borrow TL"}]'::jsonb)
+  and exists(select 1 from jsonb_array_elements(public.borrow_workspace()->'bundles') b
+    where b->>'name' = 'Borrow other' and b->'users' = '[]'::jsonb),
+  'manager bundle picker exposes member names and empty arrays for unassigned bundles');
+select pg_temp.check_result(
   not exists(select 1 from public.list_devices('__borrow_inventory', null, 'INVENTORY', 'available')) and
   exists(select 1 from public.list_devices('__borrow_inventory', null, 'INVENTORY', 'in-use')),
   'borrowed inventory is in use');
