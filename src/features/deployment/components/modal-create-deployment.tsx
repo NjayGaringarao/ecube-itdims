@@ -61,9 +61,9 @@ export const ModalCreateDeployment = () => {
           event.preventDefault();
           save();
         }}
-        className="space-y-5 p-4"
+        className="p-4"
       >
-        <fieldset disabled={pending} className="contents">
+        <fieldset disabled={pending} className="contents space-y-5">
           <div className="grid grid-cols-2 gap-3">
             <FieldView
               label="Room"
@@ -110,7 +110,7 @@ export const ModalCreateDeployment = () => {
               </Select>
             </div>
           </div>
-          <section className="space-y-3" aria-label="Selected bundle details">
+          <section className="space-y-2" aria-label="Selected bundle details">
             <h3 className="text-sm font-medium">Bundle</h3>
             {selected && (
               <ListItem

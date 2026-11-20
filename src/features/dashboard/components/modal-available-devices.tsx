@@ -35,8 +35,7 @@ export const ModalAvailableDevices = () => {
       onOpenChange={(open) => {
         if (!open) close();
       }}
-      title={`${label}`}
-      description="Unbundled devices with inventory status."
+      title={`Available ${label}`}
       variant="floating-medium"
     >
       <div className="space-y-4 p-4">
@@ -63,34 +62,35 @@ export const ModalAvailableDevices = () => {
               listType="modal"
             />
           ))}
+          {devicesHaveMore && (
+            <LoadMoreButton
+              loading={devicesLoadingMore}
+              disabled={devicesLoading}
+              onClick={loadMoreDevices}
+              className="w-full h-15"
+            />
+          )}
         </div>
         {devicesLoading && (
           <Loading label="Loading available devices" className="min-h-24" />
         )}
-        {!devicesLoading && !devicesLoadingMore && !devicesFailed && !selectedDevices.length && (
-          <div className="py-10 text-center" role="status">
-            <p className="font-medium">
-              {deviceSearch.trim()
-                ? "No matching devices"
-                : "No available devices"}
-            </p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {deviceSearch.trim()
-                ? "Try a different search."
-                : "There are no unbundled inventory devices of this type."}
-            </p>
-          </div>
-        )}
-        {devicesHaveMore && (
-          <LoadMoreButton
-            loading={devicesLoadingMore}
-            disabled={devicesLoading}
-            onClick={loadMoreDevices}
-          />
-        )}
-        <p role="status" className="text-xs text-muted-foreground">
-          {selectedDevices.length} devices loaded
-        </p>
+        {!devicesLoading &&
+          !devicesLoadingMore &&
+          !devicesFailed &&
+          !selectedDevices.length && (
+            <div className="py-10 text-center" role="status">
+              <p className="font-medium">
+                {deviceSearch.trim()
+                  ? "No matching devices"
+                  : "No available devices"}
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {deviceSearch.trim()
+                  ? "Try a different search."
+                  : "There are no unbundled inventory devices of this type."}
+              </p>
+            </div>
+          )}
       </div>
     </AppDialog>
   );
