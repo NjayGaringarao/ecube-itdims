@@ -4,6 +4,7 @@ import { SignInForm } from "@/features/app-shell/components/sign-in-form";
 import { getActor } from "@/features/app-shell/lib/actor";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { Loading } from "@/components/ui/loading";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const SignInPage = async ({
@@ -51,13 +52,7 @@ export default function Page(props: {
   searchParams: Promise<{ access?: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <p role="status" className="p-4">
-          Loading…
-        </p>
-      }
-    >
+    <Suspense fallback={<Loading />}>
       <SignInPage {...props} />
     </Suspense>
   );

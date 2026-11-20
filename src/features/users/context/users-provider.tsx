@@ -59,7 +59,7 @@ export function UsersProvider({ children }: { children: ReactNode }) {
   const [statusFilter, setStatusFilter] = useState("all");
   const [selected, setSelected] = useState<UserProfileRecord | null>(null);
   const [mode, setMode] = useState<"view" | "edit" | "create" | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loadingPage, setLoadingPage] = useState<"first" | "more" | null>("first");
   const [pending, setPending] = useState(false);
   const [listError, setListError] = useState("");
   const [actionError, setActionError] = useState("");
@@ -81,7 +81,7 @@ export function UsersProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const generation = ++request.current;
     const timer = setTimeout(async () => {
-      setLoading(true);
+      setLoadingPage("first");
       setListError("");
       const version = pictureVersion.current;
       try {
@@ -99,7 +99,7 @@ export function UsersProvider({ children }: { children: ReactNode }) {
         if (generation === request.current)
           setListError("Unable to load users. Please retry.");
       } finally {
-        if (generation === request.current) setLoading(false);
+        if (generation === request.current) setLoadingPage(null);
       }
     }, 250);
     return () => {
@@ -108,10 +108,10 @@ export function UsersProvider({ children }: { children: ReactNode }) {
     };
   }, [query, role, statusFilter, revision]);
   async function loadMore() {
-    if (loading || !nextCursor) return;
+    if (loadingPage || !nextCursor) return;
     const generation = request.current;
     const version = pictureVersion.current;
-    setLoading(true);
+    setLoadingPage("more");
     setListError("");
     try {
       const result = await listUsers({
@@ -135,7 +135,7 @@ export function UsersProvider({ children }: { children: ReactNode }) {
       if (generation === request.current)
         setListError("Unable to load more users. Retry.");
     } finally {
-      if (generation === request.current) setLoading(false);
+      if (generation === request.current) setLoadingPage(null);
     }
   }
   function close() {
@@ -245,7 +245,8 @@ export function UsersProvider({ children }: { children: ReactNode }) {
         draft,
         ...picture,
         pending,
-        loading,
+        loading: loadingPage === "first",
+        loadingMore: loadingPage === "more",
         listError,
         actionError,
         nextCursor,

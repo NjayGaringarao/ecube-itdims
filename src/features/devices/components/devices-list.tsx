@@ -5,6 +5,8 @@ import { DeviceIcon } from "@/features/shared/utils/device-icon";
 import ListItemSmall from "@/components/ui/list-item-small";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { Loading } from "@/components/ui/loading";
+import { LoadMoreButton } from "@/components/ui/load-more-button";
 import { Input } from "@/components/ui/input";
 import { deviceTypes } from "@/features/devices/lib/types";
 import { deviceStatuses } from "@/features/devices/constant/devices";
@@ -13,6 +15,7 @@ import { useDevices } from "@/features/devices/context/use-devices";
 export const DevicesList = () => {
   const {
     loading,
+    loadingMore,
     error,
     pending,
     hasMore,
@@ -118,11 +121,7 @@ export const DevicesList = () => {
             }}
           />
         ))}
-        {loading && (
-          <p role="status" className="p-4 text-sm">
-            Loading devices...
-          </p>
-        )}
+        {loading && <Loading label="Loading devices" />}
         {error && (
           <div role="alert" className="p-4 text-sm text-destructive">
             {error}{" "}
@@ -132,16 +131,14 @@ export const DevicesList = () => {
           </div>
         )}
         {hasMore && (
-          <Button
-            variant="outline"
+          <LoadMoreButton
             className="h-14"
+            loading={loadingMore}
             disabled={loading}
             onClick={loadMore}
-          >
-            Load more
-          </Button>
+          />
         )}
-        {!loading && !error && !filtered.length && (
+        {!loading && !loadingMore && !error && !filtered.length && (
           <div className="py-12 text-center">
             <p className="font-medium">No devices found</p>
             <p className="mt-1 text-sm text-muted-foreground">

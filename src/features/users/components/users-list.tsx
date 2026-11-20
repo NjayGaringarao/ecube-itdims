@@ -3,6 +3,8 @@
 import { UserPlus } from "lucide-react";
 import ListItemSmall from "@/components/ui/list-item-small";
 import { Button } from "@/components/ui/button";
+import { Loading } from "@/components/ui/loading";
+import { LoadMoreButton } from "@/components/ui/load-more-button";
 import { Select } from "@/components/ui/select";
 import { userStatuses } from "@/features/users/constant/users";
 import { enumLabel } from "@/features/shared/utils/enum-label";
@@ -15,6 +17,7 @@ export function UsersList() {
     statusFilter,
     setStatusFilter,
     loading,
+    loadingMore,
     pending,
     listError,
     nextCursor,
@@ -92,7 +95,7 @@ export function UsersList() {
             }}
           />
         ))}
-        {loading && <p role="status">Loading users...</p>}
+        {loading && <Loading label="Loading users" />}
         {listError && (
           <div role="alert">
             <p>{listError}</p>
@@ -102,16 +105,14 @@ export function UsersList() {
           </div>
         )}
         {nextCursor && !listError && (
-          <Button
-            variant="outline"
+          <LoadMoreButton
             className="h-14"
+            loading={loadingMore}
             disabled={loading}
             onClick={() => void loadMore()}
-          >
-            Load more
-          </Button>
+          />
         )}
-        {!filtered.length && !loading && !listError && (
+        {!filtered.length && !loading && !loadingMore && !listError && (
           <div className="py-12 text-center">
             <p className="font-medium">No users found</p>
             <p className="mt-1 text-sm text-muted-foreground">

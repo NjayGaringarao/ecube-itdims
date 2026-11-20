@@ -1,8 +1,10 @@
 "use client";
 
-import { Package, Plus, RefreshCcw, RobotArm, User } from "lucide-react";
+import { Package, Plus, RobotArm, User } from "lucide-react";
 import ListItemSmall from "@/components/ui/list-item-small";
 import { Button } from "@/components/ui/button";
+import { Loading } from "@/components/ui/loading";
+import { LoadMoreButton } from "@/components/ui/load-more-button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useBundles } from "@/features/bundles/context/use-bundles";
@@ -12,6 +14,7 @@ export const BundlesList = () => {
     next,
     loadMore,
     loading,
+    loadingMore,
     error,
     pending,
     filtered,
@@ -81,27 +84,21 @@ export const BundlesList = () => {
             }
           />
         ))}
-        {loading && (
-          <p role="status" className="p-4 text-sm">
-            Loading bundles...
-          </p>
-        )}
+        {loading && <Loading label="Loading bundles" />}
         {error && (
           <p role="alert" className="p-4 text-sm text-destructive">
             {error}
           </p>
         )}
         {next && !error && (
-          <Button
-            variant="outline"
+          <LoadMoreButton
             className="h-14"
+            loading={loadingMore}
             disabled={loading}
             onClick={loadMore}
-          >
-            <RefreshCcw /> Load more
-          </Button>
+          />
         )}
-        {!loading && !error && !filtered.length && (
+        {!loading && !loadingMore && !error && !filtered.length && (
           <div className="py-12 text-center">
             <p className="font-medium">No bundles found</p>
             <p className="mt-1 text-sm text-muted-foreground">

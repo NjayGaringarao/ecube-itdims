@@ -30,6 +30,7 @@ export type UsersContextValue = {
   reloadPicture: () => Promise<void>;
   pending: boolean;
   loading: boolean;
+  loadingMore: boolean;
   listError: string;
   actionError: string;
   nextCursor: string | null;

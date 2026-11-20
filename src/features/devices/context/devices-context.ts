@@ -25,6 +25,7 @@ export type DevicesContextValue = {
   saveError: string;
   fields: Partial<Record<keyof Device, string>>;
   loading: boolean;
+  loadingMore: boolean;
   detailLoading: boolean;
   pending: boolean;
   recoveryRequired: boolean;

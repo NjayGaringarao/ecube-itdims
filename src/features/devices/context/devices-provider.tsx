@@ -41,7 +41,7 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [detailError, setDetailError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loadingPage, setLoadingPage] = useState<"first" | "more" | null>("first");
   const [detailLoading, setDetailLoading] = useState(false);
   const [next, setNext] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
@@ -61,7 +61,7 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
   const readPage = useCallback(
     async (after?: string) => {
       const request = ++listRequest.current;
-      setLoading(true);
+      setLoadingPage(after ? "more" : "first");
       setError("");
       try {
         const result = await listDevices({
@@ -89,7 +89,7 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
         if (request === listRequest.current)
           setError("Unable to load devices. Please retry.");
       } finally {
-        if (request === listRequest.current) setLoading(false);
+        if (request === listRequest.current) setLoadingPage(null);
       }
     },
     [query, type, statusFilter, availabilityFilter],
@@ -256,14 +256,15 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
         detailError: detailError || deleteAction.error?.error || "",
         saveError: saveAction.error?.error ?? "",
         fields: saveAction.error?.fields ?? {},
-        loading,
+        loading: loadingPage === "first",
+        loadingMore: loadingPage === "more",
         detailLoading,
         pending,
         recoveryRequired,
         hasMore: next !== null,
         reload,
         loadMore: () => {
-          if (!loading && next) void readPage(next);
+          if (!loadingPage && next) void readPage(next);
         },
         refreshDetail: () => {
           if (!isBusy()) {

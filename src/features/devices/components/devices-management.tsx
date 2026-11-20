@@ -1,6 +1,7 @@
 "use client";
 import { deviceLabel } from "@/features/shared/utils/device-label";
 import { Button } from "@/components/ui/button";
+import { Loading } from "@/components/ui/loading";
 import { Monitor } from "lucide-react";
 import { ManagementContainer } from "@/components/layout/management-container";
 import { useDevices } from "@/features/devices/context/use-devices";
@@ -51,7 +52,9 @@ const DevicesManagement = () => {
           },
           content: (
             <>
-              {detailLoading && <p role="status">Loading device details...</p>}
+              {detailLoading && (
+                <Loading label="Loading device details" className="min-h-24" />
+              )}
               {detailError && (
                 <p role="alert" className="text-sm text-destructive">
                   {detailError}

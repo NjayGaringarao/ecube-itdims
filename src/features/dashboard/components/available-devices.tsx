@@ -1,23 +1,17 @@
 "use client";
 
-import { ChevronRight, LoaderCircle } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import { Loading } from "@/components/ui/loading";
 import { DeviceIcon } from "@/features/shared/utils/device-icon";
 import { enumLabel } from "@/features/shared/utils/enum-label";
 import { useDashboard } from "@/features/dashboard/context/use-dashboard";
-import { useEffect, useState } from "react";
+import { cn } from "@/utils/style";
 
 export const AvailableDevices = () => {
   const { counts, countsLoading, selectType } = useDashboard();
-  const [availableCounts, setAvailableCounts] = useState(counts);
-
-  useEffect(() => {
-    if (counts)
-      setAvailableCounts(
-        counts
-          .filter(({ count }) => count > 0)
-          .sort((a, b) => a.type.localeCompare(b.type)),
-      );
-  }, [counts]);
+  const availableCounts = counts
+    ?.filter(({ count }) => count > 0)
+    .sort((a, b) => a.type.localeCompare(b.type));
 
   return (
     <section className="flex flex-col gap-2" aria-labelledby="available-devices-title">
@@ -27,7 +21,12 @@ export const AvailableDevices = () => {
         </h2>
       </div>
 
-      <div className="relative grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+      <div
+        className={cn(
+          "relative grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6",
+          countsLoading && "min-h-24",
+        )}
+      >
         {availableCounts?.map(({ type, count }) => (
           <button
             key={type}
@@ -55,13 +54,10 @@ export const AvailableDevices = () => {
           </button>
         ))}
         {countsLoading && (
-          <div
-            role="status"
-            className="absolute w-full flex flex-col items-center gap-2 text-sm text-muted-foreground"
-          >
-            <LoaderCircle aria-hidden className="size-4 animate-spin" />
-            Loading inventory counts...
-          </div>
+          <Loading
+            label="Loading inventory counts"
+            className="pointer-events-none absolute inset-0 bg-background/70"
+          />
         )}
       </div>
     </section>

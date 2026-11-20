@@ -1,8 +1,9 @@
 "use client";
 
-import { LoaderCircle, LocateOff } from "lucide-react";
+import { LocateOff } from "lucide-react";
 import ListItemSmall from "@/components/ui/list-item-small";
-import { Button } from "@/components/ui/button";
+import { Loading } from "@/components/ui/loading";
+import { LoadMoreButton } from "@/components/ui/load-more-button";
 import { Toast } from "@/components/ui/toast";
 import { DeviceIcon } from "@/features/shared/utils/device-icon";
 import { deviceLabel } from "@/features/shared/utils/device-label";
@@ -77,16 +78,10 @@ export const MyBundles = () => {
             </div>
           </div>
         ))}
-        {(loading || loadingMore) && (
-          <p
-            role="status"
-            className="flex items-center justify-center gap-2 p-6 text-sm text-muted-foreground"
-          >
-            <LoaderCircle aria-hidden className="size-4 animate-spin" />
-            Loading your bundles...
-          </p>
+        {loading && (
+          <Loading label="Loading your bundles" className="min-h-24" />
         )}
-        {!loading && !failed && !bundles.length && (
+        {!loading && !loadingMore && !failed && !bundles.length && (
           <p
             role="status"
             className="py-10 text-center text-sm text-muted-foreground"
@@ -96,14 +91,11 @@ export const MyBundles = () => {
         )}
       </div>
       {hasMore && (
-        <Button
-          type="button"
-          variant="outline"
-          disabled={loading || loadingMore}
+        <LoadMoreButton
+          loading={loadingMore}
+          disabled={loading}
           onClick={loadMore}
-        >
-          Load more
-        </Button>
+        />
       )}
 
       {notification && (
