@@ -6,14 +6,13 @@ Provides the application frame and navigation, with a feature boundary for authe
 
 ## Capabilities
 
-- Present application identity and route navigation.
-- Indicate the active workspace and adapt navigation to available screen space.
+- Show the active page name and icon alongside route navigation.
 - Authenticate username/password sessions and perform actual logout.
 - Resolve the active actor server-side and enforce IT/Executive management access; TL/Agent access Dashboard and My Profile.
 
 ## Decomposition Rules
 
-- The shell composes branding, navigation, workspace content, and account controls.
+- The shell composes the navigation header and workspace content.
 - Keep session and role logic within this feature as authentication is integrated.
 - Keep visual primitives in shared UI; workspace behavior belongs to its own feature.
 

@@ -10,15 +10,16 @@ import { Popover } from "radix-ui";
 import {
   Boxes,
   LayoutDashboard,
-  LayoutGrid,
   Monitor,
   ScrollText,
   Users,
   MapPin,
   UserRound,
   LogOut,
+  Menu,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import AppBrand from "./app-brand";
 
 const navigationItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -35,32 +36,47 @@ export function AppNavigation() {
   const [logoutState, logoutAction, logoutPending] = useActionState(signOut, { error: "" });
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const visibleItems = navigationItems.filter(({ href }) =>
+    canAccessPage(actor.role, href),
+  );
+  const activePage = visibleItems.find(
+    ({ href }) => pathname === href || pathname.startsWith(`${href}/`),
+  );
 
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          aria-label="Open navigation"
-          title="Navigation"
-        >
-          <LayoutGrid className="size-6" />
-        </Button>
-      </Popover.Trigger>
+      <header className="flex min-h-16 shrink-0 items-center gap-4 bg-surface px-4 py-3 shadow sm:px-6">
+        {activePage && (
+          <p className="flex min-w-0 items-center gap-2 text-xl font-semibold">
+            <activePage.icon aria-hidden className="size-6 shrink-0 text-primary" />
+            <span className="truncate">{activePage.label}</span>
+          </p>
+        )}
+        <Popover.Trigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="ml-auto"
+            aria-label="Open navigation"
+            title="Navigation"
+          >
+            <Menu className="size-6" />
+          </Button>
+        </Popover.Trigger>
+      </header>
       <Popover.Portal>
         <Popover.Content
           align="end"
           sideOffset={8}
           collisionPadding={12}
           aria-label="Application navigation"
-          className="z-50 w-56 max-w-[calc(100vw-24px)] rounded-sm border border-border bg-surface p-2 shadow-lg"
+          className="z-50 w-56 max-w-[calc(100vw-24px)] flex flex-col gap-4 rounded-sm border border-border bg-background/30 backdrop-blur-xs p-2 shadow-background shadow-lg"
         >
+          <AppBrand />
           <nav aria-label="Main navigation" className="flex flex-col gap-1">
-            {navigationItems.filter(item => canAccessPage(actor.role, item.href)).map(({ href, label, icon: Icon }) => {
-              const active =
-                pathname === href || pathname.startsWith(`${href}/`);
+            {visibleItems.map(({ href, label, icon: Icon }) => {
+              const active = activePage?.href === href;
               return (
                 <Button
                   key={href}
@@ -81,11 +97,18 @@ export function AppNavigation() {
             })}
             <div className="mt-1 border-t border-border pt-1">
               <form action={logoutAction}>
-              <Button type="submit" disabled={logoutPending} variant="ghost" className="w-full justify-start">
+                <Button
+                  type="submit"
+                  disabled={logoutPending}
+                  variant="ghost"
+                  className="w-full justify-start"
+                >
                   <LogOut className="size-4" />
                   {logoutPending ? "Signing out…" : "Logout"}
-              </Button>
-              {logoutState.error && <p role="alert" className="text-sm text-destructive">{logoutState.error}</p>}
+                </Button>
+                {logoutState.error && (
+                  <p role="alert" className="text-sm text-destructive">{logoutState.error}</p>
+                )}
               </form>
             </div>
           </nav>
