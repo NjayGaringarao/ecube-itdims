@@ -358,6 +358,17 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      export_system_logs: {
+        Args: {
+          p_end?: string;
+          p_limit?: number;
+          p_query?: string;
+          p_sort?: string;
+          p_start?: string;
+          p_type?: Database["public"]["Enums"]["system_log_type_enum"];
+        };
+        Returns: Json;
+      };
       available_device_counts: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -528,7 +539,12 @@ export type Database = {
         }[];
       };
       log_credentials: {
-        Args: { p_actor: string; p_id: string; p_operation: string };
+        Args: {
+          p_actor: string;
+          p_id: string;
+          p_kind: string;
+          p_operation: string;
+        };
         Returns: undefined;
       };
       move_deployment: {

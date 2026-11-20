@@ -3,7 +3,7 @@ export const instant = false;
 import { Suspense } from "react";
 import { Loading } from "@/components/ui/loading";
 import { requireManager } from "@/features/app-shell/lib/actor";
-import SystemLogsManagement from "@/features/system-logs/components/system-logs-management";
+import SystemLogsWorkspace from "@/features/system-logs/components/system-logs-workspace";
 import { SystemLogsProvider } from "@/features/system-logs/context/system-logs-provider";
 
 async function SystemLogsPage() {
@@ -11,7 +11,7 @@ async function SystemLogsPage() {
 
   return (
     <SystemLogsProvider>
-      <SystemLogsManagement />
+      <SystemLogsWorkspace />
     </SystemLogsProvider>
   );
 }

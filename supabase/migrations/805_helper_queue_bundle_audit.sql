@@ -13,14 +13,16 @@ set
 select
     jsonb_build_object(
         'actor_id',
-        actor_id,
+        context_row.actor_id,
+        'actor_name',
+        context_row.actor_name,
         'operation_id',
-        operation_id,
+        context_row.operation_id,
         'source',
-        source
+        context_row.source
     ) into context
 from
-    private.user_audit_context
+    private.user_audit_context context_row
 where
     transaction_id = txid_current()
     and backend_id = pg_backend_pid();
@@ -28,6 +30,8 @@ where
 if current_setting('role', true) = 'authenticated' then context := jsonb_build_object(
     'actor_id',
     private.actor_id(),
+        'actor_name',
+        (select name from public."user" where id = private.actor_id()),
     'source',
     'authenticated'
 );
@@ -38,6 +42,8 @@ context := coalesce(
     context,
     jsonb_build_object(
         'actor_id',
+        null,
+        'actor_name',
         null,
         'source',
 case

@@ -11,6 +11,8 @@ changes jsonb := '{}' :: jsonb;
 
 actor text;
 
+actor_name text;
+
 operation uuid;
 
 origin text;
@@ -52,7 +54,9 @@ if changes = '{}' :: jsonb then return null;
 
 end if;
 
-if request_role = 'authenticated' then actor := private.actor_id();
+if request_role = 'authenticated' then
+select id, name into actor, actor_name from public."user"
+where auth_id = auth.uid() and status = 'ACTIVE';
 
 if actor is null then raise exception 'Active actor required' using errcode = '42501';
 
@@ -62,13 +66,15 @@ origin := 'authenticated';
 
 else
 select
-  actor_id,
-  operation_id,
-  source into actor,
+  context.actor_id,
+  context.actor_name,
+  context.operation_id,
+  context.source into actor,
+  actor_name,
   operation,
   origin
 from
-  private.user_audit_context
+  private.user_audit_context context
 where
   transaction_id = txid_current()
   and backend_id = pg_backend_pid();
@@ -88,6 +94,8 @@ metadata := jsonb_build_object(
   target,
   'actor_id',
   actor,
+  'actor_name',
+  actor_name,
   'source',
   origin,
   'stage',

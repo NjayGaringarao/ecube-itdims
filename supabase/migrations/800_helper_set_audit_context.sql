@@ -3,6 +3,8 @@ create function private.set_audit_context(p_actor text, p_operation uuid, p_sour
 set
   search_path = '' as $$ declare previous jsonb;
 
+resolved_actor_name text;
+
 begin if p_source = 'me' then
  perform id from public."user" where id=p_actor and status='ACTIVE' for share;
  if not found then raise exception 'Active profile required' using errcode='42501'; end if;
@@ -24,17 +26,23 @@ or p_actor is not null then raise exception 'Invalid system audit attribution' u
 
 end if;
 
+if p_actor is not null then
+select name into strict resolved_actor_name from public."user" where id = p_actor;
+end if;
+
 select
   jsonb_build_object(
     'actor_id',
-    actor_id,
+    context.actor_id,
+    'actor_name',
+    context.actor_name,
     'operation_id',
-    operation_id,
+    context.operation_id,
     'source',
-    source
+    context.source
   ) into previous
 from
-  private.user_audit_context
+  private.user_audit_context context
 where
   transaction_id = txid_current()
   and backend_id = pg_backend_pid();
@@ -44,6 +52,7 @@ insert into
     transaction_id,
     backend_id,
     actor_id,
+    actor_name,
     operation_id,
     source
   )
@@ -52,12 +61,14 @@ values
     txid_current(),
     pg_backend_pid(),
     p_actor,
+    resolved_actor_name,
     p_operation,
     p_source
   ) on conflict (transaction_id, backend_id) do
 update
 set
   actor_id = excluded.actor_id,
+  actor_name = excluded.actor_name,
   operation_id = excluded.operation_id,
   source = excluded.source;
 
