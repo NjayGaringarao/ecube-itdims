@@ -13,12 +13,20 @@ select
             (
                 select
                     jsonb_agg(
-                        jsonb_build_object('user_id', u.user_id, 'created_at', u.created_at)
+                        jsonb_build_object(
+                            'user_id',
+                            u.user_id,
+                            'user_name',
+                            profile.name,
+                            'created_at',
+                            u.created_at
+                        )
                         order by
                             u.user_id
                     )
                 from
                     public.user_bundle u
+                    join public."user" profile on profile.id = u.user_id
                 where
                     u.bundle_id = b.id
             ),

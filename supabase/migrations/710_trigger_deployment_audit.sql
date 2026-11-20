@@ -7,6 +7,10 @@ target uuid;
 
 event public.system_log_type_enum;
 
+old_value jsonb;
+
+new_value jsonb;
+
 begin if tg_op = 'UPDATE'
 and new is not distinct
 from
@@ -22,14 +26,16 @@ end;
 select
     jsonb_build_object(
         'actor_id',
-        actor_id,
+        context_row.actor_id,
+        'actor_name',
+        context_row.actor_name,
         'operation_id',
-        operation_id,
+        context_row.operation_id,
         'source',
-        source
+        context_row.source
     ) into context
 from
-    private.user_audit_context
+    private.user_audit_context context_row
 where
     transaction_id = txid_current()
     and backend_id = pg_backend_pid();
@@ -37,6 +43,8 @@ where
 if current_setting('role', true) = 'authenticated' then context := jsonb_build_object(
     'actor_id',
     private.actor_id(),
+    'actor_name',
+    (select name from public."user" where id = private.actor_id()),
     'source',
     'authenticated'
 );
@@ -48,6 +56,8 @@ context := coalesce(
     jsonb_build_object(
         'actor_id',
         null,
+        'actor_name',
+        null,
         'source',
 case
             when current_setting('role', true) = 'service_role' then 'service-role'
@@ -55,6 +65,20 @@ case
         end
     )
 );
+
+if tg_op <> 'INSERT' then
+old_value := to_jsonb(old) || jsonb_build_object(
+    'room_name',
+    (select name from public.room where id = old.room_id)
+);
+end if;
+
+if tg_op <> 'DELETE' then
+new_value := to_jsonb(new) || jsonb_build_object(
+    'room_name',
+    (select name from public.room where id = new.room_id)
+);
+end if;
 
 event :=case
     tg_op
@@ -80,15 +104,9 @@ values
             'stage',
             'deployment',
             'old',
-case
-                when tg_op = 'INSERT' then null
-                else to_jsonb(old)
-            end,
+            old_value,
             'new',
-case
-                when tg_op = 'DELETE' then null
-                else to_jsonb(new)
-            end
+            new_value
         )
     );
 

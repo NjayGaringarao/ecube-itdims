@@ -68,6 +68,12 @@ export async function updateUser(
 
   const credentialsChanged =
     values.username !== original.username || input.password.length > 0;
+  const credentialKind =
+    values.username !== original.username && input.password
+      ? "username_and_password"
+      : values.username !== original.username
+        ? "username"
+        : "password";
 
   let partialError = "";
   if (credentialsChanged) {
@@ -79,6 +85,7 @@ export async function updateUser(
       app_metadata: {
         users_credentials_operation: input.operationId,
         users_credentials_actor: actor.id,
+        users_credentials_kind: credentialKind,
       },
     });
 
@@ -90,6 +97,7 @@ export async function updateUser(
         p_actor: actor.id,
         p_id: input.id,
         p_operation: input.operationId,
+        p_kind: credentialKind,
       });
       if (logged.error)
         partialError =
@@ -103,10 +111,24 @@ export async function updateUser(
       input.operationId &&
     auth.data.user.app_metadata.users_credentials_actor === actor.id
   ) {
+    const recoveredKind =
+      auth.data.user.app_metadata.users_credentials_kind;
+    if (
+      !["username", "password", "username_and_password"].includes(
+        recoveredKind,
+      )
+    )
+      return {
+        ok: false,
+        partial: true,
+        error:
+          "Credentials were updated, but their audit details cannot be recovered. Review the account before retrying.",
+      };
     const logged = await admin.rpc("log_credentials", {
       p_actor: actor.id,
       p_id: input.id,
       p_operation: input.operationId,
+      p_kind: recoveredKind,
     });
 
     if (logged.error)

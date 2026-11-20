@@ -10,6 +10,7 @@ import { LoadMoreButton } from "@/components/ui/load-more-button";
 import { Select } from "@/components/ui/select";
 import { useSystemLogs } from "@/features/system-logs/context/use-system-logs";
 import { formatLogDate, logTypeLabel } from "@/features/system-logs/lib/format";
+import { SystemLogsExportDialog } from "./system-logs-export-dialog";
 
 export const SystemLogsList = () => {
   const {
@@ -32,7 +33,14 @@ export const SystemLogsList = () => {
   } = useSystemLogs();
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
-      <h2 className="text-xl font-semibold">System logs</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-xl font-semibold">System logs</h2>
+        <SystemLogsExportDialog
+          query={query}
+          type={type}
+          sortOrder={sortOrder}
+        />
+      </div>
       <Input
         id="log-search"
         aria-label="Search system logs"

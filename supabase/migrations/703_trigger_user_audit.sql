@@ -12,6 +12,8 @@ changes jsonb := '{}' :: jsonb;
 
 actor text;
 
+actor_name text;
+
 operation uuid;
 
 origin text;
@@ -45,7 +47,9 @@ end if;
 
 if request_role = 'authenticated' then -- Ignore supplied audit context for authenticated clients; derive their actor.
 select
-  id into actor
+  id,
+  name into actor,
+  actor_name
 from
   public."user"
 where
@@ -60,13 +64,15 @@ origin := 'authenticated';
 
 else
 select
-  actor_id,
-  operation_id,
-  source into actor,
+  context.actor_id,
+  context.actor_name,
+  context.operation_id,
+  context.source into actor,
+  actor_name,
   operation,
   origin
 from
-  private.user_audit_context
+  private.user_audit_context context
 where
   transaction_id = txid_current()
   and backend_id = pg_backend_pid();
@@ -83,8 +89,12 @@ end if;
 metadata := jsonb_build_object(
   'user_id',
   new.id,
+  'user_name',
+  new.name,
   'actor_id',
   actor,
+  'actor_name',
+  actor_name,
   'source',
   origin,
   'stage',

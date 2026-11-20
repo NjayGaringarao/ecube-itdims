@@ -12,6 +12,7 @@ create table private.user_audit_context (
   transaction_id bigint not null,
   backend_id integer not null,
   actor_id text,
+  actor_name text,
   operation_id uuid,
   source text not null,
   primary key (transaction_id, backend_id)

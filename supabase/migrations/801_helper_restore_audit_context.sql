@@ -14,6 +14,7 @@ insert into
     transaction_id,
     backend_id,
     actor_id,
+    actor_name,
     operation_id,
     source
   )
@@ -22,6 +23,7 @@ values
     txid_current(),
     pg_backend_pid(),
     p_previous ->> 'actor_id',
+    p_previous ->> 'actor_name',
     (p_previous ->> 'operation_id') :: uuid,
     p_previous ->> 'source'
   );

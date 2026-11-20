@@ -23,6 +23,7 @@ begin
         'created_at', new.created_at,
         'resolved_at', new.resolved_at,
         'actor_id', context.actor_id,
+        'actor_name', context.actor_name,
         'operation_id', context.operation_id,
         'source', coalesce(context.source, 'manual-sql')
       )

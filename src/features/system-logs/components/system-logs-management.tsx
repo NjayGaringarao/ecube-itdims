@@ -20,7 +20,7 @@ const SystemLogsManagement = () => {
             <ScrollText className="mx-auto mb-3 size-8" />
             <p className="font-medium text-foreground">Select a system log</p>
             <p className="mt-1 text-sm">
-              View the recorded event and its metadata.
+              View the recorded event in readable language.
             </p>
           </div>
         }
