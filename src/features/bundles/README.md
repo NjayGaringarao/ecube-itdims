@@ -10,6 +10,7 @@ Groups devices and user assignments into named inventory bundles.
 - Create, view, edit, and delete bundles.
 - Add or remove user assignments and device links through searchable pickers.
 - Preserve or clear a deployment; use the Deployment map for new placements.
+- Export every bundle matching the active search and deployment filter as a manager-authorized CSV of users and official device assignments.
 
 ## Decomposition Rules
 
@@ -35,3 +36,5 @@ Draft assignments remain separate from saved relationships until submission. Pre
 - Persistence must enforce uniqueness, authorization, and relationship integrity.
 
 Reads use server-side search and cursor pagination. Providers keep local query/draft state; the database owns saved records. Refreshes preserve drafts, and writes compare the original bundle revision. Resolve a conflict by refreshing and reviewing/resetting the draft before saving again.
+
+CSV export uses a separate bounded read and never depends on the provider's loaded pages. Device columns use official `device.bundle_id` assignments: borrowed-out devices remain with their source bundle, borrowed-in devices are excluded from the receiver, and non-workstation types are retained in the `Others` column.

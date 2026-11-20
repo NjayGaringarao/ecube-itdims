@@ -12,6 +12,7 @@ import { deviceTypes } from "@/features/devices/lib/types";
 import { deviceStatuses } from "@/features/devices/constant/devices";
 import { enumLabel } from "@/features/shared/utils/enum-label";
 import { useDevices } from "@/features/devices/context/use-devices";
+import { DevicesExportButton } from "./devices-export-button";
 export const DevicesList = () => {
   const {
     loading,
@@ -97,6 +98,12 @@ export const DevicesList = () => {
           <option value="available">Available</option>
           <option value="in-use">On Use</option>
         </Select>
+        <DevicesExportButton
+          query={query}
+          type={type}
+          status={statusFilter}
+          availability={availabilityFilter}
+        />
       </div>
       <div className="min-h-0 flex-1 flex flex-col gap-0.5 overflow-y-auto pb-4">
         {filtered.map((device) => (

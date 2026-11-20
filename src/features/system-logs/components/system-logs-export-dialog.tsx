@@ -6,6 +6,7 @@ import { AppDialog } from "@/components/ui/app-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { downloadResponse } from "@/features/shared/utils/download-response";
 import type { SystemLogsQuery } from "../lib/contracts";
 
 type Props = Omit<SystemLogsQuery, "after"> & {
@@ -41,17 +42,7 @@ export function SystemLogsExportDialog({
         setError(failure?.error ?? "Unable to export system logs.");
         return;
       }
-      const blob = await response.blob();
-      const disposition = response.headers.get("content-disposition") ?? "";
-      const filename = disposition.match(/filename="([^"]+)"/)?.[1] ?? "system-logs.csv";
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = filename;
-      document.body.append(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 0);
+      await downloadResponse(response, "system-logs.csv");
       setError("");
       onOpenChange(false);
     } catch {
