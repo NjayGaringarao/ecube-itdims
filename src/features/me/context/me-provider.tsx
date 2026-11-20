@@ -16,12 +16,16 @@ import { preparePicture } from "../actions/prepare-picture";
 import { saveProfile } from "../actions/save-profile";
 import { savePassword as persistPassword } from "../actions/save-password";
 import { recoverCredentialAudit } from "../actions/recover-credential-audit";
-import { pictureMaxBytes, pictureMimeTypes } from "../constant/me";
+import {
+  pictureMaxBytes,
+  pictureMimeTypes,
+  pictureUploadProgress,
+  type PictureSaveProgress,
+} from "@/features/shared/lib/profile-picture";
 import type {
   MeDraft,
   MeSnapshot,
   CredentialRecovery,
-  PictureSaveProgress,
 } from "../lib/types";
 import { MeContext, type MeNotification } from "./me-context";
 export const MeProvider = ({ children }: { children: ReactNode }) => {
@@ -251,14 +255,7 @@ export const MeProvider = ({ children }: { children: ReactNode }) => {
           ({ loaded, total }) => {
             const expected = total ?? draft.picture?.size ?? null;
             if (!expected) return;
-            const percent = Math.min(
-              100,
-              Math.round((loaded / expected) * 100),
-            );
-            reportPictureProgress({
-              phase: percent >= 100 ? "confirming" : "uploading",
-              percent,
-            });
+            reportPictureProgress(pictureUploadProgress(loaded, expected));
           },
           controller.signal,
         );

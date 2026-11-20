@@ -1,7 +1,7 @@
 "use server";
 import { prepareUpload } from "@/features/files/actions/prepare-upload";
 import type { UploadInput } from "@/features/files/lib/types";
-import { profilePicturePolicy } from "../lib/server/picture-policy";
+import { profilePicturePolicy } from "@/features/shared/lib/server/profile-picture-policy";
 
 // Bind Me's trusted purpose; Files independently authorizes and prepares the upload.
 export const preparePicture = async (input: UploadInput) =>

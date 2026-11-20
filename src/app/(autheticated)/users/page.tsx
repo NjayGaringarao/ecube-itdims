@@ -6,10 +6,10 @@ import UsersManagement from "@/features/users/components/users-management";
 import { UsersProvider } from "@/features/users/context/users-provider";
 
 async function UsersPage() {
-  await requireManager();
+  const actor = await requireManager();
 
   return (
-    <UsersProvider>
+    <UsersProvider key={actor.auth_id}>
       <UsersManagement />
     </UsersProvider>
   );

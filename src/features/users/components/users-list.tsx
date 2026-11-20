@@ -1,6 +1,6 @@
 "use client";
 
-import { UserRound, UserPlus } from "lucide-react";
+import { UserPlus } from "lucide-react";
 import ListItemSmall from "@/components/ui/list-item-small";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -8,6 +8,7 @@ import { userStatuses } from "@/features/users/constant/users";
 import { enumLabel } from "@/features/shared/utils/enum-label";
 import { Input } from "@/components/ui/input";
 import { useUsers } from "@/features/users/context/use-users";
+import { UserPictureThumbnail } from "./user-picture-thumbnail";
 
 export function UsersList() {
   const {
@@ -90,7 +91,7 @@ export function UsersList() {
               roles.find((role) => role.id === user.role)?.type ??
               "Unknown role"
             } | ${enumLabel(user.status)}`}
-            icon={<UserRound className="size-6 text-background" />}
+            icon={<UserPictureThumbnail key={user.picture_file_id} fileId={user.picture_file_id} />}
             isSelected={selectedId === user.id}
             onClick={() => {
               onSelect(user);

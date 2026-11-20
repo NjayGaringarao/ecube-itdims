@@ -1,10 +1,10 @@
 "use client";
 import { createContext } from "react";
+import type { PictureSaveProgress } from "@/features/shared/lib/profile-picture";
 import type {
   MeDraft,
   MeProfile,
   CredentialRecovery,
-  PictureSaveProgress,
 } from "../lib/types";
 export type MeNotification = {
   id: number;

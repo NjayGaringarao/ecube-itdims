@@ -78,14 +78,20 @@ end loop;
 -- Reference rooms and logs have no client mutation grants.
 end $$;
 
-create policy file_read_own on public.file for
-select
-  to authenticated using (
-    uploaded_by = (
-      select
-        private.actor_id()
+-- A current profile picture belongs to its profile owner, including delegated uploads.
+create policy file_read_own on public.file for select to authenticated using (
+  (bucket <> 'profile-pictures' and uploaded_by = (select private.actor_id()))
+  or (
+    bucket = 'profile-pictures'
+    and exists (
+      select 1 from public."user" profile
+      where profile.auth_id = (select auth.uid())
+        and profile.status = 'ACTIVE'
+        and profile.picture_file_id = file.id
+        and split_part(file.path, '/', 1) = profile.auth_id::text
     )
-  );
+  )
+);
 
 grant
 insert

@@ -1,14 +1,14 @@
 # User Profile Pictures
 
-Status — Planned.
+Status — Implemented.
 
 Show current profile pictures in the `/users` list and View panel. In Edit, allow an active IT or Executive administrator to add a first picture or replace an existing one. Apply the existing Users access rules to the target, including inactive accounts. This UI/UX enhancement builds on the [Users workspace](../backend-implementation-plans/BP03-users-integration-plan.md) and [profile picture transport](../backend-implementation-plans/BP11-profile-picture-transport-plan.md).
 
 ## List, View, and Edit
 
 - **List.** Use the existing `ListItemSmall` icon slot for a fixed-size, lazy-loaded thumbnail. Use the user icon during loading and when a picture is absent or fails to load. Keep the thumbnail decorative because the row already identifies the user by name. The entire row still opens the profile.
-- **View.** Show the current image above the existing profile fields using `Picture` without edit options. Keep the user icon fallback and allow opening an available image at full size.
-- **Edit.** Place a picture section in the same position as View, with **Add picture** or **Change picture**, a local preview, and **Save picture** and **Cancel**. Give it an independent form alongside the existing account form. Enable picture submission only for a valid selection. Use the BP11 progress circle through transfer and save, with accessible status and the existing error presentation.
+- **View.** Use the shared My Profile picture presentation above the existing profile fields. Show the user icon fallback or let the administrator open the available image at full size.
+- **Edit.** Use the same picture section with **Add picture** or **Change picture** in its options menu. Show the local preview and the BP11 progress circle through transfer and save. Keep **Save picture** and **Cancel** in the independent picture form alongside the account form. Enable picture submission only for a valid selection.
 - Keep the selected file, original picture ID, progress, and errors in the Users provider, scoped to the editing session and target user. A layout switch between desktop panel and mobile dialog preserves the draft. Cancelling or changing the target discards it. A failed save preserves the selection for retry. A confirmed picture save clears its draft and updates the selected record and loaded list row while preserving unsaved account fields, filters, and pagination.
 
 ## Read projection and image delivery
@@ -33,3 +33,11 @@ Show current profile pictures in the `/users` list and View panel. In Edit, allo
 3. Connect the list, View, and Edit UI. Update the Users and Files READMEs and the database contract once the access and ownership changes are implemented.
 4. Verify list thumbnails, fallbacks, View and Edit on desktop and mobile, progress and retry, and picture-only saves that preserve unsaved account edits. Check filtering, pagination, and image refresh after a replacement, including a later My Profile edit by the target.
 5. Verify IT/Executive access and denial for TL, Agent, inactive actors, and anonymous requests to management reads and writes. Check foreign reservation IDs, wrong targets, revoked manager access mid-upload, direct mutation denial, invalid images, stale concurrent edits, transactional audit attribution, and cleanup after replacement or failure. Use rollback-only SQL, real local Storage and browser checks, TypeScript, ESLint, and a production build.
+
+## Implementation and verification
+
+Requester binding, target-owned picture reads and cleanup, and the Users picture projection are in their original migration definitions. The account update definition in 905 runs as a security definer so it can call the private audit helpers after its manager check. The reservation resolver in 813 and the replacement RPC in 947 have their own migrations.
+
+In Chrome against the production build on a LAN origin, IT and Executive users uploaded pictures. The IT test preserved unsaved account fields across a responsive layout switch and a picture save, measured progress during a throttled transfer, and retried a failed transfer. The checks covered pagination across 27 records and an 18.6 MiB upload. A 1.23 MB source produced a 3,138-byte, 112 × 112 WebP thumbnail. A failed thumbnail showed the fallback icon, and an account status change preserved the picture. The target opened and replaced a manager-uploaded picture in My Profile. A stale manager draft reloaded the current picture and retried, and invalid image contents preserved the saved picture.
+
+A fresh migration replay on isolated Supabase passed all seven rollback-only SQL suites and generated the same public database types. The SQL checks covered requester and target binding, active-role checks, audit attribution and rollback, and cleanup. The production build, TypeScript, and focused ESLint passed.

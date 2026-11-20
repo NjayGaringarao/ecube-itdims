@@ -1,12 +1,12 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import type { User } from "../lib/types";
+import type { UserProfileRecord } from "../lib/types";
 import { manager } from "../lib/server/action-helpers";
 
 export async function getUser(
   id: string,
-): Promise<{ ok: true; user: User } | { ok: false; error: string }> {
+): Promise<{ ok: true; user: UserProfileRecord } | { ok: false; error: string }> {
   if (!(await manager()))
     return { ok: false, error: "Management access required." };
 

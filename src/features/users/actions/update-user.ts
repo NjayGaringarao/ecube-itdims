@@ -120,7 +120,7 @@ export async function updateUser(
   // Use the trusted projection after a possible self-demotion; the next page request enforces the new access.
   const current = await admin
     .from("user")
-    .select("id,name,role,status")
+    .select("id,name,role,status,picture_file_id")
     .eq("id", input.id)
     .single();
 

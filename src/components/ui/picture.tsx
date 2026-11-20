@@ -12,6 +12,7 @@ export type PictureProps = {
   alt: string;
   size?: "sm" | "md" | "lg" | "xl";
   options?: ReactNode;
+  optionsDisabled?: boolean;
   className?: string;
   fallback?: ReactNode;
 };
@@ -22,10 +23,12 @@ function PictureImage({
   src,
   alt,
   className,
+  onError,
 }: {
   src: string | File;
   alt: string;
   className: string;
+  onError: () => void;
 }) {
   const ref = useRef<HTMLImageElement>(null);
   useEffect(() => {
@@ -36,13 +39,14 @@ function PictureImage({
   }, [src]);
 
   // Supports remote URLs and local File previews without an image optimization service.
-  // eslint-disable-next-line @next/next/no-img-element
   return (
+    // eslint-disable-next-line @next/next/no-img-element
     <img
       ref={ref}
       src={typeof src === "string" ? src : undefined}
       alt={alt}
       className={className}
+      onError={onError}
     />
   );
 }
@@ -53,11 +57,18 @@ export function Picture({
   alt,
   size = "md",
   options,
+  optionsDisabled,
   className,
   fallback,
 }: PictureProps) {
   const [open, setOpen] = useState(false);
+  const [failedSource, setFailedSource] = useState<string | File | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const source = src === failedSource ? null : src;
+  function onImageError() {
+    if (source) setFailedSource(source);
+    setOpen(false);
+  }
   const editable =
     options !== undefined && options !== null && options !== false;
 
@@ -66,17 +77,18 @@ export function Picture({
       <button
         ref={triggerRef}
         type="button"
-        aria-label={src ? "View " + alt : "No " + alt}
-        aria-haspopup={src ? "dialog" : undefined}
-        disabled={!src}
+        aria-label={source ? "View " + alt : "No " + alt}
+        aria-haspopup={source ? "dialog" : undefined}
+        disabled={!source}
         onClick={() => setOpen(true)}
         className="flex size-full items-center justify-center overflow-hidden rounded-sm border border-border bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default"
       >
-        {src ? (
+        {source ? (
           <PictureImage
-            src={src}
+            src={source}
             alt={alt}
             className="size-full object-cover"
+            onError={onImageError}
           />
         ) : (
           (fallback ?? <ImageIcon className="size-1/2 text-muted-foreground" />)
@@ -89,6 +101,7 @@ export function Picture({
               type="button"
               variant="outline"
               size="icon-sm"
+              disabled={optionsDisabled}
               className="absolute -right-2 -top-2 z-10 shadow-sm"
               aria-label={"Options for " + alt}
             >
@@ -111,7 +124,7 @@ export function Picture({
         </Popover.Root>
       )}
       <AppDialog
-        open={open && !!src}
+        open={open && !!source}
         onOpenChange={setOpen}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
@@ -120,12 +133,13 @@ export function Picture({
         title={alt}
         variant="floating-large"
       >
-        {src && (
+        {source && (
           <div className="flex items-center justify-center p-4">
             <PictureImage
-              src={src}
+              src={source}
               alt={alt}
               className="max-h-[70vh] max-w-full object-contain"
+              onError={onImageError}
             />
           </div>
         )}

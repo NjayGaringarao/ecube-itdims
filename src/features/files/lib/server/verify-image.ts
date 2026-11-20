@@ -1,5 +1,7 @@
 import sharp from "sharp";
 
+export const imageMaxPixels = 40_000_000;
+
 // Decode the full image, not only its header; cap total pixels to bound decompression work.
 export const verifyImage = async (
   bytes: Buffer,
@@ -22,7 +24,7 @@ export const verifyImage = async (
   try {
     const image = sharp(bytes, {
       animated: true,
-      limitInputPixels: 40000000,
+      limitInputPixels: imageMaxPixels,
       failOn: "warning",
     });
     

@@ -16,7 +16,3 @@ The feature should support these general expectations:
 - Every borrow action is logged through a database trigger, with administrator attribution handled by the audit log.
 
 The data model, detailed workflow, UI placement, and integration sequence will be defined when this feature is ready for planning, based on the app's state at that time.
-
-## User Profile Pictures
-
-The [User Profile Pictures plan](users-profile-pictures-plan.md) covers list thumbnails, full pictures in View, and administrator replacement in Edit.

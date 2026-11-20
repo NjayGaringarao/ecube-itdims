@@ -2,6 +2,8 @@
 
 import FieldView from "@/components/ui/field-view";
 import { Button } from "@/components/ui/button";
+import { ProfilePicture } from "@/features/shared/components/profile-picture";
+import { profilePictureUrl } from "@/features/shared/lib/profile-picture";
 import { useUsers } from "@/features/users/context/use-users";
 
 export function UserProfile() {
@@ -16,6 +18,10 @@ export function UserProfile() {
   if (!user) return null;
   return (
     <div className="flex flex-col gap-4">
+      <ProfilePicture
+        src={user.picture_file_id ? profilePictureUrl(user.picture_file_id) : null}
+        alt={`Profile picture for ${user.name}`}
+      />
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
         <FieldView label="User ID" value={user.id} />
         <FieldView label="Full name" value={user.name} />

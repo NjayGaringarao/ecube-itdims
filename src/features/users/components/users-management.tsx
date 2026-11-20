@@ -8,6 +8,7 @@ import { ManagementContainer } from "@/components/layout/management-container";
 import { UsersList } from "@/features/users/components/users-list";
 import { UserProfile } from "@/features/users/components/user-profile";
 import { UserForm } from "@/features/users/components/user-form";
+import { UserPictureEditor } from "@/features/users/components/user-picture-editor";
 
 export default function UsersManagement() {
   const { mode, selected, close } = useUsers();
@@ -46,10 +47,13 @@ export default function UsersManagement() {
 
             mode === "view" && selected ? (
               <UserProfile />
-            ) : mode === "create" || (mode === "edit" && selected) ? (
-              <UserForm
-                key={mode === "create" ? "create" : selected!.id}
-              />
+            ) : mode === "edit" && selected ? (
+              <div key={selected.id} className="flex flex-col gap-4">
+                <UserPictureEditor />
+                <UserForm />
+              </div>
+            ) : mode === "create" ? (
+              <UserForm key="create" />
             ) : null,
         }}
       />

@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext } from "react";
-import type { User, Role } from "@/features/users/lib/types";
+import type { User, Role, UserProfileRecord } from "@/features/users/lib/types";
+import type { PictureSaveProgress } from "@/features/shared/lib/profile-picture";
 import type { UserInput } from "../lib/contracts";
 
 export type UserDraft = UserInput & {
@@ -11,8 +12,22 @@ export type UserDraft = UserInput & {
   fieldErrors: Partial<Record<keyof User | "password", string>>;
 };
 
+export type UserPictureDraft = {
+  file: File | null;
+  originalPictureId: string | null;
+  error: string;
+  reloadRequired?: boolean;
+  uploadedId?: string;
+};
+
 export type UsersContextValue = {
   draft: UserDraft;
+  pictureDraft: UserPictureDraft | null;
+  pictureProgress: PictureSaveProgress | null;
+  choosePicture: (file: File) => void;
+  cancelPicture: () => void;
+  savePicture: () => Promise<void>;
+  reloadPicture: () => Promise<void>;
   pending: boolean;
   loading: boolean;
   listError: string;
@@ -21,19 +36,19 @@ export type UsersContextValue = {
   loadMore: () => Promise<void>;
   retry: () => void;
   updateDraft: (values: Partial<UserDraft>) => void;
-  users: User[];
+  users: UserProfileRecord[];
   roles: Role[];
-  filtered: User[];
+  filtered: UserProfileRecord[];
   query: string;
   role: string;
   statusFilter: string;
   setStatusFilter: (value: string) => void;
-  selected: User | null;
+  selected: UserProfileRecord | null;
   selectedId: string | null;
   mode: "view" | "edit" | "create" | null;
   setQuery: (value: string) => void;
   setRole: (value: string) => void;
-  selectUser: (user: User) => void;
+  selectUser: (user: UserProfileRecord) => void;
   openCreate: () => void;
   openEdit: () => void;
   close: () => void;

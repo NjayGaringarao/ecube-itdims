@@ -5,7 +5,7 @@ import {
   pictureBucket,
   pictureMaxBytes,
   pictureMimeTypes,
-} from "../../constant/me";
+} from "../profile-picture";
 
 // This server-bound purpose is never accepted as browser input.
 export const profilePicturePolicy: UploadPolicy = {

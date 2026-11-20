@@ -2,14 +2,16 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { createId } from "@/utils/create-id";
 import { roleOptions } from "../constant/users";
-import type { User } from "../lib/types";
+import type { User, UserProfileRecord } from "../lib/types";
 import type { UserInput, UserResult } from "../lib/contracts";
 import { listUsers } from "../actions/list-users";
 import { getUser } from "../actions/get-user";
 import { createUser } from "../actions/create-user";
 import { updateUser } from "../actions/update-user";
 import { setUserStatus } from "../actions/set-user-status";
+import { useUserPicture } from "../hooks/use-user-picture";
 import { UsersContext, type UserDraft } from "./users-context";
 
 const emptyDraft = (): UserDraft => ({
@@ -25,14 +27,37 @@ const emptyDraft = (): UserDraft => ({
   error: "",
   fieldErrors: {},
 });
+
+const accountFields = ({ id, name, username, role, status }: User): User => ({
+  id,
+  name,
+  username,
+  role,
+  status,
+});
+
+type PictureChange = { version: number; fileId: string | null };
+
+// An earlier list request may return after a picture save or refresh.
+const applyPictureChanges = (
+  records: UserProfileRecord[],
+  changes: Map<string, PictureChange>,
+  version: number,
+) => records.map((user) => {
+  const change = changes.get(user.id);
+  return change && change.version > version
+    ? { ...user, picture_file_id: change.fileId }
+    : user;
+});
+
 export function UsersProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const [users, setUsers] = useState<User[]>([]);
+  const [users, setUsers] = useState<UserProfileRecord[]>([]);
   const [draft, setDraft] = useState<UserDraft>(emptyDraft);
   const [query, setQuery] = useState("");
   const [role, setRole] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [selected, setSelected] = useState<User | null>(null);
+  const [selected, setSelected] = useState<UserProfileRecord | null>(null);
   const [mode, setMode] = useState<"view" | "edit" | "create" | null>(null);
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState(false);
@@ -43,16 +68,27 @@ export function UsersProvider({ children }: { children: ReactNode }) {
   const request = useRef(0);
   const selection = useRef(0);
   const busy = useRef(false);
+  const pictureVersion = useRef(0);
+  const pictureChanges = useRef(new Map<string, PictureChange>());
+
+  const { resetPicture, ...picture } = useUserPicture({
+    target: mode === "edit" ? selected : null,
+    busyRef: busy,
+    setPending,
+    onPictureChange: updatePictureReference,
+  });
+
   useEffect(() => {
     const generation = ++request.current;
     const timer = setTimeout(async () => {
       setLoading(true);
       setListError("");
+      const version = pictureVersion.current;
       try {
         const result = await listUsers({ query, role, status: statusFilter });
         if (generation !== request.current) return;
         if (result.ok) {
-          setUsers(result.users);
+          setUsers(applyPictureChanges(result.users, pictureChanges.current, version));
           setNextCursor(result.next);
         } else {
           setUsers([]);
@@ -74,6 +110,7 @@ export function UsersProvider({ children }: { children: ReactNode }) {
   async function loadMore() {
     if (loading || !nextCursor) return;
     const generation = request.current;
+    const version = pictureVersion.current;
     setLoading(true);
     setListError("");
     try {
@@ -85,9 +122,10 @@ export function UsersProvider({ children }: { children: ReactNode }) {
       });
       if (generation !== request.current) return;
       if (result.ok) {
+        const page = applyPictureChanges(result.users, pictureChanges.current, version);
         setUsers((current) => [
           ...current,
-          ...result.users.filter(
+          ...page.filter(
             (user) => !current.some((item) => item.id === user.id),
           ),
         ]);
@@ -104,15 +142,17 @@ export function UsersProvider({ children }: { children: ReactNode }) {
     if (busy.current) return;
     ++selection.current;
     setDraft(emptyDraft());
+    resetPicture();
     setMode(null);
     setActionError("");
   }
-  async function selectUser(user: User) {
+  async function selectUser(user: UserProfileRecord) {
     if (busy.current) return;
     const generation = ++selection.current;
     setSelected(user);
     setMode("view");
     setDraft(emptyDraft());
+    resetPicture();
     setActionError("");
     try {
       const result = await getUser(user.id);
@@ -151,6 +191,7 @@ export function UsersProvider({ children }: { children: ReactNode }) {
       }
       setSelected(result.user);
       setDraft(emptyDraft());
+      resetPicture();
       setMode("view");
       if (creating) {
         setQuery("");
@@ -173,9 +214,22 @@ export function UsersProvider({ children }: { children: ReactNode }) {
   function save(input: UserInput) {
     if (mode === "create") return mutate(() => createUser(input), true);
     if (mode === "edit" && selected)
-      return mutate(() => updateUser(input, selected));
+      return mutate(() => updateUser(input, accountFields(selected)));
     return Promise.resolve();
   }
+
+  function updatePictureReference(targetId: string, fileId: string | null) {
+    pictureChanges.current.set(targetId, { version: ++pictureVersion.current, fileId });
+    setSelected((current) =>
+      current?.id === targetId ? { ...current, picture_file_id: fileId } : current,
+    );
+    setUsers((current) =>
+      current.map((user) =>
+        user.id === targetId ? { ...user, picture_file_id: fileId } : user,
+      ),
+    );
+  }
+
   return (
     <UsersContext.Provider
       value={{
@@ -189,6 +243,7 @@ export function UsersProvider({ children }: { children: ReactNode }) {
         selected,
         mode,
         draft,
+        ...picture,
         pending,
         loading,
         listError,
@@ -208,9 +263,9 @@ export function UsersProvider({ children }: { children: ReactNode }) {
           selected
             ? mutate(() =>
                 setUserStatus(
-                  selected,
+                  accountFields(selected),
                   selected.status === "ACTIVE" ? "INACTIVE" : "ACTIVE",
-                  crypto.randomUUID(),
+                  createId(),
                 ),
               )
             : Promise.resolve(),
@@ -218,7 +273,8 @@ export function UsersProvider({ children }: { children: ReactNode }) {
           if (busy.current) return;
           ++selection.current;
           setActionError("");
-          setDraft({ ...emptyDraft(), operationId: crypto.randomUUID() });
+          setDraft({ ...emptyDraft(), operationId: createId() });
+          resetPicture();
           setMode("create");
         },
         openEdit: () => {
@@ -226,14 +282,16 @@ export function UsersProvider({ children }: { children: ReactNode }) {
           ++selection.current;
           setDraft({
             ...emptyDraft(),
-            ...selected,
-            operationId: crypto.randomUUID(),
+            ...accountFields(selected),
+            operationId: createId(),
           });
+          resetPicture();
           setMode("edit");
         },
         cancelForm: () => {
           if (busy.current) return;
           setDraft(emptyDraft());
+          resetPicture();
           setActionError("");
           setMode(mode === "edit" ? "view" : null);
         },
