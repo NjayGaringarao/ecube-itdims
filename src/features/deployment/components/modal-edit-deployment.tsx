@@ -54,13 +54,18 @@ export const ModalEditDeployment = () => {
     draft.device_ids.includes(device.id),
   );
 
+  const borrowedIn = state.devices.filter(
+    (device) => device.active_borrow?.receiving_bundle_id === draft.id,
+  );
+
   const availableUsers = state.users.filter(
     (user) => !draft.user_ids.includes(user.id),
   );
 
   const availableDevices = state.devices.filter(
     (device) =>
-      (device.bundle_id === null || device.bundle_id === draft.id) &&
+      !device.active_borrow &&
+      ((device.bundle_id === null && device.status === "INVENTORY") || device.bundle_id === draft.id) &&
       !draft.device_ids.includes(device.id),
   );
 
@@ -197,7 +202,10 @@ export const ModalEditDeployment = () => {
                   <ListItemSmall
                     key={device.id}
                     title={deviceLabel(device)}
-                    subtitle={[device.serial_no ?? "Not specified"]}
+                    subtitle={[
+                      device.serial_no ?? "Not specified",
+                      ...(device.active_borrow ? [`Borrowed Out to ${device.active_borrow.receiving_bundle_name}`] : []),
+                    ]}
                     icon={<DeviceIcon type={device.type} />}
                     annotations={
                       <Button
@@ -205,6 +213,8 @@ export const ModalEditDeployment = () => {
                         variant="ghost"
                         size="icon-sm"
                         aria-label={`Remove ${device.id}`}
+                        title={device.active_borrow ? "Return this device before removing it" : undefined}
+                        disabled={!!device.active_borrow}
                         onClick={() =>
                           updateDraft({
                             device_ids: draft.device_ids.filter(
@@ -230,6 +240,21 @@ export const ModalEditDeployment = () => {
                 />
               </div>
             </section>
+            {borrowedIn.length > 0 && (
+              <section className="space-y-2" aria-label="Borrow In">
+                <Label>Borrow In</Label>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {borrowedIn.map((device) => (
+                    <ListItemSmall
+                      key={device.id}
+                      title={deviceLabel(device)}
+                      subtitle={[`From ${device.active_borrow?.source_bundle_name ?? "unallocated inventory"}`]}
+                      icon={<DeviceIcon type={device.type} />}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
             <Button
               type="button"
               variant="outline"

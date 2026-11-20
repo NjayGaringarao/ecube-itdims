@@ -136,6 +136,7 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
       ),
     ),
     devices: devices.filter((device) => device.bundle_id === bundle.id),
+    borrowedIn: devices.filter((device) => device.active_borrow?.receiving_bundle_id === bundle.id),
   }));
   const [userFilter, setUserFilter] = useState("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -246,7 +247,8 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
   );
   const availableDevices = devices.filter(
     (device) =>
-      (device.bundle_id === null ||
+      !device.active_borrow &&
+      ((device.bundle_id === null && device.status === "INVENTORY") ||
         (mode === "edit" && device.bundle_id === selected?.id)) &&
       !draft.device_ids.includes(device.id),
   );
@@ -391,11 +393,13 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
           }));
           setChoosingDevice(false);
         },
-        removeDevice: (id) =>
+        removeDevice: (id) => {
+          if (devices.some((device) => device.id === id && device.active_borrow)) return;
           setDraft((current) => ({
             ...current,
             device_ids: current.device_ids.filter((value) => value !== id),
-          })),
+          }));
+        },
         clearSearch: () => {
           setDeploymentFilter("all");
           setQuery("");

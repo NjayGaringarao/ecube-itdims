@@ -9,6 +9,40 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      borrow: {
+        Row: {
+          id: string;
+          receiving_bundle_id: string;
+          source_bundle_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          receiving_bundle_id: string;
+          source_bundle_id?: string | null;
+        };
+        Update: {
+          id?: string;
+          receiving_bundle_id?: string;
+          source_bundle_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "borrow_receiving_bundle_id_fkey";
+            columns: ["receiving_bundle_id"];
+            isOneToOne: false;
+            referencedRelation: "bundle";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "borrow_source_bundle_id_fkey";
+            columns: ["source_bundle_id"];
+            isOneToOne: false;
+            referencedRelation: "bundle";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       bundle: {
         Row: {
           created_at: string;
@@ -116,6 +150,49 @@ export type Database = {
             columns: ["bundle_id"];
             isOneToOne: false;
             referencedRelation: "bundle";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      device_borrow: {
+        Row: {
+          borrow_id: string;
+          created_at: string;
+          device_id: string;
+          id: string;
+          request_id: string;
+          resolved_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          borrow_id: string;
+          created_at?: string;
+          device_id: string;
+          id?: string;
+          request_id: string;
+          resolved_at?: string | null;
+        };
+        Update: {
+          borrow_id?: string;
+          created_at?: string;
+          device_id?: string;
+          id?: string;
+          request_id?: string;
+          resolved_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "device_borrow_borrow_fk";
+            columns: ["borrow_id"];
+            isOneToOne: false;
+            referencedRelation: "borrow";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "device_borrow_device_fk";
+            columns: ["device_id"];
+            isOneToOne: false;
+            referencedRelation: "device";
             referencedColumns: ["id"];
           },
         ];
@@ -305,6 +382,10 @@ export type Database = {
       bootstrap_bundle: { Args: { p_values: Json }; Returns: Json };
       bootstrap_deployment: { Args: { p_values: Json }; Returns: Json };
       bootstrap_device: { Args: { p_values: Json }; Returns: undefined };
+      borrow_workspace: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       bundle_workspace: {
         Args: {
           p_actor: string;
@@ -317,6 +398,16 @@ export type Database = {
         Returns: Json;
       };
       claim_file_cleanup: { Args: { p_owner?: string }; Returns: Json };
+      create_borrow: {
+        Args: {
+          p_actor: string;
+          p_devices: string[];
+          p_id: string;
+          p_receiving: string;
+          p_source: string | null;
+        };
+        Returns: string;
+      };
       create_device: {
         Args: { p_actor: string; p_values: Json };
         Returns: undefined;
@@ -387,6 +478,8 @@ export type Database = {
       list_my_bundles: {
         Args: { p_after?: string; p_limit?: number };
         Returns: {
+          borrowed_in: Json;
+          borrowed_out: Json;
           deployment: Json;
           devices: Json;
           id: string;
@@ -479,6 +572,13 @@ export type Database = {
         };
         Returns: string;
       };
+      resolve_borrow: {
+        Args: {
+          p_actor: string;
+          p_id: string;
+        };
+        Returns: string;
+      };
       save_bundle: {
         Args: { p_actor: string; p_values: Json };
         Returns: string;
@@ -555,6 +655,8 @@ export type Database = {
         | "DEVICE_CREATED"
         | "DEVICE_UPDATED"
         | "DEVICE_DELETED"
+        | "BORROW_CREATED"
+        | "BORROW_RESOLVED"
         | "DEVICE_STATUS_CHANGED"
         | "BUNDLE_CREATED"
         | "BUNDLE_UPDATED"
@@ -718,6 +820,8 @@ export const Constants = {
         "DEVICE_CREATED",
         "DEVICE_UPDATED",
         "DEVICE_DELETED",
+        "BORROW_CREATED",
+        "BORROW_RESOLVED",
         "DEVICE_STATUS_CHANGED",
         "BUNDLE_CREATED",
         "BUNDLE_UPDATED",

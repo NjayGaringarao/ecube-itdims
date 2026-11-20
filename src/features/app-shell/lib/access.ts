@@ -15,7 +15,7 @@ export function canAccessPage(role: RoleEnum, path: string) {
     return true;
   return (
     canManage(role) &&
-    ["/users", "/devices", "/bundles", "/deployment", "/system-logs"].some(
+    ["/users", "/devices", "/bundles", "/borrows", "/deployment", "/system-logs"].some(
       (route) => path === route || path.startsWith(`${route}/`),
     )
   );

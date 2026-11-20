@@ -28,7 +28,10 @@ export const DeviceProfile = () => {
         <FieldView label="Model" value={device.model ?? "Not specified"} />
         <FieldView label="Serial number" value={device.serial_no ?? "Not specified"} />
         <FieldView label="Condition" value={enumLabel(device.condition)} />
-        <FieldView label="Bundle" value={device.bundle?.name ?? "Unassigned"} />
+        <FieldView label="Official bundle" value={device.bundle?.name ?? "Unassigned"} />
+        {device.currentBorrow && (
+          <FieldView label="Borrowed by" value={device.currentBorrow.receivingBundleName} />
+        )}
         <FieldView label="Status" value={enumLabel(device.status)} />
       </div>
       <div className="flex flex-wrap gap-2 self-end">

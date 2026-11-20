@@ -1,4 +1,4 @@
--- Literal substring search avoids PostgREST filter interpolation; ID provides a stable cursor.
+-- Literal substring search avoids PostgREST filter interpolation; ID provides a stable cursor. Active borrows count as in use.
 create function public.list_devices(
   p_query text default '',
   p_type public.device_type_enum default null,
@@ -47,6 +47,7 @@ select
 from
   public.device d
   left join public.bundle b on b.id = d.bundle_id
+  left join public.device_borrow x on x.device_id = d.id and x.resolved_at is null
 where
   (
     p_after is null
@@ -64,11 +65,11 @@ where
     p_availability = 'all'
     or (
       p_availability = 'available'
-      and d.bundle_id is null
+      and d.bundle_id is null and x.id is null and d.status = 'INVENTORY'
     )
     or (
       p_availability = 'in-use'
-      and d.bundle_id is not null
+      and (d.bundle_id is not null or x.id is not null)
     )
   )
   and strpos(

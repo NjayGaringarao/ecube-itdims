@@ -158,6 +158,8 @@ export const DeviceForm = () => {
           <Select
             id="device-status"
             value={status}
+            disabled={!!device?.currentBorrow}
+            aria-describedby={device?.currentBorrow ? "device-borrow-status-hint" : undefined}
             onChange={(event) =>
               updateDraft({ status: event.target.value as DeviceStatus })
             }
@@ -168,6 +170,11 @@ export const DeviceForm = () => {
               </option>
             ))}
           </Select>
+          {device?.currentBorrow && (
+            <p id="device-borrow-status-hint" className="text-xs text-muted-foreground">
+              Return this device before changing its status.
+            </p>
+          )}
         </div>
         {Object.entries(fields).map(([field, message]) => (
           <p key={field} role="alert" className="text-sm text-destructive">

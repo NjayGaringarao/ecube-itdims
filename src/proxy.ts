@@ -20,4 +20,4 @@ export async function proxy(request: NextRequest) {
   response.headers.set('Cache-Control', 'private, no-store');
   return response;
 }
-export const config = { matcher: ['/', '/dashboard/:path*', '/me/:path*', '/users/:path*', '/devices/:path*', '/bundles/:path*', '/deployment/:path*', '/system-logs/:path*'] };
+export const config = { matcher: ['/', '/dashboard/:path*', '/me/:path*', '/users/:path*', '/devices/:path*', '/bundles/:path*', '/borrows/:path*', '/deployment/:path*', '/system-logs/:path*'] };

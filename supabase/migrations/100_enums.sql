@@ -30,6 +30,8 @@ create type public.system_log_type_enum as enum (
     'DEVICE_CREATED',
     'DEVICE_UPDATED',
     'DEVICE_DELETED',
+  'BORROW_CREATED',
+  'BORROW_RESOLVED',
     'DEVICE_STATUS_CHANGED',
     'BUNDLE_CREATED',
     'BUNDLE_UPDATED',

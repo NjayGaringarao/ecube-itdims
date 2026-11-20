@@ -15,9 +15,10 @@ export const getDevice = async (id: string): Promise<DeviceResult> => {
   const { data, error } = await client
     .from("device")
     .select(
-      "id,type,brand,model,serial_no,condition,status,bundle_id,bundle:bundle!device_bundle_fk(id,name)",
+      "id,type,brand,model,serial_no,condition,status,bundle_id,bundle:bundle!device_bundle_fk(id,name),borrows:device_borrow!device_borrow_device_fk(borrow:borrow!device_borrow_borrow_fk(receiving_bundle:bundle!borrow_receiving_bundle_id_fkey(name)))",
     )
     .eq("id", id)
+    .is("borrows.resolved_at", null)
     .maybeSingle();
 
   if (error)
@@ -30,5 +31,13 @@ export const getDevice = async (id: string): Promise<DeviceResult> => {
       error: "This device no longer exists.",
     };
 
-  return { ok: true, device: data };
+  const { borrows, ...device } = data;
+  const receiver = borrows[0]?.borrow?.receiving_bundle;
+  return {
+    ok: true,
+    device: {
+      ...device,
+      currentBorrow: receiver ? { receivingBundleName: receiver.name } : undefined,
+    },
+  };
 };

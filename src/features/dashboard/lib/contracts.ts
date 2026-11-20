@@ -5,7 +5,7 @@ import {
   deviceStatuses,
 } from "@/features/devices/constant/devices";
 import { deploymentTypes } from "@/features/deployment/constant/deployment";
-import type { BundleRoomMap, DashboardDevice, MyBundle } from "./types";
+import type { BundleRoomMap, DashboardBorrow, DashboardDevice, MyBundle } from "./types";
 
 export type DashboardFailure = {
   ok: false;
@@ -73,6 +73,14 @@ export const dashboardDevice = (value: unknown): DashboardDevice => {
   };
 };
 
+function dashboardBorrows(value: unknown): DashboardBorrow[] {
+  if (!Array.isArray(value)) throw new Error("Invalid bundle borrows");
+  return value.map((input) => {
+    const row = record(input);
+    return { device: dashboardDevice(row.device), counterpart: nullableText(row.counterpart) };
+  });
+}
+
 export const myBundle = (value: unknown): MyBundle => {
   const row = record(value);
   if (!Array.isArray(row.devices)) throw new Error("Invalid bundle devices");
@@ -100,6 +108,8 @@ export const myBundle = (value: unknown): MyBundle => {
     id: text(row.id),
     name: text(row.name),
     devices: row.devices.map(dashboardDevice),
+    borrowedIn: dashboardBorrows(row.borrowed_in),
+    borrowedOut: dashboardBorrows(row.borrowed_out),
     deployment,
   };
 };

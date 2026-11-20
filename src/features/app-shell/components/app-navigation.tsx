@@ -9,6 +9,7 @@ import { usePathname } from "next/navigation";
 import { Popover } from "radix-ui";
 import {
   Boxes,
+  ArrowLeftRight,
   LayoutDashboard,
   Monitor,
   ScrollText,
@@ -27,6 +28,7 @@ const navigationItems = [
   { href: "/users", label: "Users", icon: Users },
   { href: "/devices", label: "Devices", icon: Monitor },
   { href: "/bundles", label: "Bundles", icon: Boxes },
+  { href: "/borrows", label: "Borrow", icon: ArrowLeftRight },
   { href: "/me", label: "My profile", icon: UserRound },
   { href: "/system-logs", label: "System logs", icon: ScrollText },
 ];

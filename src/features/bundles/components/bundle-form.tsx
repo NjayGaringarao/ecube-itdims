@@ -133,7 +133,10 @@ export const BundleForm = () => {
               <ListItem
                 key={device.id}
                 title={deviceLabel(device)}
-                subtitle={[device.serial_no ?? "Not specified"]}
+                subtitle={[
+                  device.serial_no ?? "Not specified",
+                  ...(device.active_borrow ? [`Borrowed Out to ${device.active_borrow.receiving_bundle_name}`] : []),
+                ]}
                 icon={<DeviceIcon type={device.type} />}
                 annotations={
                   <Button
@@ -141,7 +144,8 @@ export const BundleForm = () => {
                     variant="ghost"
                     size="icon-sm"
                     aria-label={`Remove ${deviceLabel(device)}`}
-                    title="Remove device"
+                    title={device.active_borrow ? "Return this device before removing it" : "Remove device"}
+                    disabled={!!device.active_borrow}
                     onClick={() => removeDevice(device.id)}
                   >
                     <X />

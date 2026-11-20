@@ -10,6 +10,7 @@ elsif p_source in (
   'users-management',
   'devices-management',
   'bundles-management',
+  'borrow-management',
   'deployment-management'
 ) then if p_actor is null then raise exception 'Verified manager required' using errcode = '42501';
 

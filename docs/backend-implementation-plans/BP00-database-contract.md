@@ -110,7 +110,7 @@ Unique `(user_id, bundle_id)`. This is current membership, not assignment histor
 | condition | DeviceConditionEnum | Explicitly selected |
 | status | DeviceStatusEnum | Default `INVENTORY` |
 
-A device belongs to at most one bundle. Availability is derived from `bundle_id`; do not store a second availability column. In the existing UI, the availability filter means unbundled versus bundled, while the dashboard counts only unbundled devices whose status is `INVENTORY`.
+A device belongs to at most one bundle. Availability is derived from `bundle_id`; do not store a second availability column. An available device is unbundled, has `INVENTORY` status, and has no active borrow. The inventory In use filter includes officially allocated or actively borrowed devices.
 
 Brand, model, and serial_no are optional in forms and imports. Omitted, null, or blank details are normalized to null. ID, type, condition, and status remain required. Multiple null serial numbers are allowed; supplied serial numbers remain case-insensitively unique.
 
@@ -172,9 +172,9 @@ These decisions do not require additional entities in the ERD.
 
 ## Dashboard reads
 
-IT/Executive see inventory counts by type and available-device lists. Availability requires both `device.bundle_id IS NULL` and `device.status = INVENTORY`; count/list reads use the same predicate, while concurrent changes are reconciled on subsequent reads.
+IT/Executive see inventory counts by type and available-device lists. Availability requires `device.bundle_id IS NULL`, `device.status = INVENTORY`, and no active borrow. Count and list reads use the same predicate.
 
-All roles see read-only bundles explicitly linked through `USER_BUNDLE`, their devices, and nullable deployment/room details. Shared membership exposes the same bundle to each linked user; it does not expose the other members' profiles. Assigned devices retain their actual condition/status, including disposal states. Personal bundle pages are bounded by UUID cursor, with complete device projections per returned bundle.
+All roles see read-only bundles explicitly linked through `USER_BUNDLE`, their devices, active incoming and outgoing borrows, and nullable deployment/room details. Shared membership exposes the same bundle to each linked user; it does not expose the other members' profiles. Assigned devices retain their actual condition/status, including disposal states. Personal bundle pages are bounded by UUID cursor, with complete device projections per returned bundle.
 
 The personal read RPC derives its actor from the verified session and active public profile. It accepts no user target and exposes only the approved projection. It adds no raw table policies or write permissions to TL/Agent. Removing membership or deactivating an account removes access on the next read. See [BP09](BP09-dashboard-integration-plan.md).
 
@@ -201,3 +201,11 @@ Profile picture reads use the current USER.picture_file_id reference. The active
 Replacement/removal commits the new reference before old-file cleanup. Objects remain until at least three hours after reservation and one hour after the actual signed upload authorization expires. Cleanup claims prevent new references; the worker rechecks current references and deletes object bytes before removing metadata. Failures back off and interrupted claims expire for retry. All current references are USER.picture_file_id; new attachment relationships must extend the reference checks before using cleanup.
 
 Auth/database/Storage operations are separate. Partial outcomes are returned explicitly. Protected credential reservations prevent immediate competing/repeated writes; uncertain reservations are held for five minutes. Signed, short-lived recovery proof permits audit-only completion after a confirmed Auth response; it contains no passwords and remains in feature memory. A lost response without proof is reported as uncertain rather than fabricating an audit result or automatically repeating the Auth mutation.
+
+## Device borrowing
+
+`BORROW` identifies one source and receiving bundle pair. A null source means unallocated inventory. The pair is unique, including inventory pairs. `DEVICE_BORROW` records each device loan and return under the pair, with its own ID, device ID, creation time, and nullable resolution time. Multiple selections from the same source are added atomically. A stable request UUID allows retries without duplicate loans. Returning a device resolves only that device's record. A pair appears on the Borrow page while it has active devices.
+
+Only active IT and Executive administrators can create and return borrows. Creation checks the device's reviewed source against its current official allocation and requires `INVENTORY` status. A unique partial index permits one active borrow per device. Inventory writes serialize with borrow changes, and an active borrow blocks changes to the device's allocation or status. A returned borrow remains in history, and foreign keys block hard deletion of any device or bundle referenced by that history. Creation and first return are audited in the same transactions with verified attribution. Audit actor details stay in management reads. New borrows do not collect a reason. Historical audit events retain their original metadata.
+
+The personal dashboard derives three lists through bundle membership. **Devices** shows officially assigned devices with no active borrow. **Borrow In** shows active borrows received by the bundle, and **Borrowed Out** shows active borrows sourced from it. Borrow sections appear only when populated. Counterpart bundle names display as plain text. See the [borrowing plan](../uiux-enhancement-implementation-plans/device-borrowing-plan.md).

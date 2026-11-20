@@ -7,7 +7,7 @@ Borrowing represents a device temporarily used in a bundle other than its offici
 The feature should support these general expectations:
 
 - Administrators (IT/Executive) can create and resolve borrows through `createBorrow` and `resolveBorrow`.
-- Creating a borrow identifies the device, its source, the receiving bundle, and the reason for temporary use.
+- Creating a borrow groups one or more devices from the same source under the receiving bundle.
 - Resolving a borrow confirms its return and retains the borrowing history.
 - A device can have only one active borrow and must not appear available for another assignment while borrowed.
 - Borrowing preserves the device's official allocation and remains distinct from its condition and inventory/disposal status.
@@ -15,4 +15,4 @@ The feature should support these general expectations:
 - Related assignment and inventory actions should account for active borrows to avoid conflicting records.
 - Every borrow action is logged through a database trigger, with administrator attribution handled by the audit log.
 
-The data model, detailed workflow, UI placement, and integration sequence will be defined when this feature is ready for planning, based on the app's state at that time.
+See the [Device Borrowing Implementation Plan](device-borrowing-plan.md) for the implemented schema, workflow, and verification results.
