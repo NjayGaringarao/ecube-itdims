@@ -33,25 +33,19 @@ export function UsersList() {
   } = useUsers();
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold">Users</h2>
-        <Button
-          disabled={pending}
-          size="sm"
-          onClick={() => {
-            onCreate();
-          }}
-        >
+      <div className="flex items-center gap-2">
+        <Input
+          aria-label="Search users"
+          placeholder="Search users by name or username"
+          className="flex-1"
+          value={query}
+          onChange={(event) => onQueryChange(event.target.value)}
+        />
+        <Button disabled={pending} onClick={onCreate}>
           <UserPlus />
           Create user
         </Button>
       </div>
-      <Input
-        aria-label="Search users"
-        placeholder="Search users by name or username"
-        value={query}
-        onChange={(event) => onQueryChange(event.target.value)}
-      />
       <div className="flex flex-wrap items-center gap-2 -mt-2">
         <Select
           size="xs"
@@ -110,6 +104,7 @@ export function UsersList() {
         {nextCursor && !listError && (
           <Button
             variant="outline"
+            className="h-14"
             disabled={loading}
             onClick={() => void loadMore()}
           >
@@ -134,9 +129,6 @@ export function UsersList() {
           </div>
         )}
       </div>
-      <p className="text-xs text-muted-foreground">
-        Showing {filtered.length} users{nextCursor ? " (more available)" : ""}
-      </p>
     </div>
   );
 }

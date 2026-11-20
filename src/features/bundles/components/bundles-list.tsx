@@ -14,13 +14,11 @@ export const BundlesList = () => {
     loading,
     error,
     pending,
-    mode,
     filtered,
     selectedId,
     query,
     deploymentFilter,
     setDeploymentFilter,
-    notice,
     setQuery,
     selectBundle,
     openCreate,
@@ -29,22 +27,21 @@ export const BundlesList = () => {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold">Bundles</h2>
-        <Button size="sm" onClick={openCreate} disabled={pending}>
+      <div className="flex items-center gap-2">
+        <Input
+          aria-label="Search bundles"
+          placeholder="Search by bundle, user, or device"
+          className="flex-1"
+          maxLength={120}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        <Button onClick={openCreate} disabled={pending}>
           <Plus />
           Create bundle
         </Button>
       </div>
-
-      <Input
-        aria-label="Search bundles"
-        placeholder="Search by bundle, user, or device"
-        maxLength={120}
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-      />
-      <div className="flex flex-wrap items-center justify-between gap-2 -mt-2">
+      <div className="flex flex-wrap items-center gap-2 -mt-2">
         <Select
           size="xs"
           className="w-auto"
@@ -58,9 +55,6 @@ export const BundlesList = () => {
           <option value="deployed">Deployed</option>
           <option value="undeployed">Undeployed</option>
         </Select>
-        <p className="text-xs text-muted-foreground">
-          Showing {filtered.length} bundle/s
-        </p>
       </div>
       <div className="min-h-0 flex-1 flex flex-col gap-0.5 overflow-y-auto">
         {filtered.map((bundle) => (
@@ -100,9 +94,9 @@ export const BundlesList = () => {
         {next && !error && (
           <Button
             variant="outline"
+            className="h-14"
             disabled={loading}
             onClick={loadMore}
-            className="h-16"
           >
             <RefreshCcw /> Load more
           </Button>

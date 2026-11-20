@@ -36,26 +36,20 @@ export const DevicesList = () => {
   } = useDevices();
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold">Devices</h2>
-        <Button
-          disabled={pending}
-          size="sm"
-          onClick={() => {
-            openCreate();
-          }}
-        >
+      <div className="flex items-center gap-2">
+        <Input
+          aria-label="Search devices"
+          placeholder="Search by ID, type, brand, model, or serial number"
+          className="flex-1"
+          maxLength={120}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        <Button disabled={pending} onClick={openCreate}>
           <Plus />
           Create device
         </Button>
       </div>
-      <Input
-        aria-label="Search devices"
-        placeholder="Search by ID, type, brand, model, or serial number"
-        maxLength={120}
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-      />
       <div className="flex flex-wrap items-center gap-2 -mt-2">
         <Select
           size="xs"
@@ -138,7 +132,12 @@ export const DevicesList = () => {
           </div>
         )}
         {hasMore && (
-          <Button variant="outline" disabled={loading} onClick={loadMore}>
+          <Button
+            variant="outline"
+            className="h-14"
+            disabled={loading}
+            onClick={loadMore}
+          >
             Load more
           </Button>
         )}
@@ -160,11 +159,8 @@ export const DevicesList = () => {
           </div>
         )}
       </div>
-      <p role="status" className="text-sm text-accent-foreground">
+      <p role="status" className="text-sm text-accent-foreground empty:sr-only">
         {mode === null ? notice : ""}
-      </p>
-      <p className="text-xs text-muted-foreground">
-        {filtered.length} devices loaded
       </p>
     </div>
   );
