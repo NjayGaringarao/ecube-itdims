@@ -1,19 +1,23 @@
 "use client";
 
-import { UserRound, UserPlus } from "lucide-react";
+import { UserPlus } from "lucide-react";
 import ListItemSmall from "@/components/ui/list-item-small";
 import { Button } from "@/components/ui/button";
+import { Loading } from "@/components/ui/loading";
+import { LoadMoreButton } from "@/components/ui/load-more-button";
 import { Select } from "@/components/ui/select";
 import { userStatuses } from "@/features/users/constant/users";
 import { enumLabel } from "@/features/shared/utils/enum-label";
 import { Input } from "@/components/ui/input";
 import { useUsers } from "@/features/users/context/use-users";
+import { UserPictureThumbnail } from "./user-picture-thumbnail";
 
 export function UsersList() {
   const {
     statusFilter,
     setStatusFilter,
     loading,
+    loadingMore,
     pending,
     listError,
     nextCursor,
@@ -32,25 +36,19 @@ export function UsersList() {
   } = useUsers();
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold">Users</h2>
-        <Button
-          disabled={pending}
-          size="sm"
-          onClick={() => {
-            onCreate();
-          }}
-        >
+      <div className="flex items-center gap-2">
+        <Input
+          aria-label="Search users"
+          placeholder="Search users by name or username"
+          className="flex-1"
+          value={query}
+          onChange={(event) => onQueryChange(event.target.value)}
+        />
+        <Button disabled={pending} onClick={onCreate}>
           <UserPlus />
           Create user
         </Button>
       </div>
-      <Input
-        aria-label="Search users"
-        placeholder="Search users by name or username"
-        value={query}
-        onChange={(event) => onQueryChange(event.target.value)}
-      />
       <div className="flex flex-wrap items-center gap-2 -mt-2">
         <Select
           size="xs"
@@ -90,14 +88,14 @@ export function UsersList() {
               roles.find((role) => role.id === user.role)?.type ??
               "Unknown role"
             } | ${enumLabel(user.status)}`}
-            icon={<UserRound className="size-6 text-background" />}
+            icon={<UserPictureThumbnail key={user.picture_file_id} fileId={user.picture_file_id} />}
             isSelected={selectedId === user.id}
             onClick={() => {
               onSelect(user);
             }}
           />
         ))}
-        {loading && <p role="status">Loading users...</p>}
+        {loading && <Loading label="Loading users" />}
         {listError && (
           <div role="alert">
             <p>{listError}</p>
@@ -107,15 +105,14 @@ export function UsersList() {
           </div>
         )}
         {nextCursor && !listError && (
-          <Button
-            variant="outline"
+          <LoadMoreButton
+            className="h-14"
+            loading={loadingMore}
             disabled={loading}
             onClick={() => void loadMore()}
-          >
-            Load more
-          </Button>
+          />
         )}
-        {!filtered.length && !loading && !listError && (
+        {!filtered.length && !loading && !loadingMore && !listError && (
           <div className="py-12 text-center">
             <p className="font-medium">No users found</p>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -133,9 +130,6 @@ export function UsersList() {
           </div>
         )}
       </div>
-      <p className="text-xs text-muted-foreground">
-        Showing {filtered.length} users{nextCursor ? " (more available)" : ""}
-      </p>
     </div>
   );
 }

@@ -1,22 +1,14 @@
 "use client";
 
 import FieldView from "@/components/ui/field-view";
+import { Loading } from "@/components/ui/loading";
 import { useSystemLogs } from "@/features/system-logs/context/use-system-logs";
 import { formatLogDate, logTypeLabel } from "@/features/system-logs/lib/format";
-import { LoaderCircle } from "lucide-react";
 
 export const SystemLogProfile = () => {
   const { selected, detailLoading } = useSystemLogs();
   if (detailLoading)
-    return (
-      <p
-        role="status"
-        className="flex items-center justify-center gap-2 p-8 text-sm text-muted-foreground"
-      >
-        <LoaderCircle aria-hidden className="size-4 animate-spin" />
-        Loading system log details...
-      </p>
-    );
+    return <Loading label="Loading system log details" className="min-h-24" />;
   if (!selected) return null;
 
   return (

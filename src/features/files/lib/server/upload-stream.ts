@@ -1,5 +1,6 @@
 import "server-only";
 import { uuidPattern } from "@/constants/regex";
+import { canManage } from "@/features/app-shell/lib/access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getFileActor } from "./actor";
 import type { UploadPolicy } from "./policy";
@@ -25,15 +26,18 @@ const tokenExpiry = (token: string) => {
   }
 };
 
-/** Stream an actor-owned reservation to its immutable Storage object. */
+/** Stream an authorized reservation to its immutable Storage object. */
 export const uploadReservedFile = async (
   request: Request,
   id: string,
   policy: UploadPolicy,
+  managed = false,
 ): Promise<UploadStreamResult> => {
   const actor = await getFileActor();
   if (!actor)
     return failure("Sign in with an active account to continue.", 401);
+  if (managed && !canManage(actor.role))
+    return failure("Management access required.", 403);
   if (!uuidPattern.test(id) || !request.body)
     return failure("Invalid or missing upload content.", 400);
 
@@ -42,6 +46,7 @@ export const uploadReservedFile = async (
     p_actor: actor.id,
     p_auth: actor.auth_id,
     p_id: id,
+    p_managed: managed || undefined,
   });
   if (reserved.error)
     return failure("The upload is expired or unavailable.", 404);
@@ -98,6 +103,7 @@ export const uploadReservedFile = async (
     p_auth: actor.auth_id,
     p_id: id,
     p_expires: new Date(expires * 1000).toISOString(),
+    p_managed: managed || undefined,
   });
   if (bound.error) return failure("Unable to prepare the file upload.", 409);
 
@@ -128,7 +134,7 @@ export const uploadReservedFile = async (
         duplex: "half",
         upsert: false,
       });
-    if (uploaded.error)
+    if (uploaded.error || received !== task.size_bytes)
       return failure("The file upload could not be completed.", 502);
   } catch {
     return failure("The file upload could not be completed.", 400);

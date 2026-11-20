@@ -8,6 +8,7 @@ Provides an administration workspace for finding users and managing their profil
 
 - Browse, search, and filter persisted users with cursor pagination.
 - View profiles and create or edit user accounts.
+- Show private picture thumbnails in the user list and full pictures in profile view. IT and Executive administrators can add or replace a picture in Edit.
 - Assign enum roles and manage user activation status.
 
 ## Decomposition Rules
@@ -29,6 +30,8 @@ Profile mutations and their logs commit together. Auth operations run separately
 Database triggers generate public USER audit events, including direct SQL and approved self-profile writes. RPCs supply verified transaction-scoped actor context without inserting profile logs themselves. Script provisioning uses the explicit `provisioning` system source. Credential events remain explicit after Auth succeeds and are correlated separately from profile events.
 
 Draft changes remain separate from saved records until submission. Preserve drafts across responsive layout changes; clear them when the editing session ends or its target changes.
+
+Picture edits use a separate draft and save action inside Edit. The Users provider applies the confirmed picture reference to the selected profile and loaded row. Files handles upload, verification, and cleanup through the shared picture policy. See the [User Profile Pictures plan](../../../docs/uiux-enhancement-implementation-plans/users-profile-pictures-plan.md).
 
 ## Constraints
 

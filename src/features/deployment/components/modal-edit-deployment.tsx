@@ -79,9 +79,9 @@ export const ModalEditDeployment = () => {
             event.preventDefault();
             save();
           }}
-          className="space-y-5 p-4"
+          className="p-4"
         >
-          <fieldset disabled={pending} className="contents">
+          <fieldset disabled={pending} className="contents space-y-5">
             <div className="grid grid-cols-2 gap-3">
               <FieldView
                 label="Room"
@@ -151,8 +151,8 @@ export const ModalEditDeployment = () => {
                 />
               </div>
             </div>
-            <section className="space-y-3" aria-label="Bundle users">
-              <h3 className="text-sm font-medium">Users (optional)</h3>
+            <section className="space-y-2" aria-label="Bundle users">
+              <Label>Users (optional)</Label>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {users.map((user) => (
                   <ListItemSmall
@@ -190,8 +190,8 @@ export const ModalEditDeployment = () => {
                 />
               </div>
             </section>
-            <section className="space-y-3" aria-label="Bundle devices">
-              <h3 className="text-sm font-medium">Devices</h3>
+            <section className="space-y-2" aria-label="Bundle devices">
+              <Label>Devices</Label>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {devices.map((device) => (
                   <ListItemSmall

@@ -1,5 +1,5 @@
 import { uploadReservedFile } from "@/features/files/lib/server/upload-stream";
-import { profilePicturePolicy } from "@/features/me/lib/server/picture-policy";
+import { profilePicturePolicy } from "@/features/shared/lib/server/profile-picture-policy";
 
 export const PUT = async (
   request: Request,

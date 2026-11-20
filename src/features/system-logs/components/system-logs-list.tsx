@@ -1,9 +1,11 @@
 "use client";
 
-import { LoaderCircle, ScrollText } from "lucide-react";
+import { ScrollText } from "lucide-react";
 import ListItemSmall from "@/components/ui/list-item-small";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Loading } from "@/components/ui/loading";
+import { LoadMoreButton } from "@/components/ui/load-more-button";
 
 import { Select } from "@/components/ui/select";
 import { useSystemLogs } from "@/features/system-logs/context/use-system-logs";
@@ -96,18 +98,8 @@ export const SystemLogsList = () => {
             onClick={() => selectSystemLog(log)}
           />
         ))}
-        {(loading || loadingMore) && (
-          <p
-            role="status"
-            className="flex items-center justify-center gap-2 p-4 text-sm text-muted-foreground"
-          >
-            <LoaderCircle aria-hidden className="size-4 animate-spin" />
-            {loadingMore
-              ? "Loading more system logs..."
-              : "Loading system logs..."}
-          </p>
-        )}
-        {!loading && !failed && !systemLogs.length && (
+        {loading && <Loading label="Loading system logs" />}
+        {!loading && !loadingMore && !failed && !systemLogs.length && (
           <div className="py-12 text-center">
             <p className="font-medium">No system logs found</p>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -119,15 +111,12 @@ export const SystemLogsList = () => {
           </div>
         )}
         {hasMore && (
-          <Button
-            type="button"
-            variant="outline"
+          <LoadMoreButton
             className="mt-3 self-center"
-            disabled={loading || loadingMore}
+            loading={loadingMore}
+            disabled={loading}
             onClick={loadMore}
-          >
-            Load more
-          </Button>
+          />
         )}
       </div>
       <p role="status" className="text-xs text-muted-foreground">

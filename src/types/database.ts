@@ -356,7 +356,7 @@ export type Database = {
         Returns: undefined;
       };
       get_file_upload: {
-        Args: { p_actor: string; p_auth: string; p_id: string };
+        Args: { p_actor: string; p_auth: string; p_id: string; p_managed?: boolean };
         Returns: Json;
       };
       get_my_bundle_room_map: {
@@ -428,6 +428,7 @@ export type Database = {
         Returns: {
           id: string;
           name: string;
+          picture_file_id: string | null;
           role: Database["public"]["Enums"]["role_enum"];
           status: Database["public"]["Enums"]["user_status_enum"];
           username: string;
@@ -454,6 +455,7 @@ export type Database = {
           p_mime: string;
           p_name: string;
           p_size: number;
+          p_target?: string;
         };
         Returns: Json;
       };
@@ -463,6 +465,18 @@ export type Database = {
       };
       remove_bundle_deployment: {
         Args: { p_actor: string; p_values: Json };
+        Returns: string;
+      };
+      replace_user_picture: {
+        Args: {
+          p_actor: string;
+          p_auth: string;
+          p_operation: string;
+          p_original: string | null;
+          p_target: string;
+          p_upload: string;
+          p_verified: Json;
+        };
         Returns: string;
       };
       save_bundle: {
@@ -488,6 +502,7 @@ export type Database = {
           p_auth: string;
           p_expires: string;
           p_id: string;
+          p_managed?: boolean;
         };
         Returns: undefined;
       };

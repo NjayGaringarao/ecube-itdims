@@ -13,6 +13,7 @@ export type BundlesContextValue = {
   next: string | null;
   loadMore: () => void;
   loading: boolean;
+  loadingMore: boolean;
   error: string;
   pending: boolean;
   reload: () => Promise<boolean>;

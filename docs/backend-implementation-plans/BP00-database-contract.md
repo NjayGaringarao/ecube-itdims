@@ -43,7 +43,7 @@ After the first active administrator is provisioned, at least one active IT/Exec
 | original_name | text | Original filename; replaces ambiguous `name` |
 | mime_type | text | Validated content type |
 | size_bytes | bigint | Nonnegative |
-| uploaded_by | text | Nullable FK to USER.id |
+| uploaded_by | text | Nullable FK to USER.id for the actor who uploaded the file |
 | created_at | timestamptz | Database generated |
 
 Unique `(bucket, path)`. Store object identifiers rather than expiring signed URLs or file contents. This table supports images, documents, and other future file types; attachment-specific restrictions belong to their upload flow. Profile pictures accept JPEG, PNG, and WebP up to 20 MB (20 * 1024 * 1024 bytes), enforced consistently by the UI, backend, and storage bucket configuration.
@@ -188,11 +188,15 @@ Bundle reads use a stable UUID cursor and literal name/user/device search. Map a
 
 ## Me and Files integration
 
-Files owns generic metadata, app-origin upload/read transport, verification, lifecycle locks, reference checks, and cleanup. Me owns profile-picture eligibility and USER.picture_file_id. Its profile RPC calls internal Files helpers for metadata finalization and cleanup scheduling in the same transaction as the profile update. Browser requests cannot select a bucket, object path, policy, Storage authorization, or verified metadata proof. Private lifecycle keys are unique by `(bucket, path)`.
+Files owns generic metadata, app-origin upload/read transport, verification, lifecycle locks, reference checks, and cleanup. Me and Users apply the same profile-picture policy. Their picture mutations call internal Files helpers for metadata finalization and cleanup scheduling in the transaction that updates USER.picture_file_id. Private lifecycle keys are unique by `(bucket, path)`.
 
 Self-service writes derive the public and Auth identity from the verified active session. Client direct profile mutations and FILE inserts are revoked; trusted finalization rechecks identity and compares the original name/picture snapshot under a row lock. ID, Auth linkage, role, and status remain unchanged. Profile triggers use source `me`; confirmed credential events are explicit and deduplicated.
 
 FILE remains a general object-location model. Private lifecycle records track upload reservations and cleanup claims, without adding a public attachment entity. New profile images use random keys under the owner's Auth UUID, are uploaded without upsert, and are decoded server-side before metadata creation. Profile images are JPEG/PNG/WebP up to 20 MiB, with a 40-million-pixel decoder resource bound.
+
+Active IT and Executive administrators can replace the picture of an existing user in Users. The reservation's owner is the target account and its requester is the administrator. Recheck the active requester and target binding throughout the upload and replacement. Store the file under the target Auth UUID and record the uploader in FILE. The replacement transaction compares the original picture ID under a row lock and records the verified administrator through the profile audit trigger with source `users-management`.
+
+Profile picture reads use the current USER.picture_file_id reference. The active target can read their own picture and active managers can read current pictures from Users. Metadata and Storage reads stay subject to RLS. The thumbnail is derived on request from the same source file. See the [User Profile Pictures plan](../uiux-enhancement-implementation-plans/users-profile-pictures-plan.md).
 
 Replacement/removal commits the new reference before old-file cleanup. Objects remain until at least three hours after reservation and one hour after the actual signed upload authorization expires. Cleanup claims prevent new references; the worker rechecks current references and deletes object bytes before removing metadata. Failures back off and interrupted claims expire for retry. All current references are USER.picture_file_id; new attachment relationships must extend the reference checks before using cleanup.
 

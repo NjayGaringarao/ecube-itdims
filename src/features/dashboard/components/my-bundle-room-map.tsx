@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { LoaderCircle, Maximize } from "lucide-react";
+import { Loading } from "@/components/ui/loading";
 import { useMediaQuery } from "@/features/shared/hooks/use-media-query";
 import { useActor } from "@/features/app-shell/context/use-actor";
 import { DeploymentMap } from "@/features/deployment/components/deployment-map";
@@ -61,15 +61,14 @@ export const MyBundleRoomMap = ({ bundle }: { bundle: MyBundle }) => {
       highlight={map.selected}
       placements={map.placements}
     />
-  ) : (
+  ) : current ? (
     <div className="flex flex-1 items-center justify-center px-4">
-      <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-        {!current && <LoaderCircle aria-hidden className="size-4 animate-spin" />}
-        {current
-          ? current.message ?? "This bundle’s room map is unavailable."
-          : "Loading the room map..."}
+      <p role="status" className="text-sm text-muted-foreground">
+        {current.message ?? "This bundle’s room map is unavailable."}
       </p>
     </div>
+  ) : (
+    <Loading label="Loading the room map" />
   );
 
   return (

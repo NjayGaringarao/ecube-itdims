@@ -1,14 +1,14 @@
 import "server-only";
-import { uuidPattern } from "@/constants/regex";
 import { createClient } from "@/lib/supabase/server";
 import { getFileActor } from "./actor";
+import { getFileMetadata } from "./get-file";
 import type { UploadPolicy } from "./policy";
 import type { FileActor } from "../types";
 
 type StreamFileResult =
   | {
       ok: true;
-      data: { body: ReadableStream<Uint8Array>; mimeType: string };
+      data: { body: ReadableStream<Uint8Array>; mimeType: string; sizeBytes: number };
     }
   | { ok: false };
 
@@ -17,38 +17,24 @@ export const streamFile = async (
   id: string,
   expectedActor: FileActor,
   policy: UploadPolicy,
+  ownerAuthId = expectedActor.auth_id,
 ): Promise<StreamFileResult> => {
   const actor = await getFileActor(expectedActor);
-  if (!actor || !uuidPattern.test(id)) return { ok: false };
+  if (!actor) return { ok: false };
 
   const client = await createClient();
-  const file = await client
-    .from("file")
-    .select("id,path,bucket,mime_type,size_bytes")
-    .eq("id", id)
-    .eq("uploaded_by", actor.id)
-    .maybeSingle();
-  if (
-    file.error ||
-    !file.data ||
-    file.data.bucket !== policy.bucket ||
-    !policy.mimeTypes.includes(file.data.mime_type) ||
-    file.data.size_bytes < 1 ||
-    file.data.size_bytes > policy.maxBytes
-  )
-    return { ok: false };
+  const file = await getFileMetadata(client, id, ownerAuthId, policy);
+  if (!file) return { ok: false };
 
-  const object = await client.storage
-    .from(file.data.bucket)
-    .download(file.data.path)
-    .asStream();
+  const object = await client.storage.from(file.bucket).download(file.path).asStream();
   if (object.error || !object.data) return { ok: false };
 
   return {
     ok: true,
     data: {
       body: object.data as ReadableStream<Uint8Array>,
-      mimeType: file.data.mime_type,
+      mimeType: file.mime_type,
+      sizeBytes: file.size_bytes,
     },
   };
 };

@@ -5,6 +5,8 @@ import { DeviceIcon } from "@/features/shared/utils/device-icon";
 import ListItemSmall from "@/components/ui/list-item-small";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { Loading } from "@/components/ui/loading";
+import { LoadMoreButton } from "@/components/ui/load-more-button";
 import { Input } from "@/components/ui/input";
 import { deviceTypes } from "@/features/devices/lib/types";
 import { deviceStatuses } from "@/features/devices/constant/devices";
@@ -13,6 +15,7 @@ import { useDevices } from "@/features/devices/context/use-devices";
 export const DevicesList = () => {
   const {
     loading,
+    loadingMore,
     error,
     pending,
     hasMore,
@@ -36,26 +39,20 @@ export const DevicesList = () => {
   } = useDevices();
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold">Devices</h2>
-        <Button
-          disabled={pending}
-          size="sm"
-          onClick={() => {
-            openCreate();
-          }}
-        >
+      <div className="flex items-center gap-2">
+        <Input
+          aria-label="Search devices"
+          placeholder="Search by ID, type, brand, model, or serial number"
+          className="flex-1"
+          maxLength={120}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        <Button disabled={pending} onClick={openCreate}>
           <Plus />
           Create device
         </Button>
       </div>
-      <Input
-        aria-label="Search devices"
-        placeholder="Search by ID, type, brand, model, or serial number"
-        maxLength={120}
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-      />
       <div className="flex flex-wrap items-center gap-2 -mt-2">
         <Select
           size="xs"
@@ -124,11 +121,7 @@ export const DevicesList = () => {
             }}
           />
         ))}
-        {loading && (
-          <p role="status" className="p-4 text-sm">
-            Loading devices...
-          </p>
-        )}
+        {loading && <Loading label="Loading devices" />}
         {error && (
           <div role="alert" className="p-4 text-sm text-destructive">
             {error}{" "}
@@ -138,11 +131,14 @@ export const DevicesList = () => {
           </div>
         )}
         {hasMore && (
-          <Button variant="outline" disabled={loading} onClick={loadMore}>
-            Load more
-          </Button>
+          <LoadMoreButton
+            className="h-14"
+            loading={loadingMore}
+            disabled={loading}
+            onClick={loadMore}
+          />
         )}
-        {!loading && !error && !filtered.length && (
+        {!loading && !loadingMore && !error && !filtered.length && (
           <div className="py-12 text-center">
             <p className="font-medium">No devices found</p>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -160,11 +156,8 @@ export const DevicesList = () => {
           </div>
         )}
       </div>
-      <p role="status" className="text-sm text-accent-foreground">
+      <p role="status" className="text-sm text-accent-foreground empty:sr-only">
         {mode === null ? notice : ""}
-      </p>
-      <p className="text-xs text-muted-foreground">
-        {filtered.length} devices loaded
       </p>
     </div>
   );

@@ -1,6 +1,7 @@
 // Access checks may redirect before page rendering.
 export const instant = false;
 import { Suspense } from "react";
+import { Loading } from "@/components/ui/loading";
 import { requireActor } from "@/features/app-shell/lib/actor";
 import AdminDashboard from "@/features/dashboard/components/admin-dashboard";
 import UserDashboard from "@/features/dashboard/components/user-dashboard";
@@ -26,13 +27,7 @@ const DashboardPage = async () => {
 
 const Page = () => {
   return (
-    <Suspense
-      fallback={
-        <p role="status" className="p-4">
-          Loading...
-        </p>
-      }
-    >
+    <Suspense fallback={<Loading />}>
       <DashboardPage />
     </Suspense>
   );

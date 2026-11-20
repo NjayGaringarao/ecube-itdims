@@ -2,7 +2,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { self } from "../lib/server/helpers";
 import { getFile } from "@/features/files/lib/server/get-file";
-import { profilePicturePolicy } from "../lib/server/picture-policy";
+import { profilePicturePolicy } from "@/features/shared/lib/server/profile-picture-policy";
+import { profilePictureUrl } from "@/features/shared/lib/profile-picture";
 import type { MeResult, MeSnapshot } from "../lib/types";
 
 export const getMe = async (): Promise<MeResult<MeSnapshot>> => {
@@ -44,7 +45,7 @@ export const getMe = async (): Promise<MeResult<MeSnapshot>> => {
       snapshot.picture = {
         id: file.data.id,
         originalName: file.data.originalName,
-        url: `/api/files/profile-pictures/${file.data.id}`,
+        url: profilePictureUrl(file.data.id),
       };
   }
 

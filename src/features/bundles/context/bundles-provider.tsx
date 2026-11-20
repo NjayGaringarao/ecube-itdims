@@ -54,7 +54,7 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
   const [users, setUsers] = useState<BundleUser[]>([]);
   const [deployments, setDeployments] = useState<BundleDeployment[]>([]);
   const [userBundles, setUserBundles] = useState<UserBundle[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadingPage, setLoadingPage] = useState<"first" | "more" | null>("first");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
@@ -64,7 +64,7 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
   const reload = useCallback(
     async (after?: string) => {
       const sequence = ++request.current;
-      setLoading(true);
+      setLoadingPage(after ? "more" : "first");
       try {
         const result = await loadBundles({
           query,
@@ -108,7 +108,7 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
           setError("Unable to load bundles. Please retry.");
         return false;
       } finally {
-        if (sequence === request.current) setLoading(false);
+        if (sequence === request.current) setLoadingPage(null);
       }
     },
     [query, deploymentFilter],
@@ -283,12 +283,15 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
   return (
     <BundlesContext.Provider
       value={{
-        loading,
+        loading: loadingPage === "first",
+        loadingMore: loadingPage === "more",
         error,
         pending,
         reload: () => reload(),
         next,
-        loadMore: () => void reload(next ?? undefined),
+        loadMore: () => {
+          if (!loadingPage && next) void reload(next);
+        },
         bundles,
         deployments,
         filtered,

@@ -40,10 +40,11 @@ from
   anon,
   authenticated,
   service_role;
--- Immutable upload reservations and durable, retryable Storage cleanup work.
+-- Immutable upload reservations and durable cleanup, with an optional management requester.
 create table private.file_lifecycle (
  id uuid primary key default gen_random_uuid(),
  owner_id text not null,
+ requested_by text,
  bucket text not null,
  path text not null,
  original_name text not null,

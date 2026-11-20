@@ -2,8 +2,9 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
-import { LoaderCircle, Maximize, RefreshCw } from "lucide-react";
+import { Maximize, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Loading } from "@/components/ui/loading";
 import { Select } from "@/components/ui/select";
 import { GRID } from "@/features/deployment/constant/deployment";
 import { useMapGestures } from "@/features/deployment/hooks/use-map-gestures";
@@ -17,13 +18,10 @@ import type { Cell, MapPlacement, Room, Viewport } from "@/features/deployment/l
 const DeploymentCanvas = dynamic(() => import("./deployment-canvas"), {
   ssr: false,
   loading: () => (
-    <div
-      role="status"
-      className="pointer-events-none absolute inset-0 flex items-center justify-center"
-    >
-      <LoaderCircle aria-hidden className="size-8 animate-spin text-primary" />
-      <span className="sr-only">Loading map</span>
-    </div>
+    <Loading
+      label="Loading map"
+      className="pointer-events-none absolute inset-0 group-aria-busy/map:hidden"
+    />
   ),
 });
 
@@ -115,7 +113,7 @@ export const DeploymentMap = (props: Props) => {
             : "Interactive deployment map. Use arrow keys to select a cell and Enter to open it. Escape cancels dragging."
         }
         onContextMenu={(event) => event.preventDefault()}
-        className="relative min-h-0 flex-1 touch-none select-none overflow-hidden bg-background outline-none"
+        className="group/map relative min-h-0 flex-1 touch-none select-none overflow-hidden bg-background outline-none"
         style={{
           cursor: blocked ? "default" : gestures.drag ? "grabbing" : "move",
         }}
@@ -173,18 +171,10 @@ export const DeploymentMap = (props: Props) => {
         )}
 
         {(loading || pending) && (
-          <div
-            role="status"
-            className="pointer-events-none absolute inset-0 flex items-center justify-center bg-background/70"
-          >
-            <LoaderCircle
-              aria-hidden
-              className="size-8 animate-spin text-primary"
-            />
-            <span className="sr-only">
-              {pending ? "Saving changes" : "Loading map"}
-            </span>
-          </div>
+          <Loading
+            label={pending ? "Saving changes" : "Loading map"}
+            className="pointer-events-none absolute inset-0 bg-background/70"
+          />
         )}
 
         {control ? (
@@ -233,7 +223,7 @@ export const DeploymentMap = (props: Props) => {
                   void control.reload();
                 }}
               >
-                <RefreshCw className={loading ? "animate-spin" : undefined} />
+                <RefreshCw className={loading ? "motion-safe:animate-spin" : undefined} />
               </Button>
             </div>
           </>

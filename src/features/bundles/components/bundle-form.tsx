@@ -54,9 +54,8 @@ export const BundleForm = () => {
         event.preventDefault();
         save();
       }}
-      className="space-y-5"
     >
-      <fieldset disabled={pending} className="contents">
+      <fieldset disabled={pending} className="contents space-y-5">
         <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
           <div className="space-y-2">
             <Label htmlFor="bundle-id">Bundle ID</Label>
@@ -96,7 +95,7 @@ export const BundleForm = () => {
             </Select>
           </div>
         </div>
-        <section className="space-y-3" aria-label="Bundle users">
+        <section className="space-y-2" aria-label="Bundle users">
           <h3 className="text-sm font-medium">Users (optional)</h3>
           <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
             {linkedUsers.map((user) => (
@@ -127,7 +126,7 @@ export const BundleForm = () => {
             />
           </div>
         </section>
-        <section className="space-y-3" aria-label="Bundle devices">
+        <section className="space-y-2" aria-label="Bundle devices">
           <h3 className="text-sm font-medium">Devices</h3>
           <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
             {linkedDevices.map((device) => (

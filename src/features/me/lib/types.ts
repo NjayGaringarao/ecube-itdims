@@ -27,11 +27,6 @@ export type MeDraft = {
   pictureIntent: PictureIntent;
 };
 
-export type PictureSaveProgress = {
-  phase: "preparing" | "uploading" | "confirming" | "saving";
-  percent: number | null;
-};
-
 export type ProfileInput = {
   name: string;
   username: string;

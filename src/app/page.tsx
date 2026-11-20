@@ -4,6 +4,7 @@ import { SignInForm } from "@/features/app-shell/components/sign-in-form";
 import { getActor } from "@/features/app-shell/lib/actor";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { Loading } from "@/components/ui/loading";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const SignInPage = async ({
@@ -28,18 +29,13 @@ const SignInPage = async ({
 
       {/** Content */}
       <Card className="w-full max-w-lg bg-surface/10 shadow-md backdrop-blur-sm">
-        <CardHeader className="border-b border-border">
+        <CardHeader className="border-b border-border flex flex-col gap-0">
           <CardTitle className="select-none text-2xl font-black text-primary">
             ECUBE
           </CardTitle>
           <p>IT Device Inventory Management System</p>
         </CardHeader>
         <CardContent>
-          {access === "required" && (
-            <p role="status" className="mb-4 text-sm">
-              Sign in with an active account to continue.
-            </p>
-          )}
           <SignInForm />
         </CardContent>
       </Card>
@@ -51,13 +47,7 @@ export default function Page(props: {
   searchParams: Promise<{ access?: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <p role="status" className="p-4">
-          Loading…
-        </p>
-      }
-    >
+    <Suspense fallback={<Loading />}>
       <SignInPage {...props} />
     </Suspense>
   );

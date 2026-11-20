@@ -5,7 +5,7 @@ create function public.update_profile(
   p_original jsonb,
   p_values jsonb,
   p_operation uuid
-) returns void language plpgsql
+) returns void language plpgsql security definer
 set
   search_path = '' as $$ declare previous public."user";
 

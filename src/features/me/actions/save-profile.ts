@@ -10,7 +10,7 @@ import {
 } from "../lib/server/helpers";
 import { cleanFiles } from "@/features/files/lib/server/cleanup";
 import { verifyUpload } from "@/features/files/lib/server/verify-upload";
-import { profilePicturePolicy } from "../lib/server/picture-policy";
+import { profilePicturePolicy } from "@/features/shared/lib/server/profile-picture-policy";
 import { getMe } from "./get-me";
 import type { MeResult, MeSnapshot, ProfileInput } from "../lib/types";
 

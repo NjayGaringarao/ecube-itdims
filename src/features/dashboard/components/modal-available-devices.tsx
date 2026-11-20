@@ -7,8 +7,8 @@ import ListItemSmall from "@/components/ui/list-item-small";
 import { DeviceIcon } from "@/features/shared/utils/device-icon";
 import { enumLabel } from "@/features/shared/utils/enum-label";
 import { useDashboard } from "@/features/dashboard/context/use-dashboard";
-import { LoaderCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Loading } from "@/components/ui/loading";
+import { LoadMoreButton } from "@/components/ui/load-more-button";
 
 export const ModalAvailableDevices = () => {
   const {
@@ -35,8 +35,7 @@ export const ModalAvailableDevices = () => {
       onOpenChange={(open) => {
         if (!open) close();
       }}
-      title={`${label}`}
-      description="Unbundled devices with inventory status."
+      title={`Available ${label}`}
       variant="floating-medium"
     >
       <div className="space-y-4 p-4">
@@ -63,43 +62,35 @@ export const ModalAvailableDevices = () => {
               listType="modal"
             />
           ))}
+          {devicesHaveMore && (
+            <LoadMoreButton
+              loading={devicesLoadingMore}
+              disabled={devicesLoading}
+              onClick={loadMoreDevices}
+              className="w-full h-15"
+            />
+          )}
         </div>
-        {(devicesLoading || devicesLoadingMore) && (
-          <p
-            role="status"
-            className="flex items-center justify-center gap-2 p-4 text-sm text-muted-foreground"
-          >
-            <LoaderCircle aria-hidden className="size-4 animate-spin" />
-            Loading devices...
-          </p>
+        {devicesLoading && (
+          <Loading label="Loading available devices" className="min-h-24" />
         )}
-        {!devicesLoading && !devicesFailed && !selectedDevices.length && (
-          <div className="py-10 text-center" role="status">
-            <p className="font-medium">
-              {deviceSearch.trim()
-                ? "No matching devices"
-                : "No available devices"}
-            </p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {deviceSearch.trim()
-                ? "Try a different search."
-                : "There are no unbundled inventory devices of this type."}
-            </p>
-          </div>
-        )}
-        {devicesHaveMore && (
-          <Button
-            type="button"
-            variant="outline"
-            disabled={devicesLoading || devicesLoadingMore}
-            onClick={loadMoreDevices}
-          >
-            Load more
-          </Button>
-        )}
-        <p role="status" className="text-xs text-muted-foreground">
-          {selectedDevices.length} devices loaded
-        </p>
+        {!devicesLoading &&
+          !devicesLoadingMore &&
+          !devicesFailed &&
+          !selectedDevices.length && (
+            <div className="py-10 text-center" role="status">
+              <p className="font-medium">
+                {deviceSearch.trim()
+                  ? "No matching devices"
+                  : "No available devices"}
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {deviceSearch.trim()
+                  ? "Try a different search."
+                  : "There are no unbundled inventory devices of this type."}
+              </p>
+            </div>
+          )}
       </div>
     </AppDialog>
   );

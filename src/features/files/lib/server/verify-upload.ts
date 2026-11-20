@@ -1,5 +1,6 @@
 import "server-only";
 import { uuidPattern } from "@/constants/regex";
+import { canManage } from "@/features/app-shell/lib/access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getFileActor } from "./actor";
 import { fileError } from "./error";
@@ -10,6 +11,7 @@ export const verifyUpload = async (
   id: string,
   expectedActor: FileActor,
   policy: UploadPolicy,
+  targetId?: string,
 ): Promise<FileResult<VerifiedFile>> => {
   const actor = await getFileActor(expectedActor);
   
@@ -18,6 +20,8 @@ export const verifyUpload = async (
       ok: false,
       error: "Sign in with the original active account to continue.",
     };
+  if (targetId !== undefined && !canManage(actor.role))
+    return { ok: false, error: "Management access required.", reloadRequired: true };
   
   if (!uuidPattern.test(id))
     return { ok: false, error: "Select and upload the file again." };
@@ -28,11 +32,13 @@ export const verifyUpload = async (
     p_actor: actor.id,
     p_auth: actor.auth_id,
     p_id: id,
+    p_managed: targetId !== undefined || undefined,
   });
   
   if (reserved.error) return { ok: false, error: fileError(reserved.error) };
   
   const task = reserved.data as {
+    owner_id: string;
     bucket: string;
     path: string;
     mime_type: string;
@@ -40,6 +46,7 @@ export const verifyUpload = async (
   };
   
   if (
+    task.owner_id !== (targetId ?? actor.id) ||
     task.bucket !== policy.bucket ||
     !policy.mimeTypes.includes(task.mime_type) ||
     task.size_bytes < 1 ||

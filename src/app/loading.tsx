@@ -1,3 +1,5 @@
-export default function Loading() {
-  return <p role="status" className="p-4">Loading…</p>;
+import { Loading } from "@/components/ui/loading";
+
+export default function RouteLoading() {
+  return <Loading />;
 }

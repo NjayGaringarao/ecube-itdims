@@ -1,29 +1,24 @@
 import Image from "next/image";
-import Link from "next/link";
+import React from "react";
 
-export function AppBrand() {
+const AppBrand = () => {
   return (
-    <Link
-      href="https://ecubebpo.solutions/"
-      target="_blank"
-      rel="noopener noreferrer"
-      className="flex min-w-0 items-center gap-2 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      aria-label="eCube Official Website"
-    >
-      <Image
-        alt="eCube Solutions"
-        src="/ecube.png"
-        width={128}
-        height={128}
-        className="size-10 shrink-0"
-        loading="eager"
-      />
-      <div className="min-w-0">
-        <p className="-mb-1 font-mono text-xl font-black text-primary">ECUBE</p>
-        <p className="hidden truncate text-sm text-muted-foreground sm:block">
-          IT Device Inventory Management System
-        </p>
+    <div className="w-full py-4 flex flex-col gap-2 border-b border-border">
+      <div className="flex items-end gap-1">
+        <Image src="/ecube.png" alt="eCube" width={60} height={60} />
+        <div>
+          <p className="text-xl font-semibold text-primary">ECUBE</p>
+          <p
+            className="text-[12px] text-muted-foreground"
+            style={{ lineHeight: "1.2" }}
+          >
+            IT Devices Inventory Management System
+          </p>
+        </div>
       </div>
-    </Link>
+      <p className="text-[9px] text-muted-foreground/50" >Made by NJ Garingarao For Ecube BPO Solutions</p>
+    </div>
   );
-}
+};
+
+export default AppBrand;

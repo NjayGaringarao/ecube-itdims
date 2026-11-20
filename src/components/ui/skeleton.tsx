@@ -1,7 +1,6 @@
 import { cn } from "@/utils/style";
 
-// Server-renderable placeholder block; safe to use inside Suspense fallbacks
-// (unlike ui/loading.tsx, which only becomes visible after hydration).
+// Server-renderable placeholder for Suspense fallbacks.
 const Skeleton = ({ className, ...props }: React.ComponentProps<"div">) => (
   <div
     data-slot="skeleton"

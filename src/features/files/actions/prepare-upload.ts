@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { canManage } from "@/features/app-shell/lib/access";
 import { getFileActor } from "../lib/server/actor";
 import { fileError } from "../lib/server/error";
 import type { UploadPolicy } from "../lib/server/policy";
@@ -14,10 +15,13 @@ import type {
 export const prepareUpload = async (
   input: UploadInput,
   policy: UploadPolicy,
+  targetId?: string,
 ): Promise<FileResult<UploadReservation>> => {
   const actor = await getFileActor();
   if (!actor)
     return { ok: false, error: "Sign in with an active account to continue." };
+  if (targetId !== undefined && !canManage(actor.role))
+    return { ok: false, error: "Management access required.", reloadRequired: true };
   if (input?.expectedAuthId !== actor.auth_id)
     return {
       ok: false,
@@ -52,6 +56,7 @@ export const prepareUpload = async (
     p_size: input.size,
     p_bucket: policy.bucket,
     p_extension: policy.extensions[input.type],
+    p_target: targetId,
   });
   if (reserved.error) return { ok: false, error: fileError(reserved.error) };
   const task = reserved.data as { id: string };

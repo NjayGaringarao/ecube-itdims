@@ -1,4 +1,4 @@
--- Return safe user profiles and Auth-derived usernames to active managers, with search, filters, and cursor pagination.
+-- Include each current picture reference in the existing manager-only Users projection.
 create function public.list_users(
   p_query text default '',
   p_role public.role_enum default null,
@@ -11,7 +11,8 @@ create function public.list_users(
   name text,
   username text,
   role public.role_enum,
-  status public.user_status_enum
+  status public.user_status_enum,
+  picture_file_id uuid
 ) language plpgsql stable security definer
 set
   search_path = '' as $$ begin if not private.can_manage_users() then raise exception 'Management access required' using errcode = '42501';
@@ -37,7 +38,8 @@ select
   u.name,
   split_part(a.email, '@', 1),
   u.role,
-  u.status
+  u.status,
+  u.picture_file_id
 from
   public."user" u
   join auth.users a on a.id = u.auth_id
