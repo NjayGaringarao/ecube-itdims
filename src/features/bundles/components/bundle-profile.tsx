@@ -66,15 +66,22 @@ export const BundleProfile = () => {
       <section className="space-y-3" aria-label="Bundle devices">
         <h3 className="text-sm font-medium">Devices</h3>
         <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
-          {bundleDevices.map((device) => (
+          {[...bundleDevices, ...selected.borrowedIn].map((device) => (
             <ListItem
               key={device.id}
               title={deviceLabel(device)}
-              subtitle={[device.serial_no ?? "Not specified"]}
+              subtitle={[
+                device.serial_no ?? "Not specified",
+                ...(device.active_borrow
+                  ? [device.bundle_id === selected.id
+                    ? `Borrowed Out to ${device.active_borrow.receiving_bundle_name}`
+                    : `Borrow In from ${device.active_borrow.source_bundle_name ?? "unallocated inventory"}`]
+                  : []),
+              ]}
               icon={<DeviceIcon type={device.type} />}
             />
           ))}
-          {!bundleDevices.length && (
+          {!bundleDevices.length && !selected.borrowedIn.length && (
             <p className="text-sm text-muted-foreground">No devices linked.</p>
           )}
         </div>

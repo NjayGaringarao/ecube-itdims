@@ -9,7 +9,40 @@ import { DeviceIcon } from "@/features/shared/utils/device-icon";
 import { deviceLabel } from "@/features/shared/utils/device-label";
 import { enumLabel } from "@/features/shared/utils/enum-label";
 import { useUserDashboard } from "../context/use-user-dashboard";
+import type { DashboardBorrow, DashboardDevice } from "../lib/types";
 import { MyBundleRoomMap } from "./my-bundle-room-map";
+
+function BundleDeviceTile({ device, borrowLabel }: { device: DashboardDevice; borrowLabel?: string }) {
+  return (
+    <ListItemSmall
+      title={deviceLabel(device)}
+      subtitle={borrowLabel ? [device.serial_no ?? "Not specified", borrowLabel] : [device.serial_no ?? "Not specified"]}
+      icon={<DeviceIcon type={device.type} />}
+      annotations={<span className="text-[10px] text-muted-foreground">{enumLabel(device.condition)}</span>}
+    />
+  );
+}
+
+function BundleBorrowSection({ title, borrows }: {
+  title: "Borrow In" | "Borrowed Out";
+  borrows: DashboardBorrow[];
+}) {
+  if (!borrows.length) return null;
+  return (
+    <section aria-label={title} className="space-y-2">
+      <h3 className="text-sm font-medium">{title}</h3>
+      <div className="grid grid-cols-1 gap-x-3 gap-y-0.5 md:grid-cols-2 xl:grid-cols-3">
+        {borrows.map(({ device, counterpart }) => (
+          <BundleDeviceTile
+            key={device.id}
+            device={device}
+            borrowLabel={title === "Borrow In" ? `From ${counterpart ?? "unallocated inventory"}` : `To ${counterpart}`}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
 
 export const MyBundles = () => {
   const {
@@ -47,34 +80,27 @@ export const MyBundles = () => {
               )}
             </div>
 
-            <div className="flex flex-col gap-2 p-4 bg-foreground/5 border-t border-border">
+            <div className="flex flex-col gap-4 p-4 bg-foreground/5 border-t border-border">
               <h2 className="text-lg font-semibold">{bundle.name}</h2>
 
               <section
                 aria-label={`Devices in ${bundle.name}`}
                 className="space-y-3"
               >
-                <div className="grid grid-cols-1 gap-x-3 gap-y-0.5 md:grid-cols-2 xl:grid-cols-3">
-                  {bundle.devices.map((device) => (
-                    <ListItemSmall
-                      key={device.id}
-                      title={deviceLabel(device)}
-                      subtitle={[device.serial_no ?? "Not specified"]}
-                      icon={<DeviceIcon type={device.type} />}
-                      annotations={
-                        <div className="flex flex-col text-right text-[10px] text-muted-foreground">
-                          <span>{enumLabel(device.condition)}</span>
-                        </div>
-                      }
-                    />
-                  ))}
-                </div>
+                <h3 className="text-sm font-medium">Devices</h3>
+                {!!bundle.devices.length && (
+                  <div className="grid grid-cols-1 gap-x-3 gap-y-0.5 md:grid-cols-2 xl:grid-cols-3">
+                    {bundle.devices.map((device) => <BundleDeviceTile key={device.id} device={device} />)}
+                  </div>
+                )}
                 {!bundle.devices.length && (
                   <p className="text-sm text-muted-foreground">
-                    No devices linked.
+                    {bundle.borrowedOut.length ? "All assigned devices are borrowed out." : "No devices linked."}
                   </p>
                 )}
               </section>
+              <BundleBorrowSection title="Borrow In" borrows={bundle.borrowedIn} />
+              <BundleBorrowSection title="Borrowed Out" borrows={bundle.borrowedOut} />
             </div>
           </div>
         ))}

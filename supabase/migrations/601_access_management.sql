@@ -167,3 +167,9 @@ update
 from
   anon,
   authenticated;
+
+-- Allow management reads and require trusted RPCs for mutation.
+revoke all on public.device_borrow from public, anon, authenticated, service_role;
+grant select on public.device_borrow to authenticated;
+create policy device_borrow_manager_read on public.device_borrow for select to authenticated
+  using ((select private.can_manage_users()));

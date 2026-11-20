@@ -12,6 +12,10 @@ export const deviceError = (error: {
   code?: string;
   message?: string;
 }): DeviceResult => {
+  if (error.code === "23503" && error.message?.includes("device_borrow_"))
+    return { ok: false, error: "This device has borrow history and cannot be deleted." };
+  if (error.code === "23514" && error.message?.startsWith("Return this device"))
+    return { ok: false, error: "Return this device before changing its allocation or status." };
   if (error.code === "23505") {
     const serial = error.message?.includes("serial");
     const field = serial ? "serial_no" : "id";

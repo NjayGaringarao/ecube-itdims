@@ -8,14 +8,16 @@ import ListItemSmall from "@/components/ui/list-item-small";
 type PickerBundle = {
   id: string;
   name: string;
-  users: { name: string }[];
-  devices: { id: string }[];
+  users?: { name: string }[];
+  devices?: { id: string }[];
 };
 type Props<T> = {
   open: boolean;
   onOpenChange: (isOpen: boolean) => void;
   bundles: T[];
   selectedBundleId?: string;
+  title?: string;
+  emptyMessage?: string;
   query: string;
   onQueryChange: (query: string) => void;
   onSelect: (bundle: T) => void;
@@ -26,6 +28,8 @@ export function ModalBundlePicker<T extends PickerBundle>({
   onOpenChange,
   bundles,
   selectedBundleId,
+  title = "Select Bundle",
+  emptyMessage = "No undeployed bundles match your search. Create a bundle in Bundles first if needed.",
   query,
   onQueryChange,
   onSelect,
@@ -40,7 +44,7 @@ export function ModalBundlePicker<T extends PickerBundle>({
     <AppDialog
       open={isModalBundlePickerVisible}
       onOpenChange={onOpenChange}
-      title="Select Bundle"
+      title={title}
       variant="floating-medium"
     >
       <div className="space-y-4 p-4">
@@ -57,10 +61,8 @@ export function ModalBundlePicker<T extends PickerBundle>({
             <ListItemSmall
               key={bundle.id}
               title={bundle.name}
-              subtitle={[
-                bundle.users.map((user) => user.name).join(", ") || "No users",
-              ]}
-              annotations={
+              subtitle={bundle.users ? [bundle.users.map((user) => user.name).join(", ") || "No users"] : [bundle.id]}
+              annotations={bundle.devices && (
                 <div
                   className="flex flex-row text-sm items-center gap-1 text-muted-foreground"
                   aria-label={`${bundle.devices.length} devices`}
@@ -68,7 +70,7 @@ export function ModalBundlePicker<T extends PickerBundle>({
                   <RobotArm className="size-4 " />
                   {bundle.devices.length}
                 </div>
-              }
+              )}
               icon={<Boxes className="size-6 text-background" />}
               listType="modal"
               isSelected={selectedBundleId === bundle.id}
@@ -78,8 +80,7 @@ export function ModalBundlePicker<T extends PickerBundle>({
         </div>
         {!filtered.length && (
           <p className="py-6 text-center text-sm text-muted-foreground">
-            No undeployed bundles match your search. Create a bundle in Bundles
-            first if needed.
+            {emptyMessage}
           </p>
         )}
       </div>

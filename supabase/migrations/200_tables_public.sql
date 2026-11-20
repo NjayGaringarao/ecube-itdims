@@ -59,6 +59,16 @@ create table public.device (
   status public.device_status_enum not null default 'INVENTORY'
 );
 
+create table public.device_borrow (
+  id uuid primary key default gen_random_uuid(),
+  device_id text not null,
+  source_bundle_id uuid,
+  receiving_bundle_id uuid not null,
+  reason text not null,
+  created_at timestamptz not null default now(),
+  resolved_at timestamptz
+);
+
 create table public.system_log (
   id uuid primary key default gen_random_uuid(),
   title text not null,
@@ -70,7 +80,7 @@ create table public.system_log (
 -- Fail closed from the moment tables exist; approved policies follow separately.
 do $$ declare table_name text;
 
-begin foreach table_name in array array ['user','file','room','deployment','bundle','user_bundle','device','system_log'] loop execute format(
+begin foreach table_name in array array ['user','file','room','deployment','bundle','user_bundle','device','device_borrow','system_log'] loop execute format(
   'alter table public.%I enable row level security',
   table_name
 );

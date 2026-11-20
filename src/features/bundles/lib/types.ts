@@ -1,4 +1,5 @@
-import type { DeviceType } from "@/features/devices/lib/types";
+import type { DeviceBorrowSummary } from "@/features/shared/lib/device-borrow";
+import type { DeviceStatus, DeviceType } from "@/features/devices/lib/types";
 import type { RoleEnum } from "@/features/users/lib/types";
 
 export type BundleUser = { id: string; name: string; username: string; role: RoleEnum };
@@ -9,6 +10,8 @@ export type BundleDevice = {
   model: string | null;
   serial_no: string | null;
   bundle_id: string | null;
+  status: DeviceStatus;
+  active_borrow?: DeviceBorrowSummary | null;
 };
 export type BundleDeployment = { id: string; name: string; type: "WORKSTATION" | "NETWORK"; room_name: string };
 export type Bundle = {
@@ -28,6 +31,7 @@ export type BundleWithRelations = Bundle & {
   deployment: BundleDeployment | null;
   users: BundleUser[];
   devices: BundleDevice[];
+  borrowedIn: BundleDevice[];
 };
 export type BundleDraft = {
   id: string;

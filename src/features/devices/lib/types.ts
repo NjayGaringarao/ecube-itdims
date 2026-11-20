@@ -22,4 +22,5 @@ export type Device = {
 export type DeviceValues = Device;
 export type DeviceWithBundle = Device & {
   bundle: { id: string; name: string } | null;
+  currentBorrow?: { receivingBundleName: string };
 };

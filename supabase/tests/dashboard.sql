@@ -37,7 +37,7 @@ create temp table bp09_audit_count as select count(*) total from public.system_l
 select set_config('request.jwt.claim.sub','fe090100-0000-4000-8000-000000000001',true);
 set local role authenticated;
 select pg_temp.check_result((select count(*)=cardinality(enum_range(null::public.device_type_enum)) from public.available_device_counts()),'all defined device types included');
-select pg_temp.check_result(not exists(select 1 from public.available_device_counts() c where c.count<>(select count(*) from public.device d where d.type=c.type and d.bundle_id is null and d.status='INVENTORY')),'counts exactly match availability');
+select pg_temp.check_result(not exists(select 1 from public.available_device_counts() c where c.count<>(select count(*) from public.device d where d.type=c.type and d.bundle_id is null and d.status='INVENTORY' and not exists (select 1 from public.device_borrow x where x.device_id = d.id and x.resolved_at is null))),'counts exactly match availability');
 select pg_temp.check_result((select count(*)=26 from public.list_devices('__bp09_available','PSU','INVENTORY','available')),'bounded available device list');
 select pg_temp.check_result((select count(*)=5 from public.list_devices('__bp09_available','PSU','INVENTORY','available','__bp09_available_025')),'available device final page');
 select pg_temp.check_result((select count(*)=0 from public.list_devices('__bp09_linked',null,'INVENTORY','available')),'bundled devices excluded');

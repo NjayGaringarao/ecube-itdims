@@ -86,6 +86,10 @@ export const mutateInventory = async (
     p_values: values,
   });
   if (error) {
+    if (operation === "delete_bundle" && error.code === "23503" && error.message?.includes("device_borrow_"))
+      return { ok: false, error: "This bundle has borrow history and cannot be deleted." };
+    if (error.code === "23514" && error.message?.startsWith("Return this device"))
+      return { ok: false, error: "Return borrowed devices before changing their official assignments." };
     if (error.code === "23505")
       return {
         ok: false,
