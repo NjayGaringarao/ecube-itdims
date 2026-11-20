@@ -14,7 +14,9 @@ Provides active IT/Executive users with a persisted, read-only history of system
 
 ## Decomposition Rules
 
-- Management composes the list and detail view using the shared responsive layout.
+- The workspace mounts a chronological feed and feature-owned detail modal without using the shared management split-panel layout.
+- The feed renders interpreted summaries as semantic, clickable list items and owns only feed presentation.
+- The detail modal owns its dialog behavior and presents the independently loaded, read-only event.
 - The provider owns workspace state and notifications; feature-local hooks coordinate list and detail requests independently.
 - Components access workspace state through the feature hook.
 - Separate read actions verify the session/management role and use authenticated database access with RLS. No service credentials or client-supplied actor IDs are needed.
@@ -22,7 +24,7 @@ Provides active IT/Executive users with a persisted, read-only history of system
 
 ## Data Flow
 
-Verified manager -> authorized query -> persisted page -> provider/list -> selected ID -> independent authorized detail read.
+Verified manager -> authorized query -> persisted page -> provider/feed -> selected ID -> independent authorized detail read -> detail dialog.
 
 Audit triggers and trusted RPCs capture historical actor, user, room, bundle, and bundle-member labels alongside their durable IDs. The feature-local interpreter turns those immutable snapshots into the detail view and CSV rows without resolving mutable current records. Export uses its own authorized bounded read and never depends on the provider's loaded pages.
 

@@ -1,6 +1,6 @@
 # System Logs Chronological Feed Plan
 
-Status — Proposed.
+Status — Implemented.
 
 Replace the System Logs management-style split view with a plain chronological feed. Each feed item presents the event time and interpreted English summary; selecting an item opens the existing read-only details in a large modal. Keep the current provider, authorization, querying, interpretation, filtering, pagination, and CSV export behavior intact.
 
@@ -54,7 +54,9 @@ The visual treatment is intentionally restrained:
 ### Desktop
 
 - Constrain the feed to a readable centered width using the project's existing page spacing and width utilities.
-- Keep the search field, event filter, sort control, and Export button on one toolbar row.
+- At `lg` and wider, keep Search, event filter, sort, and Export on one toolbar row.
+- Below `lg`, keep Search and Export on the first row and place the filters in the compact management-list row below.
+- Use the shared extra-small Select treatment in the compact row below `lg`; promote the selects to the standard control height when they join the single `lg` toolbar row.
 - Let the search field consume remaining horizontal space; keep selects and Export at their intrinsic sizes.
 - Render each event as a single full-width button with three regions:
   - a fixed-width time block containing local time and abbreviated date;
@@ -77,7 +79,7 @@ The toolbar remains driven by `SystemLogsProvider` state:
 - **Search** keeps the existing debounced query behavior and supported fields. Change only its visible placeholder to concise feed-oriented copy such as `Search logs`.
 - **Event type** continues to use the feature-local supported event constants rather than deriving values from loaded results.
 - **Sort** continues to switch between newest-first and oldest-first order.
-- **Export** remains on the same visual row as Search at desktop sizes and uses the existing export dialog and active search/type/sort inputs.
+- **Export** remains on the same visual row as Search and uses the existing export dialog and active search/type/sort inputs.
 - Changing a filter or sort resets the list pagination through the existing list hook behavior.
 
 The toolbar does not receive a separate section heading or subtitle. Accessible labels must still identify every control even when their visible labels are compact.
@@ -139,16 +141,16 @@ Rename components whose current names describe the management-panel presentation
 
 | Current | Planned | Responsibility |
 | --- | --- | --- |
-| `system-logs-management.tsx` / `SystemLogsManagement` | `system-logs-workspace.tsx` / `SystemLogsWorkspace` | Compose the feed, detail dialog, and Toast within the feature page. |
+| `system-logs-management.tsx` / `SystemLogsManagement` | `system-logs-workspace.tsx` / `SystemLogsWorkspace` | Mount the feed, detail modal, and Toast within the feature page. |
 | `system-logs-list.tsx` / `SystemLogsList` | `system-logs-feed.tsx` / `SystemLogsFeed` | Render the toolbar, feed states, event rows, pagination, and loaded count. |
-| `system-log-profile.tsx` / `SystemLogProfile` | `system-log-details.tsx` / `SystemLogDetails` | Render the selected event's read-only interpreted and technical details. |
+| `system-log-profile.tsx` / `SystemLogProfile` | `modal-system-log-details.tsx` / `ModalSystemLogDetails` | Own the detail dialog and render the selected event's read-only interpreted and technical details. |
 
 Keep these ownership boundaries:
 
 - `SystemLogsProvider` remains the owner of filters, selection, list/detail requests, and notifications.
-- `SystemLogsWorkspace` consumes the provider and controls modal composition; it does not duplicate provider state locally.
+- `SystemLogsWorkspace` consumes the provider and mounts the feature surfaces; it does not duplicate provider state locally.
 - `SystemLogsFeed` consumes feature state through `useSystemLogs`; avoid threading workspace actions through page props.
-- `SystemLogDetails` remains presentation-only and reads the selected detail from the feature context.
+- `ModalSystemLogDetails` owns detail-dialog behavior and reads the selection and selected detail from the feature context.
 - `SystemLogsExportDialog` remains an independent operation with its own draft date range and submission state.
 - Shared UI primitives remain independent of the System Logs context.
 
@@ -189,10 +191,11 @@ The feed item itself should be directly composed with semantic HTML and utility 
 
 ## Files expected to change
 
-- `src/app/(management)/system-logs/page.tsx` — mount the renamed workspace component.
-- `src/features/system-logs/components/system-logs-workspace.tsx` — compose feed, dialog, and Toast.
+- `src/components/ui/app-dialog.tsx` — expose the existing open-autofocus hook so controlled dialogs can restore focus to their invoking control.
+- `src/app/(autheticated)/system-logs/page.tsx` — mount the renamed workspace component.
+- `src/features/system-logs/components/system-logs-workspace.tsx` — mount the feed, detail modal, and Toast.
 - `src/features/system-logs/components/system-logs-feed.tsx` — implement toolbar and chronological feed.
-- `src/features/system-logs/components/system-log-details.tsx` — retain the current detail rendering under its new responsibility-based name.
+- `src/features/system-logs/components/modal-system-log-details.tsx` — own the large detail dialog and its read-only detail rendering.
 - `src/features/system-logs/lib/format.ts` — add separate feed date/time formatters.
 - `src/features/system-logs/README.md` — describe feed-and-modal composition instead of management list/panel composition.
 
@@ -220,7 +223,7 @@ The old management, list, and profile component paths are removed after their re
 ### Manual desktop checks
 
 - The application shell is the only place displaying the page title.
-- Search and Export share the toolbar row; filters and sort remain aligned.
+- At `lg` and wider, Search, filters, sort, and Export share one row; below `lg`, the compact filters remain aligned beneath Search and Export.
 - Rows show Manila time/date, interpreted summary, event type, and chevron.
 - Clicking or keyboard-activating different rows opens the correct independent detail.
 - The dialog closes through its close control, Escape, and overlay; focus returns to the triggering row.
