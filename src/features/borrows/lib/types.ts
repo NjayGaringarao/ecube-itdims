@@ -34,3 +34,6 @@ export type BorrowInput = {
   source: string | null;
   receiving: string;
 };
+
+export type BorrowFailure = { ok: false; error: string; uncertain?: boolean };
+export type BorrowMutationResult = BorrowFailure | { ok: true };

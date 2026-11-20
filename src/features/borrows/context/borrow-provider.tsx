@@ -2,7 +2,9 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import { createId } from "@/utils/create-id";
-import { createBorrow, loadBorrows, resolveBorrow } from "../actions/borrows";
+import { createBorrow } from "../actions/create-borrow";
+import { loadBorrows } from "../actions/load-borrows";
+import { resolveBorrow } from "../actions/resolve-borrow";
 import type { ActiveBorrowDevice, BorrowDevice, BorrowInput } from "../lib/types";
 import { BorrowContext } from "./borrow-context";
 

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { Loading } from "@/components/ui/loading";
 import { requireManager } from "@/features/app-shell/lib/actor";
-import { loadBorrows } from "@/features/borrows/actions/borrows";
+import { loadBorrows } from "@/features/borrows/actions/load-borrows";
 import { BorrowManagement } from "@/features/borrows/components/borrow-management";
 import { BorrowProvider } from "@/features/borrows/context/borrow-provider";
 

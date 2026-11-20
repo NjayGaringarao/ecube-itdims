@@ -1,7 +1,29 @@
-# Borrowing
+# Borrows
 
-The Borrow workspace lets IT and Executive administrators record temporary device use and confirm returns. The provider owns the workspace snapshot, creation draft, and mutation state. The create dialog uses shared pickers and accepts multiple devices from one source. The active list groups devices by source and receiving bundle and opens a return confirmation for the chosen device.
+## Feature Description
 
-Server actions verify the manager and delegate mutations to audited SQL RPCs. The device's official allocation stays in Inventory. The Dashboard reads active incoming and outgoing borrows through its membership-scoped bundle projection.
+Tracks temporary device use by a receiving bundle while preserving each device’s official allocation.
 
-See the [implementation plan](../../../docs/uiux-enhancement-implementation-plans/device-borrowing-plan.md).
+## Capabilities
+
+- Search active borrows grouped by origin and receiving bundle.
+- Create a borrow for one or more devices from the same origin bundle or unallocated inventory.
+- Confirm individual device returns and retain borrowing history.
+
+## Decomposition Rules
+
+- Management composes the searchable list and create dialog. The list owns return confirmation, and each list item renders the devices for one bundle pair.
+- The provider owns the workspace snapshot, creation draft, and mutation state. Feature components consume them through the feature hook.
+- Loading, creation, and return each have a dedicated server action.
+- Shared pickers receive eligible records and selection callbacks.
+
+## Data Flow
+
+The page loads the authorized workspace into the provider. Create and return actions call transactional RPCs, then refresh the workspace. The Dashboard reads active incoming and outgoing loans through its membership-scoped bundle projection.
+
+## Constraints
+
+- Active IT and Executive administrators can manage borrows.
+- Each device can have one active borrow. Each creation request uses a single origin and a different receiving bundle.
+- Returning a device resolves its loan independently. The group stays visible while it has active devices.
+- Database triggers audit creation and return. Records referenced by borrow history are protected from hard deletion.
