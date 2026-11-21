@@ -1,6 +1,7 @@
--- Read eligible devices, receiving bundles, and active borrows in one snapshot.
-create function public.borrow_workspace() returns jsonb
-language plpgsql stable security invoker set search_path = '' as $$
+-- Read eligible devices, bundle member names, and active borrows in one snapshot.
+create function public.borrow_workspace () returns jsonb language plpgsql stable security invoker
+set
+  search_path = '' as $$
 begin
   if not private.can_manage_users() then
     raise exception 'Management access required' using errcode = '42501';
@@ -18,23 +19,42 @@ begin
         and not exists (select 1 from public.device_borrow x where x.device_id = d.id and x.resolved_at is null)
     ), '[]'::jsonb),
     'bundles', coalesce((
-      select jsonb_agg(jsonb_build_object('id', b.id, 'name', b.name) order by b.name, b.id)
+      select jsonb_agg(jsonb_build_object(
+        'id', b.id, 'name', b.name, 'users', coalesce(members.users, '[]'::jsonb)
+      ) order by b.name, b.id)
       from public.bundle b
+      left join lateral (
+        select jsonb_agg(jsonb_build_object('name', u.name) order by u.name, u.id) users
+        from public.user_bundle membership
+        join public."user" u on u.id = membership.user_id
+        where membership.bundle_id = b.id
+      ) members on true
     ), '[]'::jsonb),
     'active', coalesce((
       select jsonb_agg(jsonb_build_object(
-        'id', x.id, 'device_id', x.device_id, 'brand', d.brand, 'model', d.model,
-        'source', source.name, 'receiver', receiver.name,
-        'reason', x.reason, 'created_at', x.created_at
-      ) order by x.created_at desc, x.id)
-      from public.device_borrow x
-      join public.device d on d.id = x.device_id
-      left join public.bundle source on source.id = x.source_bundle_id
-      join public.bundle receiver on receiver.id = x.receiving_bundle_id
-      where x.resolved_at is null
+        'id', pair.id, 'source', source.name, 'receiver', receiver.name, 'devices', active.devices
+      ) order by active.latest desc, pair.id)
+      from public.borrow pair
+      left join public.bundle source on source.id = pair.source_bundle_id
+      join public.bundle receiver on receiver.id = pair.receiving_bundle_id
+      cross join lateral (
+        select jsonb_agg(jsonb_build_object(
+          'id', d.id, 'type', d.type, 'brand', d.brand, 'model', d.model, 'serial_no', d.serial_no,
+          'borrow_device_id', x.id, 'created_at', x.created_at
+        ) order by d.id) devices, max(x.created_at) latest
+        from public.device_borrow x
+        join public.device d on d.id = x.device_id
+        where x.borrow_id = pair.id and x.resolved_at is null
+      ) active
+      where active.devices is not null
     ), '[]'::jsonb)
   );
 end $$;
 
-revoke all on function public.borrow_workspace() from public, anon;
-grant execute on function public.borrow_workspace() to authenticated;
+revoke all on function public.borrow_workspace ()
+from
+  public,
+  anon;
+
+grant
+execute on function public.borrow_workspace () to authenticated;

@@ -24,15 +24,17 @@ On a disposable local stack only, `npx.cmd supabase db reset --local` rebuilds t
 | `3xx_`               | Constraints                          |
 | `4xx_`               | Indexes/read models                  |
 | `5xx_` before `550_` | Storage                              |
-| `550?559_`           | Policy access predicates/assertions  |
+| `550_`–`559_`       | Policy access predicates/assertions  |
 | `6xx_`               | RLS/access                           |
-| `7xx_`               | Triggers/helpers                     |
+| `7xx_`               | Trigger functions and bindings       |
 | `8xx_`               | Internal database helpers            |
 | `9xx_`               | Public RPCs called by apps/scripts   |
 
 Public and private tables live in `200_tables_public.sql` and `201_tables_private.sql`. Constraints are split by entity into `3xx_constraint_<entity>.sql`.
 
-Each version is unique. After shared deployment, append higher versions rather than editing or renumbering applied migrations.
+Each version is unique. The prefix ranges organize the initial schema. After shared deployment, append higher versions and preserve applied migrations. A forward migration's version reflects when it must run in the existing sequence.
+
+The initial borrowing schema defines its tables in `200`, constraints in `308` and `309`, indexes in `400`, and manager access in `601`. The table setup enables RLS as soon as the borrowing tables are created. Borrow guards and audit triggers live in `713` and `714`. Earlier local stacks that applied `948`–`954` already have the equivalent borrowing schema and retain those versions in their migration history.
 
 ## Verification and types
 

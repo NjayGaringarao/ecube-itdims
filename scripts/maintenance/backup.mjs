@@ -52,25 +52,38 @@ const dateParts = new Intl.DateTimeFormat("en-CA", {
   second: "2-digit",
   hour12: false,
 }).formatToParts(new Date());
+
 const part = (type) => dateParts.find((item) => item.type === type)?.value;
+
 const stamp = `${part("year")}-${part("month")}-${part("day")}-${part("hour")}${part("minute")}${part("second")}`;
+
 const parent = output
   ? resolve(output)
   : join(projectRoot, "scripts", "maintenance", "backups");
-const target = join(parent, `ecube-itdims-backup-${stamp}.zip`);
+
+  const target = join(parent, `ecube-itdims-backup-${stamp}.zip`);
 
 loadRootEnvironment();
+
 const config = getLocalSupabaseConfig();
+
 const client = createMaintenanceClient(config);
 
 console.log(`Reading local application state from ${config.url}.`);
+
 const first = await readSourceState(client);
+
 const second = await readSourceState(client);
+
 if (reconstructableSignature(first) !== reconstructableSignature(second))
-  throw new Error("Application state changed during backup; stop writes and retry.");
+  throw new Error(
+    "Application state changed during backup; stop writes and retry.",
+  );
 
 const existing = await stat(target).catch(() => null);
+
 if (existing) throw new Error(`Backup destination already exists: ${target}`);
+
 await mkdir(parent, { recursive: true, mode: 0o700 });
 
 const payloadValues = {
@@ -79,17 +92,23 @@ const payloadValues = {
   "bundles.json": second.payloads.bundles,
   "deployment.json": second.payloads.deployment,
 };
+
 const payloadText = Object.fromEntries(
   payloadFiles.map((name) => [name, serializeJson(payloadValues[name])]),
 );
+
 const migrations = await readdir(join(projectRoot, "supabase", "migrations"));
+
 const latestMigration = migrations
   .map((name) => name.match(/^(\d+)_/)?.[1])
   .filter(Boolean)
   .sort((left, right) => Number(left) - Number(right))
   .at(-1);
-if (!latestMigration) throw new Error("Unable to identify the current migration version.");
-const manifest = {
+
+  if (!latestMigration)
+    throw new Error("Unable to identify the current migration version.");
+
+  const manifest = {
   format: backupFormat,
   version: backupVersion,
   created_at: new Date().toISOString(),
@@ -123,9 +142,12 @@ const archive = createBackupArchive({
   "manifest.json": serializeJson(manifest),
   ...payloadText,
 });
+
 const temporary = `${target}.tmp`;
+
 try {
   const handle = await open(temporary, "wx", 0o600);
+
   try {
     await handle.writeFile(archive);
     await handle.sync();

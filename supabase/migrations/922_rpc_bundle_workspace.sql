@@ -1,5 +1,5 @@
 -- Read a consistent inventory relationship snapshot for authorized workspaces and pickers.
-create function public.bundle_workspace(
+create function public.bundle_workspace (
     p_actor text,
     p_query text default null,
     p_filter text default 'all',
@@ -129,7 +129,7 @@ return (
                         jsonb_agg(
                             to_jsonb(d) || jsonb_build_object('active_borrow', case when x.id is not null then
                               jsonb_build_object(
-                                'receiving_bundle_id', x.receiving_bundle_id,
+                                'receiving_bundle_id', pair.receiving_bundle_id,
                                 'receiving_bundle_name', receiver.name,
                                 'source_bundle_name', source.name
                               )
@@ -138,8 +138,9 @@ return (
                         )
                     from public.device d
                     left join public.device_borrow x on x.device_id = d.id and x.resolved_at is null
-                    left join public.bundle receiver on receiver.id = x.receiving_bundle_id
-                    left join public.bundle source on source.id = x.source_bundle_id
+                    left join public.borrow pair on pair.id = x.borrow_id
+                    left join public.bundle receiver on receiver.id = pair.receiving_bundle_id
+                    left join public.bundle source on source.id = pair.source_bundle_id
                 ),
                 '[]' :: jsonb
             ),
@@ -213,10 +214,11 @@ return (
 
 end $$;
 
-revoke all on function public.bundle_workspace(text, text, text, uuid, uuid, integer)
+revoke all on function public.bundle_workspace (text, text, text, uuid, uuid, integer)
 from
     public,
     anon,
     authenticated;
 
-grant execute on function public.bundle_workspace(text, text, text, uuid, uuid, integer) to service_role;
+grant
+execute on function public.bundle_workspace (text, text, text, uuid, uuid, integer) to service_role;
