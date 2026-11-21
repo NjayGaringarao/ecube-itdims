@@ -1,4 +1,4 @@
-# Bootstrap Backup and Restore Implementation Plan
+# Application Backup and Restore Implementation Plan
 
 ## Status and decision
 
@@ -74,14 +74,14 @@ node scripts/maintenance/backup.mjs
 Allow an explicit destination without permitting overwrite:
 
 ```powershell
-node scripts/maintenance/backup.mjs --output=C:\secure-backups\ecube-itdims
+node scripts/maintenance/backup.mjs --output "C:\secure-backups\ecube-itdims"
 ```
 
 Validate a backup without loading environment files or contacting Supabase:
 
 ```powershell
 node scripts/maintenance/restore.mjs `
-  --input=scripts/maintenance/backups/ecube-itdims-backup-YYYY-MM-DD-HHmmss `
+  --input "scripts/maintenance/backups/ecube-itdims-backup-YYYY-MM-DD-HHmmss.zip" `
   --validate-only
 ```
 
@@ -89,9 +89,10 @@ Restore or resume restoration:
 
 ```powershell
 node scripts/maintenance/restore.mjs `
-  --input=scripts/maintenance/backups/ecube-itdims-backup-YYYY-MM-DD-HHmmss `
-  --confirm-restore
+  --input "scripts/maintenance/backups/ecube-itdims-backup-YYYY-MM-DD-HHmmss.zip"
 ```
+
+For convenience, a bare archive filename resolves from `scripts/maintenance/backups/`. Absolute paths and relative paths that include directories retain their normal meaning.
 
 Provision the first administrator when no backup exists:
 
@@ -104,10 +105,10 @@ Every script must reject unknown arguments. Secrets remain in environment files 
 
 ## Backup package
 
-Each run creates a new directory and refuses an existing destination:
+Each run creates one new ZIP archive and refuses an existing destination:
 
 ```text
-ecube-itdims-backup-YYYY-MM-DD-HHmmss/
+ecube-itdims-backup-YYYY-MM-DD-HHmmss.zip
 ├── manifest.json
 ├── users.json
 ├── devices.json
@@ -115,7 +116,7 @@ ecube-itdims-backup-YYYY-MM-DD-HHmmss/
 └── deployment.json
 ```
 
-Use Asia/Manila for the directory's display timestamp and ISO 8601 UTC for manifest timestamps. Create the directory and files with owner-only permissions where supported. Write each file through a sibling temporary file, flush it, and atomically rename it. Clean up only temporary files created by the failed run; never delete or replace an existing backup.
+Use Asia/Manila for the archive's display timestamp and ISO 8601 UTC for manifest timestamps. Create the archive with owner-only permissions where supported. Build it at a sibling temporary path, flush it, and atomically rename it. Clean up only the temporary archive created by the failed run; never delete or replace an existing backup. Restore reads the five expected root entries directly without extracting files to disk and rejects extra, duplicate, nested, oversized, or invalid entries. ZIP compression is not encryption.
 
 ### `users.json`
 
@@ -196,7 +197,7 @@ The manifest does not change the bootstrap-compatible payloads:
 
 ```json
 {
-  "format": "ecube-itdims-bootstrap-backup",
+  "format": "ecube-itdims-application-backup",
   "version": 1,
   "created_at": "2026-11-21T06:30:00.000Z",
   "source": {
@@ -229,6 +230,7 @@ The manifest does not change the bootstrap-compatible payloads:
   },
   "omitted": {
     "system_logs": 0,
+    "active_device_borrows": 0,
     "resolved_device_borrows": 0,
     "profile_pictures": 0,
     "file_records": 0
@@ -252,10 +254,9 @@ Before writing output it must:
 2. Reject URLs whose hostname is not `localhost`, `127.0.0.1`, or `::1`.
 3. Verify every public user has one accessible Auth account with the expected email mapping.
 4. Verify there is at least one active manager.
-5. Reject the backup if any active `device_borrow` exists. Active borrowing is current operational state and cannot be silently discarded.
-6. Count resolved borrows, system logs, file records, and profile pictures for the manifest.
-7. Read and normalize the reconstructable application state twice before adding role-default restoration passwords.
-8. Abort if the two normalized projections differ.
+5. Count active and resolved borrows, system logs, file records, and profile pictures for the manifest. Borrow records do not block backup, but both active and resolved borrowing are explicitly omitted from restoration.
+6. Read and normalize the reconstructable application state twice before adding role-default restoration passwords.
+7. Abort if the two normalized projections differ.
 
 Operators should stop application writes while backup runs. The double read detects ordinary concurrent changes but is not presented as a replacement for a database transaction or maintenance window.
 
@@ -283,7 +284,7 @@ Validation happens completely before a network connection or write and rejects:
 
 Reuse the application's enum values and validation expressions where practical without importing application feature contexts. Maintenance libraries remain independent server-side modules.
 
-`--validate-only` must require only Node.js and the backup directory. It must not load `.env.local`, create a Supabase client, or modify files.
+`--validate-only` must require only Node.js and the backup ZIP. It must not load `.env.local`, create a Supabase client, extract files to disk, or modify files.
 
 ## Restore target rules
 
@@ -304,7 +305,7 @@ On a first restore attempt, require:
 
 The normal seeded room rows are the only allowed pre-existing application records.
 
-`--confirm-restore` is mandatory for writes. Before beginning, print the resolved target URL, backup creation time, source URL, counts, omitted counts, and the fact that original passwords/history/files will not be restored. State that restored IT/Executive accounts receive `admin1.2`, while TL/Agent accounts receive `p@ssw0rd1234`.
+Without `--validate-only`, a valid restore command proceeds to target preflight and restoration. Before beginning, print the resolved target URL, backup creation time, source URL, counts, omitted counts, and the fact that original passwords/history/files will not be restored. State that restored IT/Executive accounts receive `admin1.2`, while TL/Agent accounts receive `p@ssw0rd1234`.
 
 ## Restore and resume sequence
 
@@ -429,7 +430,7 @@ Against a disposable local stack, verify:
 - Stable deterministic ordering.
 - Auth username resolution.
 - Correct role-default restoration passwords without exposing payload contents in output.
-- Active-borrow rejection.
+- Successful backup while active borrows exist, with accurate active-borrow omission counts.
 - Accurate omitted counts.
 - Concurrent-state mismatch rejection.
 - Atomic file creation and refusal to overwrite.
@@ -469,7 +470,7 @@ Database reset in verification is authorized only for the disposable test stack 
 ## Implementation sequence
 
 1. Extract shared environment, validation, normalization, and hashing utilities without changing the current bootstrap behavior.
-2. Implement the backup reader and package writer, including active-borrow refusal and omitted counts.
+2. Implement the backup reader and package writer, including explicit active/resolved-borrow omission counts.
 3. Add contract and backup tests.
 4. Implement the consolidated restore orchestrator using the current RPCs temporarily.
 5. Add restore/resume and first-administrator tests on a disposable local stack.
@@ -481,9 +482,9 @@ Database reset in verification is authorized only for the disposable test stack 
 
 ## Acceptance criteria
 
-- One command creates a private backup directory containing the four unchanged bootstrap-compatible payload shapes and a verified manifest.
+- One command creates a private ZIP containing the four unchanged bootstrap-compatible payload shapes and a verified manifest.
 - Current passwords, hashes, tokens, Auth UUIDs, service keys, and Storage bytes never enter the backup.
-- Backup refuses active borrows and clearly records every omitted category.
+- Backup permits active borrows and clearly records active and resolved borrowing among every omitted category.
 - Offline validation performs no environment or network access.
 - Restore never deletes, resets, or overwrites data and refuses non-local targets.
 - A partial restore can safely resume from the identical package; differing or extra records stop it.

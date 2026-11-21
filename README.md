@@ -19,9 +19,9 @@ npm run dev
 
 Open http://localhost:3000 and sign in with an administrator-provisioned account. Workspaces are protected according to the current actor's active status and role.
 
-Configure Supabase and bootstrap the first administrator using the [authentication setup](docs/authentication-setup.md) and [database setup](supabase/README.md). Keep credentials in `.env.local`, which is ignored by Git.
+Configure Supabase and provision the first administrator using the [authentication setup](docs/authentication-setup.md) and [database setup](supabase/README.md). Keep credentials in `.env.local`, which is ignored by Git.
 
-For initial data, see the [bootstrap guide](scripts/bootstrap/README.md) for prerequisites, private JSON inputs, validation, and execution order.
+For local reconstruction backups, restores, first-administrator provisioning, and file cleanup, see the [maintenance guide](scripts/maintenance/README.md).
 
 ## Commands
 

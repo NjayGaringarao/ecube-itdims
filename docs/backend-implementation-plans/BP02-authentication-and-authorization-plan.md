@@ -35,7 +35,7 @@ Username remains the local part of Auth email. Use the existing My Profile synta
 5. **App Shell integration.** Keep authentication/current-actor context within App Shell as planned. Hydrate its client context from the server-resolved actor and filter navigation using shared access definitions. Use it for presentation; server guards remain authoritative. Avoid a global provider for feature records.
 6. **Backend authorization and RLS.** Apply the confirmed action matrix to server operations, database functions, and storage access. Resolve active status and role from the current public profile so changes affect subsequent requests even if a JWT remains unexpired. Preserve self-read RLS and add only approved data access through new forward migrations. Existing service-only bundle/deployment RPCs still require explicit server authorization and a server-derived actor; never expose an unrestricted RPC proxy.
 7. **My Profile identity.** Replace its hardcoded actor with the authenticated user and Auth-derived username. Connect approved profile/password changes in the Me integration step; do not claim mock save operations persist to the backend. Keep other feature-local fixtures until their scheduled integration.
-8. **Verification and documentation.** Add meaningful session/permission tests, document environment setup and administrator bootstrap, and update feature documentation to reflect real session ownership.
+8. **Verification and documentation.** Add meaningful session/permission tests, document environment setup and initial administrator provisioning, and update feature documentation to reflect real session ownership.
 
 ## Data access boundaries
 

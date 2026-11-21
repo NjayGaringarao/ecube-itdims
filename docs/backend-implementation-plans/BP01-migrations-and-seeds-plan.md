@@ -50,7 +50,7 @@ Once applied to a shared environment, never rename, reorder, or edit an existing
 - Enums are schema migrations, not seed rows. Roles do not need a ROLE table.
 - Do not automatically convert feature-local UI fixtures into database seed data or move them into a shared frontend provider.
 - Keep optional development samples separate from required reference seeds and out of production provisioning. Insert related records in dependency order, creating occupied deployments and their bundles in a single transaction.
-- Provision the first IT or Executive account through a server-side Auth Admin bootstrap script with environment-supplied credentials and a business user ID. Create the public profile with that text ID and the generated Auth UUID in auth_id; do not commit a default password or handcraft managed Auth rows in seed SQL. Handle profile-creation failure with Auth account cleanup.
+- Provision the first IT or Executive account through a server-side Auth Admin maintenance script with environment-supplied credentials and a business user ID. Create the public profile with that text ID and the generated Auth UUID in auth_id; do not handcraft managed Auth rows in seed SQL. Handle profile-creation failure with Auth account cleanup.
 - Apply production reference records through an explicit reviewed seed/provisioning step; local reset seeds are not a production deployment strategy.
 
 ## Verification

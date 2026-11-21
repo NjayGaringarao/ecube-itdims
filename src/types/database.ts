@@ -406,13 +406,13 @@ export type Database = {
         };
         Returns: string;
       };
-      bootrap_user: {
-        Args: { p_auth: string; p_values: Json };
+      provision_user: {
+        Args: { p_auth: string; p_source: string; p_values: Json };
         Returns: undefined;
       };
-      bootstrap_bundle: { Args: { p_values: Json }; Returns: Json };
-      bootstrap_deployment: { Args: { p_values: Json }; Returns: Json };
-      bootstrap_device: { Args: { p_values: Json }; Returns: undefined };
+      restore_bundle: { Args: { p_values: Json }; Returns: Json };
+      restore_deployment: { Args: { p_values: Json }; Returns: Json };
+      restore_device: { Args: { p_values: Json }; Returns: undefined };
       borrow_workspace: {
         Args: Record<PropertyKey, never>;
         Returns: Json;

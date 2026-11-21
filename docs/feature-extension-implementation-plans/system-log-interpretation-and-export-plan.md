@@ -75,10 +75,8 @@ Supported source labels are interpreted as follows:
 | `bundles-management` | Bundles management |
 | `borrow-management` | Borrow management |
 | `deployment-management` | Deployment management |
-| `provisioning` | provisioning process |
-| `devices-bootstrap` | device bootstrap process |
-| `bundles-bootstrap` | bundle bootstrap process |
-| `deployment-bootstrap` | deployment bootstrap process |
+| `initial-provisioning` | initial provisioning process |
+| `application-restore` | application restore process |
 | `authenticated` | authenticated application request |
 | `service-role` | system service |
 | `manual-sql` | manual database operation |
@@ -508,7 +506,7 @@ Do not couple shared UI primitives to the System Logs context. The export dialog
 - Rename a room after a deployment event and confirm the prior room label is unchanged.
 - Change bundle membership after a borrow event and confirm the prior member snapshot is unchanged.
 - Verify self-name changes retain the actor name captured before mutation and the target old/new names.
-- Verify system bootstrap events have null human attribution and useful source labels.
+- Verify system-attributed maintenance events have null human attribution and useful source labels.
 - Verify audit failure still rolls back the owning public mutation.
 - Verify no-op writes still emit no event and credential deduplication still works.
 - Verify no secrets enter metadata.

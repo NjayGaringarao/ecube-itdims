@@ -1,6 +1,6 @@
 -- Restore one named placement atomically without moving bundles or overwriting occupied cells.
 
-create function public.bootstrap_deployment(p_values jsonb) returns jsonb language plpgsql security definer
+create function public.restore_deployment(p_values jsonb) returns jsonb language plpgsql security definer
 set
   search_path = '' as $$ declare room uuid;
 
@@ -135,7 +135,7 @@ if exists(
 
 end if;
 
-previous := private.set_audit_context(null, gen_random_uuid(), 'deployment-bootstrap');
+previous := private.set_audit_context(null, gen_random_uuid(), 'application-restore');
 
 insert into
   public.deployment(room_id, name, coordinate_x, coordinate_y, type)
@@ -161,10 +161,10 @@ return jsonb_build_object('id', placement.id, 'created', true);
 
 end $$;
 
-revoke all on function public.bootstrap_deployment(jsonb)
+revoke all on function public.restore_deployment(jsonb)
 from
   public,
   anon,
   authenticated;
 
-grant execute on function public.bootstrap_deployment(jsonb) to service_role;
+grant execute on function public.restore_deployment(jsonb) to service_role;

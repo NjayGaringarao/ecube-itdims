@@ -8,7 +8,7 @@ create table public.borrow (
 );
 alter table public.borrow enable row level security;
 revoke all on public.borrow from public, anon, authenticated, service_role;
-grant select on public.borrow to authenticated;
+grant select on public.borrow to authenticated, service_role;
 create policy borrow_manager_read on public.borrow for select to authenticated
   using ((select private.can_manage_users()));
 
