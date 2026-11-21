@@ -1,0 +1,495 @@
+# Bootstrap Backup and Restore Implementation Plan
+
+## Status and decision
+
+Replace the hand-authored bootstrap workflow with a local maintenance backup and restore workflow. Backups retain the four existing bootstrap-compatible JSON payloads so restoration can reuse the current record-level database behavior after it is renamed for its permanent responsibility.
+
+This is an application-state reconstruction feature, not a full Supabase disaster-recovery system. It restores users, devices, official bundle assignments, memberships, and deployment placements after a local database reset. It does not preserve historical logs, borrow history, files, original passwords, generated UUIDs, or original timestamps.
+
+Keep one narrow first-administrator provisioning command. A fresh database without a backup otherwise has no account that can sign in. Remove all other manual bootstrap entry points and examples.
+
+The initial implementation is local-only. It must reject hosted and otherwise non-loopback Supabase URLs.
+
+## Goals
+
+- Generate a private, versioned backup package from the current application state.
+- Preserve the exact JSON collection structures already used for users, devices, bundles, and deployment.
+- Restore a package after `supabase db reset` using service-role-only record RPCs.
+- Support safe continuation after a partially completed restore.
+- Reject differing or unrelated records instead of merging or overwriting them.
+- Apply role-based restoration credentials without reading or exporting current passwords or password hashes.
+- Make omitted history and files explicit in the backup manifest.
+- Remove obsolete bootstrap naming from scripts, RPCs, audit sources, types, and current documentation.
+
+## Non-goals
+
+- PostgreSQL physical or logical disaster-recovery backups.
+- Hosted-project restore.
+- Restoring Auth sessions, refresh tokens, password hashes, or existing passwords.
+- Restoring profile-picture metadata or Storage object bytes.
+- Restoring system-log history.
+- Restoring borrow groups, active borrowing, or resolved borrow history.
+- Preserving bundle, membership, deployment, or Auth UUIDs.
+- Preserving original creation/update timestamps.
+- Merging a backup into an independently populated database.
+- Automatically invoking `supabase db reset` or deleting existing data.
+- Adding an application UI for backup or restore.
+
+## Resulting operational structure
+
+Remove `scripts/bootstrap/` after its reusable validation and orchestration behavior has moved. Retain the existing file-cleanup command and expand Maintenance:
+
+```text
+scripts/maintenance/
+├── .gitignore
+├── README.md
+├── admin.example.json
+├── backup.mjs
+├── cleanup_files.mjs
+├── provision-admin.mjs
+├── restore.mjs
+└── lib/
+    ├── backup-contract.mjs
+    ├── environment.mjs
+    └── restore-client.mjs
+```
+
+Ignore these private paths:
+
+```gitignore
+/admin.json
+/backups/
+```
+
+Do not retain ignored bootstrap JSON files or state files after the replacement workflow is working.
+
+## Commands
+
+Create a backup using the configured local Supabase stack:
+
+```powershell
+node scripts/maintenance/backup.mjs
+```
+
+Allow an explicit destination without permitting overwrite:
+
+```powershell
+node scripts/maintenance/backup.mjs --output=C:\secure-backups\ecube-itdims
+```
+
+Validate a backup without loading environment files or contacting Supabase:
+
+```powershell
+node scripts/maintenance/restore.mjs `
+  --input=scripts/maintenance/backups/ecube-itdims-backup-YYYY-MM-DD-HHmmss `
+  --validate-only
+```
+
+Restore or resume restoration:
+
+```powershell
+node scripts/maintenance/restore.mjs `
+  --input=scripts/maintenance/backups/ecube-itdims-backup-YYYY-MM-DD-HHmmss `
+  --confirm-restore
+```
+
+Provision the first administrator when no backup exists:
+
+```powershell
+node scripts/maintenance/provision-admin.mjs `
+  --config=scripts/maintenance/admin.json
+```
+
+Every script must reject unknown arguments. Secrets remain in environment files or ignored JSON, never command-line arguments.
+
+## Backup package
+
+Each run creates a new directory and refuses an existing destination:
+
+```text
+ecube-itdims-backup-YYYY-MM-DD-HHmmss/
+├── manifest.json
+├── users.json
+├── devices.json
+├── bundles.json
+└── deployment.json
+```
+
+Use Asia/Manila for the directory's display timestamp and ISO 8601 UTC for manifest timestamps. Create the directory and files with owner-only permissions where supported. Write each file through a sibling temporary file, flush it, and atomically rename it. Clean up only temporary files created by the failed run; never delete or replace an existing backup.
+
+### `users.json`
+
+Keep the current structure exactly:
+
+```json
+{
+  "users": [
+    {
+      "id": "2026-01-0001",
+      "name": "Administrator",
+      "username": "administrator",
+      "password": "admin1.2",
+      "role": "IT",
+      "status": "ACTIVE"
+    }
+  ]
+}
+```
+
+- Obtain `username` from the Auth email local part using the application's established mapping.
+- Never read or export a current password or password hash.
+- Set `password` to `admin1.2` for `IT` and `EXECUTIVE` users.
+- Set `password` to `p@ssw0rd1234` for `TL` and `AGENT` users.
+- These role defaults affect only accounts created by a future restore; they do not change current accounts during backup.
+- Sort users by `id`.
+
+These passwords are intentionally predictable recovery credentials. Their use is acceptable only within this version's loopback-only restore boundary. Documentation must instruct restored users to change them after signing in, and a future hosted restore must replace this policy before hosted support can be enabled.
+
+### `devices.json`
+
+Keep the current device bootstrap shape, including nullable `brand`, `model`, and `serial_no`. Preserve device ID, type, descriptive fields, condition, and status. Do not include `bundle_id`; bundle assignment belongs to `bundles.json`. Sort devices by `id`.
+
+### `bundles.json`
+
+Keep the current structure:
+
+```json
+{
+  "bundles": [
+    {
+      "name": "IT-PC01",
+      "user_ids": ["2026-01-0001"],
+      "device_ids": ["M-0001"]
+    }
+  ]
+}
+```
+
+Sort bundles case-insensitively by name with a stable case-sensitive tie-breaker. Sort member and device IDs lexically. Bundle UUIDs and timestamps are intentionally omitted and regenerated.
+
+### `deployment.json`
+
+Keep the current name-based structure:
+
+```json
+{
+  "deployments": [
+    {
+      "room_name": "Area 1",
+      "bundle_name": "IT-PC01",
+      "name": "Station 1",
+      "coordinate_x": 0,
+      "coordinate_y": 0,
+      "type": "WORKSTATION"
+    }
+  ]
+}
+```
+
+Resolve room and bundle names during backup and restore. Sort by normalized room name, coordinate Y, coordinate X, deployment name, and bundle name. Deployment UUIDs are intentionally omitted and regenerated.
+
+Empty `devices`, `bundles`, or `deployments` arrays are valid backup payloads. The restore orchestrator skips the corresponding stage. A backup must contain at least one user and at least one active IT or Executive user so the restored application remains manageable.
+
+### `manifest.json`
+
+The manifest does not change the bootstrap-compatible payloads:
+
+```json
+{
+  "format": "ecube-itdims-bootstrap-backup",
+  "version": 1,
+  "created_at": "2026-11-21T06:30:00.000Z",
+  "source": {
+    "project_url": "http://127.0.0.1:54321",
+    "migration": "956"
+  },
+  "rooms": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Area 1"
+    }
+  ],
+  "files": {
+    "users.json": {
+      "sha256": "...",
+      "records": 1
+    },
+    "devices.json": {
+      "sha256": "...",
+      "records": 1
+    },
+    "bundles.json": {
+      "sha256": "...",
+      "records": 1
+    },
+    "deployment.json": {
+      "sha256": "...",
+      "records": 1
+    }
+  },
+  "omitted": {
+    "system_logs": 0,
+    "resolved_device_borrows": 0,
+    "profile_pictures": 0,
+    "file_records": 0
+  }
+}
+```
+
+- Calculate SHA-256 over the exact UTF-8 bytes written for each payload file.
+- Treat the checksum as corruption detection, not encryption or authentication.
+- Record the source URL for operator review, but never include keys, connection strings, current credentials, tokens, or Auth UUIDs. Role-default restoration passwords exist only in `users.json`, not the manifest.
+- Record all rooms so restore can verify the seeded reference data even though rooms have no bootstrap payload.
+- Record omitted record counts so the backup cannot be mistaken for a historical or file backup.
+
+## Backup consistency and safety
+
+The backup script uses the server-only Supabase client and paginates every collection rather than relying on the Data API's default row limit.
+
+Before writing output it must:
+
+1. Resolve and display the exact local target URL.
+2. Reject URLs whose hostname is not `localhost`, `127.0.0.1`, or `::1`.
+3. Verify every public user has one accessible Auth account with the expected email mapping.
+4. Verify there is at least one active manager.
+5. Reject the backup if any active `device_borrow` exists. Active borrowing is current operational state and cannot be silently discarded.
+6. Count resolved borrows, system logs, file records, and profile pictures for the manifest.
+7. Read and normalize the reconstructable application state twice before adding role-default restoration passwords.
+8. Abort if the two normalized projections differ.
+
+Operators should stop application writes while backup runs. The double read detects ordinary concurrent changes but is not presented as a replacement for a database transaction or maintenance window.
+
+The script logs only target information, output paths, counts, omitted counts, and success/failure. It must not print payloads, restoration passwords, environment values, or service keys.
+
+## Restore validation contract
+
+`scripts/maintenance/lib/backup-contract.mjs` owns parsing, normalization, validation, and checksum verification for both backup and restore.
+
+Validation happens completely before a network connection or write and rejects:
+
+- Missing, extra, or incorrectly typed manifest fields.
+- An unknown format or version.
+- Missing, extra, renamed, or malformed payload files.
+- Checksum mismatches or a file larger than the documented limit.
+- Unknown fields within any entity.
+- Invalid user IDs, usernames, roles, statuses, or a password that does not match the required role default.
+- Invalid device enums, details, IDs, or duplicate known serial numbers.
+- Duplicate names, IDs, assignments, room cells, or bundle placements.
+- Missing user/device references from bundles.
+- Missing room/bundle references from deployments.
+- More than one bundle claiming a device.
+- No active manager.
+- Any non-finite or out-of-range coordinate.
+
+Reuse the application's enum values and validation expressions where practical without importing application feature contexts. Maintenance libraries remain independent server-side modules.
+
+`--validate-only` must require only Node.js and the backup directory. It must not load `.env.local`, create a Supabase client, or modify files.
+
+## Restore target rules
+
+The restore script never resets, truncates, deletes, deactivates, or overwrites database records. The operator explicitly chooses whether to reset beforehand:
+
+```powershell
+npx.cmd supabase db reset
+```
+
+On a first restore attempt, require:
+
+- A loopback Supabase URL.
+- Current migrations applied.
+- Seeded rooms matching the manifest by ID and name.
+- No public users, devices, bundles, deployments, memberships, borrow groups, device-borrow records, or file records.
+- No Auth users.
+- No unrelated system logs.
+
+The normal seeded room rows are the only allowed pre-existing application records.
+
+`--confirm-restore` is mandatory for writes. Before beginning, print the resolved target URL, backup creation time, source URL, counts, omitted counts, and the fact that original passwords/history/files will not be restored. State that restored IT/Executive accounts receive `admin1.2`, while TL/Agent accounts receive `p@ssw0rd1234`.
+
+## Restore and resume sequence
+
+The consolidated restore script validates all collections first and then performs stages in dependency order:
+
+```text
+Auth accounts and public users
+→ devices
+→ bundles, user memberships, and device assignments
+→ deployments
+→ reconstructed-state verification
+```
+
+Each user spans an Auth Admin API call and a profile RPC. Each device, bundle, and placement uses one service-only RPC transaction. The complete restore cannot be one transaction because Auth and PostgreSQL do not share a transaction boundary.
+
+For each record:
+
+- Create it when missing.
+- Skip it when the persisted reconstructable fields match.
+- Stop without overwriting when it differs.
+- Reconcile uncertain responses by reading the expected record before deciding whether to continue.
+- Never reset an existing Auth account's password during resume.
+
+After all stages, export the same normalized reconstructable projection and compare it with the input package while ignoring regenerated UUIDs, generated timestamps, and new audit-log IDs. A mismatch fails the restore and reports only entity identifiers and field names needed for review.
+
+### Safe resume
+
+A retry with the same package is allowed only when every existing reconstructable record is a matching subset of that package and every existing Auth account maps to the expected restored user. Extra or differing domain records stop the run.
+
+Audit records created with source `application-restore` are allowed during resume and are not part of comparison. Other pre-existing logs cause first-run preflight to fail. The restore does not attempt to delete append-only audit history from a failed attempt.
+
+The package's role-default passwords remain stable across retries because they were written during backup. Matching existing accounts are adopted only through their already-linked matching public profiles; an unlinked or ambiguously linked Auth account is never adopted automatically.
+
+## RPC and migration conversion
+
+No new general-purpose bulk restore RPC is introduced. Rename the original reset-era migrations and functions because this project remains in initial schema development and the database will be reset after the change:
+
+| Current migration/function | Replacement migration/function |
+| --- | --- |
+| `900_rpc_bootrap_user.sql` / `bootrap_user` | `900_rpc_provision_user.sql` / `provision_user` |
+| `914_rpc_bootstrap_device.sql` / `bootstrap_device` | `914_rpc_restore_device.sql` / `restore_device` |
+| `923_rpc_bootstrap_bundle.sql` / `bootstrap_bundle` | `923_rpc_restore_bundle.sql` / `restore_bundle` |
+| `924_rpc_bootstrap_deployment.sql` / `bootstrap_deployment` | `924_rpc_restore_deployment.sql` / `restore_deployment` |
+
+Update filenames, function definitions, grants, callers, generated database types, tests, and documentation together. Do not add corrective duplicate RPC migrations after the old names.
+
+The replacement RPCs remain executable only by `service_role`. They retain strict field allowlists, constraints, locking, matching-record behavior, reconciliation compatibility, and no-overwrite semantics.
+
+`provision_user` accepts only the trusted system sources `initial-provisioning` and `application-restore`. The device, bundle, and deployment restore RPCs establish `application-restore` attribution. Update `private.set_audit_context` to allow these sources and remove:
+
+- `provisioning`
+- `devices-bootstrap`
+- `bundles-bootstrap`
+- `deployment-bootstrap`
+
+Normal application mutations and their human actor attribution remain unchanged.
+
+## First-administrator provisioning
+
+`provision-admin.mjs` replaces the only bootstrap responsibility that cannot be removed. It reads an explicitly selected ignored config matching one user object:
+
+```json
+{
+  "id": "2026-01-0001",
+  "name": "Administrator",
+  "username": "administrator",
+  "password": "admin1.2",
+  "role": "IT",
+  "status": "ACTIVE"
+}
+```
+
+The command:
+
+- Accepts only `IT` or `EXECUTIVE` with `ACTIVE` status.
+- Defaults an omitted password to `admin1.2`; an explicitly supplied password must still satisfy the normal password validation.
+- Refuses a non-loopback target in version 1.
+- Refuses to run when any public or Auth user already exists.
+- Creates the Auth account, then calls `provision_user` with `initial-provisioning`.
+- Reconciles an uncertain profile response before attempting Auth cleanup.
+- Deletes only the Auth account created by the current attempt when profile creation definitely failed.
+- Never prints or persists the password outside the supplied ignored config.
+
+Normal user administration continues through the application's existing manager-authorized workflows and does not call `provision_user`.
+
+## Removal and documentation work
+
+After backup, restore, and provisioning are verified:
+
+1. Remove the four bootstrap scripts, examples, private-path ignore rules, and bootstrap README.
+2. Move stable environment loading and validation behavior into Maintenance libraries rather than duplicating it.
+3. Expand `scripts/maintenance/README.md` with backup scope, reset/restore order, privacy requirements, resume behavior, and limitations.
+4. Keep backup and restore instructions out of `supabase/README.md`; Maintenance owns the workflow, scope, and limitations.
+5. Update the root README's setup and initial-data instructions.
+6. Update authentication setup to use `provision-admin.mjs`.
+7. Repair links and current references in backend plans. Where a document is historical, add a concise supersession note instead of rewriting its original decision narrative.
+8. Regenerate or manually update `src/types/database.ts` for renamed RPCs and verify the generated diff contains no unrelated schema churn.
+9. Remove every remaining executable or documentation reference to `bootrap_user`, `bootstrap_device`, `bootstrap_bundle`, `bootstrap_deployment`, and `scripts/bootstrap`.
+
+## Verification plan
+
+### Contract tests
+
+Add Node tests for:
+
+- A valid package and deterministic normalization.
+- Empty optional collections.
+- Unknown versions and fields.
+- Missing files and checksum corruption.
+- Oversized or malformed JSON.
+- Duplicate IDs, names, serials, assignments, and cells.
+- Broken cross-references.
+- Invalid enums, usernames, passwords, and coordinates.
+- Missing active manager.
+- No environment loading or network access during `--validate-only`.
+
+### Backup integration tests
+
+Against a disposable local stack, verify:
+
+- Pagination beyond 1,000 rows.
+- Stable deterministic ordering.
+- Auth username resolution.
+- Correct role-default restoration passwords without exposing payload contents in output.
+- Active-borrow rejection.
+- Accurate omitted counts.
+- Concurrent-state mismatch rejection.
+- Atomic file creation and refusal to overwrite.
+- Loopback-only enforcement.
+
+### Restore integration tests
+
+Use a separate disposable local Supabase stack, never the working developer database. Verify:
+
+- Fresh restore after migrations and room seeds.
+- All reconstructable state matches the source projection.
+- IT/Executive accounts can sign in with `admin1.2`, and TL/Agent accounts can sign in with `p@ssw0rd1234`.
+- Matching reruns are no-ops except for reading/verifying state.
+- Resume after interruption at each stage.
+- Differing and extra records are rejected without overwrite.
+- Uncertain Auth/profile results are reconciled safely.
+- Bundle assignments and deployment cells are restored.
+- Disposal-status devices assigned to bundles remain restorable.
+- Audit events use `initial-provisioning` or `application-restore` as appropriate.
+- Historical system logs, borrow history, and files are not claimed as restored.
+
+### Repository checks
+
+Run:
+
+```powershell
+node --test tests/maintenance/*.test.mjs
+npx.cmd supabase db reset
+npx.cmd supabase gen types --local --lang typescript --schema public
+npm run lint
+npx.cmd tsc --noEmit
+npm run build
+```
+
+Database reset in verification is authorized only for the disposable test stack selected for this work. Never reset a shared or ambiguous target.
+
+## Implementation sequence
+
+1. Extract shared environment, validation, normalization, and hashing utilities without changing the current bootstrap behavior.
+2. Implement the backup reader and package writer, including active-borrow refusal and omitted counts.
+3. Add contract and backup tests.
+4. Implement the consolidated restore orchestrator using the current RPCs temporarily.
+5. Add restore/resume and first-administrator tests on a disposable local stack.
+6. Rename the RPC migrations/functions and audit sources, update all callers, and regenerate database types.
+7. Implement and verify `provision-admin.mjs`.
+8. Remove `scripts/bootstrap/` and obsolete tests/configuration only after replacement verification passes.
+9. Update Maintenance, Supabase, authentication, root, and historical-plan references.
+10. Perform a complete source backup, disposable reset, restore, sign-in, state comparison, and safe rerun verification.
+
+## Acceptance criteria
+
+- One command creates a private backup directory containing the four unchanged bootstrap-compatible payload shapes and a verified manifest.
+- Current passwords, hashes, tokens, Auth UUIDs, service keys, and Storage bytes never enter the backup.
+- Backup refuses active borrows and clearly records every omitted category.
+- Offline validation performs no environment or network access.
+- Restore never deletes, resets, or overwrites data and refuses non-local targets.
+- A partial restore can safely resume from the identical package; differing or extra records stop it.
+- Restored IT/Executive users can sign in with `admin1.2`, while restored TL/Agent users can sign in with `p@ssw0rd1234`.
+- Users, devices, official assignments, memberships, and placements match the source reconstructable projection.
+- The first administrator can still be provisioned without an existing account or backup.
+- All service-only authorization, audit attribution, constraints, and no-overwrite guarantees remain enforced in the backend.
+- The old bootstrap scripts, RPC names, audit sources, documentation links, and generated type entries no longer remain.
+- Documentation explicitly distinguishes this reconstruction backup from full PostgreSQL, Auth-session, log-history, borrow-history, and Storage backup.
