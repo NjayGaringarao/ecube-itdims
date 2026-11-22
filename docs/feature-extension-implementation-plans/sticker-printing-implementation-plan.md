@@ -219,7 +219,23 @@ The shared System Log interpreter, detail modal, search/filter constants, and CS
 
 Supporting details show Surface/Wire totals and the batch ID. Device-level snapshot items remain available in the event details/technical metadata without producing dozens of separate audit rows.
 
-## Devices integration
+## Follow-up plan for a single sticker queue entry point
+
+Use the **Add item** tile in Sticker Printing as the sole entry point for queueing stickers. This follow-up replaces the original Devices and Bundles selection integrations, floating selection control, and related acceptance criteria below.
+
+1. In the Devices and Bundles lists, remove sticker-selection mode, checkbox icons, and the floating toolbar. Restore each row’s standard icon and click behavior so it opens the same details panel or modal as before.
+2. Remove sticker-only state, handlers, Escape listeners, and queue-action imports from both feature providers and contexts. Keep the selected record used by each management workspace.
+3. Remove the shared floating selection bar and long-press hook once there are no remaining callers. Remove long-press wiring from `ListItemSmall` and keep its pressed and selected states for the shared inventory picker.
+4. Keep queue additions in Sticker Printing. The picker supports multiple selections across the Devices and Bundles tabs, submits on **Add**, expands bundles to official devices, and deduplicates overlaps. **Cancel** discards the picker selection.
+
+Verification:
+
+- A click or tap opens the usual item details in Devices and Bundles. A long press no longer enters sticker-selection mode.
+- Search, filters, pagination, Create, and export keep working on both management pages.
+- **Add item** works with empty and populated queues. Select one device and one bundle across the tabs and verify that overlapping devices are queued once.
+- Run TypeScript, lint, and the production build. This is a frontend change.
+
+## Original Devices integration
 
 Add local bulk-selection state to the Devices provider without changing its existing single-device detail selection or drafts.
 
