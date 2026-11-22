@@ -1,7 +1,17 @@
 -- Project official on-site devices and temporary use through the existing membership boundary.
-create function public.list_my_bundles(p_after uuid default null, p_limit integer default 26)
-returns table(id uuid, name text, devices jsonb, borrowed_in jsonb, borrowed_out jsonb, deployment jsonb)
-language plpgsql stable security definer set search_path = '' as $$
+create function public.list_my_bundles (
+  p_after uuid default null,
+  p_limit integer default 26
+) returns table (
+  id uuid,
+  name text,
+  devices jsonb,
+  borrowed_in jsonb,
+  borrowed_out jsonb,
+  deployment jsonb
+) language plpgsql stable security definer
+set
+  search_path = '' as $$
 declare actor text;
 begin
   actor := private.actor_id();
@@ -34,9 +44,10 @@ begin
       order by d.id
     ), '[]'::jsonb) devices
     from public.device_borrow x
+    join public.borrow pair on pair.id = x.borrow_id
     join public.device d on d.id = x.device_id
-    left join public.bundle source on source.id = x.source_bundle_id
-    where x.receiving_bundle_id = b.id and x.resolved_at is null
+    left join public.bundle source on source.id = pair.source_bundle_id
+    where pair.receiving_bundle_id = b.id and x.resolved_at is null
   ) incoming
   cross join lateral (
     select coalesce(jsonb_agg(
@@ -44,13 +55,19 @@ begin
       order by d.id
     ), '[]'::jsonb) devices
     from public.device_borrow x
+    join public.borrow pair on pair.id = x.borrow_id
     join public.device d on d.id = x.device_id
-    join public.bundle receiver on receiver.id = x.receiving_bundle_id
-    where x.source_bundle_id = b.id and x.resolved_at is null
+    join public.bundle receiver on receiver.id = pair.receiving_bundle_id
+    where pair.source_bundle_id = b.id and x.resolved_at is null
   ) outgoing
   where membership.user_id = actor and (p_after is null or b.id > p_after)
   order by b.id limit p_limit;
 end $$;
 
-revoke all on function public.list_my_bundles(uuid, integer) from public, anon;
-grant execute on function public.list_my_bundles(uuid, integer) to authenticated;
+revoke all on function public.list_my_bundles (uuid, integer)
+from
+  public,
+  anon;
+
+grant
+execute on function public.list_my_bundles (uuid, integer) to authenticated;

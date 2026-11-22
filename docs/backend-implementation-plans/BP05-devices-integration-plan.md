@@ -63,12 +63,12 @@ Part 5 of the [backend implementation plan](backend-implementation-plan.md). Rep
 - Preserve drafts on failure and responsive resizing. Clear them when the editing session ends or succeeds, and replace preview notices with confirmed backend outcomes.
 - After successful writes, refresh Devices data while preserving selection where appropriate. Retain the current create-success filter reset behavior. Define later cross-feature refreshes at integration boundaries without converting other providers now.
 
-## Device bootstrap script
+## Device restoration contract
 
-Add `scripts/bootstrap/devices.mjs` to load initial device inventory, following the existing `scripts/bootstrap/users.mjs` tooling conventions. Provide an example input file and document how to run it.
+The original reset-era loader is superseded by the local maintenance backup and restore workflow, which retains the same device payload contract behind a service-only restore RPC.
 
 - Validate device inputs using the inventory rules and create devices without bundle assignments.
-- Keep privileged credentials local to the script and record bootstrap writes through the device audit triggers with explicit system attribution.
+- Keep privileged credentials local to the script and record restoration writes through the device audit triggers with explicit system attribution.
 - Report invalid or duplicate records clearly and avoid silently overwriting existing inventory on reruns.
 
 ## Database and migration work
@@ -97,6 +97,6 @@ Devices uses real backend data for listing, filtering, creation, editing, and de
 
 ## Implementation status
 
-Implemented with feature-local server actions, persisted provider reads/writes, bounded inventory queries, stale-snapshot checks, and migrations 704, 800?803, and 910?914. Device auditing reuses the protected Users context without replacing credential logging. `scripts/bootstrap/devices.mjs` and `scripts/bootstrap/devices.example.json` support initial unassigned inventory loading without overwrites. Bundles, Deployment, and Dashboard persistence remain deferred.
+Implemented with feature-local server actions, persisted provider reads/writes, bounded inventory queries, stale-snapshot checks, and migrations 704, 800?803, and 910?914. Device auditing reuses the protected Users context without replacing credential logging. The former standalone loader is superseded by the Maintenance restore command and `restore_device` RPC. Bundles, Deployment, and Dashboard persistence remained deferred at this plan's completion point.
 
 Verification lives in `supabase/tests/device-integration.sql` and the local-only `tests/devices.playwright.config.ts` browser suite. Apply the new migrations to each target before using the integrated Devices UI; no remote migrations are applied by this implementation.

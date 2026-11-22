@@ -9,7 +9,7 @@ Build a separate **Borrow** page for active IT and Executive administrators. A b
 - `public.borrow` stores one UUID per source and receiving bundle pair. Inventory is represented by a null source and participates in the same uniqueness rule. Source and receiving bundle references restrict deletion.
 - `public.device_borrow` stores individual loan and return records under a pair. Each row has the device, creation and resolution timestamps, and the request UUID used for retrying batch creation. A partial unique index limits each device to one active loan. Device and pair references restrict deletion and retain history.
 - Creation validates that all selected devices are available, are in inventory status, and match the reviewed source. The database adds all devices to the pair in one transaction. Returning a device resolves its record independently, leaving other devices in the pair active. Both operations use the existing inventory lock and database audit triggers.
-- The forward migration groups existing records by their stored source and receiving bundle, retaining IDs and timestamps. The reason field is removed from borrowing. Existing audit events remain intact.
+- The original forward migration grouped existing records by source and receiving bundle, retaining IDs, timestamps, and audit events. The initial migrations now create the grouped schema directly. The grouped schema omits the legacy reason field.
 
 ## Reads and UI
 

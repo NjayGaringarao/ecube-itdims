@@ -45,3 +45,6 @@ next-env.d.ts
 /playwright-report/
 
 /.next-devices-test/
+
+# Legacy private bootstrap inputs retained locally during restore migration
+/scripts/bootstrap/*.json

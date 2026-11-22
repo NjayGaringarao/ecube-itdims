@@ -8,7 +8,7 @@ Connect the existing System Logs workspace to persisted audit events. Follow the
 
 - Active IT/Executive users can list, search, filter, sort, and inspect system logs. Enforce access at the page, server action, and database boundaries.
 - Anonymous, inactive, TL, and Agent callers cannot read log records or metadata, including through direct table/RPC requests.
-- The viewer remains read-only. Do not add create, edit, delete, purge, export, or log-bootstrap capabilities.
+- The viewer remains read-only. Do not add create, edit, delete, purge, export, or log-seeding capabilities.
 - Dashboard integration is a separate step covered by [BP09](BP09-dashboard-integration-plan.md). Borrowing and user-list pictures are also outside this plan.
 - Keep feature-owned context, provider, hooks, and actions. No centralized record store, cross-feature provider, Realtime subscription, or polling service is introduced.
 

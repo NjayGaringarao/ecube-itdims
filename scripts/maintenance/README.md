@@ -1,9 +1,96 @@
-# File maintenance
+# Maintenance commands
 
-Run `node scripts/maintenance/cleanup_files.mjs` from the project root with the same root `.env.local` Supabase URL and server-only secret key used by bootstrap scripts. Apply the current Files lifecycle migrations first. The command consumes Files-owned cleanup RPCs and has no dependency on Me code.
+Maintenance commands run from the project root against the local Supabase stack. They load the root `.env.local`, then `.env` for missing values, while terminal variables retain precedence. Configure a local Supabase URL and `SUPABASE_SECRET_KEY`; commands refuse non-loopback targets.
 
-The command retries protected cleanup tasks only; it does not enumerate or delete arbitrary objects. Claimed files cannot gain new profile references. Referenced files are retained. Successful object deletion is followed by metadata cleanup; failures remain retryable. Missing objects are safe to retry. A run handles up to 1,000 tasks.
+Keep administrator configs and backup ZIP files private. `scripts/maintenance/admin.json` and `scripts/maintenance/backups/` are ignored. Commands never print service keys, payload contents, or passwords. ZIP compression is not encryption.
 
-Unlinked uploads are retained for at least three hours and until one hour after the actual signed authorization expires. Old replaced/removed pictures become eligible after their profile transaction commits and any original signed upload authorization has expired. Failed attempts back off for five minutes; interrupted claims expire after five minutes.
+## Application backup
 
-Profile saves attempt one cleanup batch for their owner. Run or schedule this maintenance command to process expired uploads and deferred failures; no automatic scheduler is installed. Keep credentials out of command-line arguments and logs.
+Create a reconstruction backup:
+
+```powershell
+node scripts/maintenance/backup.mjs
+```
+
+Use `--output "<parent-directory>"` to store the timestamped `.zip` file elsewhere:
+
+```powershell
+node scripts/maintenance/backup.mjs --output "<parent-directory>"
+```
+
+The output path is the parent directory; the command creates the timestamped ZIP filename inside it. Existing destinations are never replaced.
+
+Each ZIP contains `manifest.json`, `users.json`, `devices.json`, `bundles.json`, and `deployment.json`. The four payload files retain the established restoration structures. The manifest records checksums, source information, rooms, record counts, and omitted data counts.
+
+The backup preserves users, devices, official bundle assignments, memberships, and deployment placements. It does not preserve original passwords, Auth sessions, historical system logs, active or resolved borrow records, file metadata, profile pictures, Storage objects, generated bundle/deployment UUIDs, or original timestamps. Active borrowing does not block a backup; the manifest records active and resolved borrow counts as omitted data, and those temporary borrowing relationships will not exist after restoration.
+
+Restoration credentials are role defaults and affect only accounts created during a future restore:
+
+- IT and Executive: `admin1.2`
+- Team Leader and Agent: `p@ssw0rd1234`
+
+These credentials are intentionally local recovery defaults. Restored users should change them after signing in.
+
+Stop application writes while creating a backup. The command reads and compares the normalized state twice and aborts if it detects a change, but this check is not a substitute for a maintenance window.
+
+## Application restore
+
+Validate a package without loading environment files or contacting Supabase:
+
+```powershell
+node scripts/maintenance/restore.mjs --input "<backup.zip>" --validate-only
+```
+
+Restore or resume a matching partial restore:
+
+```powershell
+node scripts/maintenance/restore.mjs --input "<backup.zip>"
+```
+
+A bare filename is resolved from `scripts/maintenance/backups/`. Absolute paths and relative paths containing directories are used as supplied, with relative paths resolved from the current working directory.
+
+The restore command never resets, truncates, deletes, or overwrites database records. Reset is a separate, explicit local operation:
+
+```powershell
+npx.cmd supabase db reset
+node scripts/maintenance/restore.mjs --input "<backup.zip>"
+```
+
+The target must contain only the seeded rooms on the first run. A retry may contain only records matching the same package and system logs produced by initial provisioning or application restoration. Missing records continue; differing, extra, unlinked, or ambiguous records stop the command.
+
+Users and Auth accounts restore first, followed by devices, bundles/assignments, and deployments. Each record is independently transactional, while Auth and PostgreSQL cannot share one transaction. The matching-record rules make a deliberate retry safe after an interruption. Final verification compares the reconstructed state with the package while ignoring regenerated identifiers, timestamps, and audit-log IDs.
+
+## Initial administrator
+
+When no backup exists, copy `admin.example.json` to ignored `scripts/maintenance/admin.json`, supply the administrator details, and run:
+
+```powershell
+node scripts/maintenance/provision-admin.mjs --config=scripts/maintenance/admin.json
+```
+
+The command accepts one active IT or Executive user, defaults an omitted password to `admin1.2`, and requires empty public and Auth user sets. It creates the Auth account and public profile with initial-provisioning audit attribution. Normal user administration belongs in the application after this first account exists.
+
+## File cleanup
+
+Run:
+
+```powershell
+node scripts/maintenance/cleanup_files.mjs
+```
+
+The command consumes Files-owned cleanup RPCs and has no dependency on Me code. It retries protected cleanup tasks only; it does not enumerate or delete arbitrary objects. Claimed files cannot gain new profile references. Referenced files are retained. Successful object deletion is followed by metadata cleanup; failures remain retryable. Missing objects are safe to retry. A run handles up to 1,000 tasks.
+
+Unlinked uploads are retained for at least three hours and until one hour after the actual signed authorization expires. Old replaced or removed pictures become eligible after their profile transaction commits and any original signed upload authorization has expired. Failed attempts back off for five minutes; interrupted claims expire after five minutes.
+
+Profile saves attempt one cleanup batch for their owner. Run or schedule this command to process expired uploads and deferred failures; no automatic scheduler is installed. Keep credentials out of command-line arguments and logs.
+
+## Verification
+
+Run contract tests and rollback-only database checks against a local stack with current migrations and room seeds:
+
+```powershell
+node --test tests/maintenance/*.test.mjs
+Get-Content supabase/tests/maintenance-restore.sql -Raw | docker exec -i supabase_db_ecube-itdims psql -U postgres -d postgres -v ON_ERROR_STOP=1
+```
+
+Full reset-and-restore checks belong on a separate disposable local stack. Never reset a shared or ambiguous target for verification.

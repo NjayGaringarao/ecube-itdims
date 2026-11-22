@@ -10,7 +10,7 @@ Use `.env.local` (see `.env.example`):
 
 Apply local migrations and provision an IT/Executive account using the [database setup](../supabase/README.md). Restart the development server after changing environment variables; production browser configuration requires a rebuild. Public signup and account provisioning are separate: users sign in with an administrator-created account.
 
-Provisioning uses `scripts/bootstrap/users.mjs` and ignored `scripts/bootstrap/users.json`, copied from `users.example.json`. Include an ACTIVE IT/Executive record to create the initial administrator. Supabase connection settings remain in `.env.local`; no separate admin config or sign-in is needed.
+Initial provisioning uses `scripts/maintenance/provision-admin.mjs` and an ignored administrator config copied from `scripts/maintenance/admin.example.json`. It creates exactly one active IT/Executive account when public and Auth user sets are empty. Supabase connection settings remain in `.env.local`; no existing administrator sign-in is needed. See the [maintenance guide](../../scripts/maintenance/README.md).
 
 Local Auth configuration disables public signup. Restart an already-running local Supabase stack to apply that configuration change; mirror the disabled-signup setting when configuring a hosted project. Existing accounts and Admin API provisioning remain supported.
 

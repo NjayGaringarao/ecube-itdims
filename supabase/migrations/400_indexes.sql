@@ -20,9 +20,16 @@ create index system_log_date_idx on public.system_log (created_at desc, id desc)
 create index system_log_type_date_idx on public.system_log (type, created_at desc, id desc);
 
 -- Index active projections and history references.
-create unique index device_borrow_active_device_idx on public.device_borrow (device_id) where resolved_at is null;
-create index device_borrow_active_source_idx on public.device_borrow (source_bundle_id) where resolved_at is null;
-create index device_borrow_active_receiving_idx on public.device_borrow (receiving_bundle_id) where resolved_at is null;
+create unique index device_borrow_active_device_idx on public.device_borrow (device_id)
+where
+    resolved_at is null;
+
 create index device_borrow_device_idx on public.device_borrow (device_id);
-create index device_borrow_source_idx on public.device_borrow (source_bundle_id);
-create index device_borrow_receiving_idx on public.device_borrow (receiving_bundle_id);
+
+create index borrow_receiving_bundle_idx on public.borrow (receiving_bundle_id);
+
+create index device_borrow_borrow_idx on public.device_borrow (borrow_id);
+
+create index device_borrow_active_borrow_idx on public.device_borrow (borrow_id)
+where
+    resolved_at is null;

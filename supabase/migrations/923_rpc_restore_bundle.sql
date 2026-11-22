@@ -1,5 +1,5 @@
--- Provision one undeployed bundle atomically; matching reruns preserve existing records and placements.
-create function public.bootstrap_bundle(p_values jsonb) returns jsonb
+-- Restore one undeployed bundle atomically; matching reruns preserve existing records and placements.
+create function public.restore_bundle(p_values jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   target public.bundle;
@@ -40,12 +40,12 @@ begin
     return jsonb_build_object('id', target.id, 'created', false);
   end if;
 
-  previous := private.set_audit_context(null, gen_random_uuid(), 'bundles-bootstrap');
+  previous := private.set_audit_context(null, gen_random_uuid(), 'application-restore');
   insert into public.bundle(name) values (btrim(p_values->>'name')) returning * into target;
   perform private.save_bundle(target.id, target.name, users, devices);
   perform private.restore_audit_context(previous);
   return jsonb_build_object('id', target.id, 'created', true);
 end $$;
 
-revoke all on function public.bootstrap_bundle(jsonb) from public, anon, authenticated;
-grant execute on function public.bootstrap_bundle(jsonb) to service_role;
+revoke all on function public.restore_bundle(jsonb) from public, anon, authenticated;
+grant execute on function public.restore_bundle(jsonb) to service_role;
