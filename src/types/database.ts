@@ -197,6 +197,46 @@ export type Database = {
           },
         ];
       };
+      sticker_print_queue: {
+        Row: {
+          added_by: string;
+          copies: number;
+          created_at: string;
+          device_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          added_by: string;
+          copies?: number;
+          created_at?: string;
+          device_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          added_by?: string;
+          copies?: number;
+          created_at?: string;
+          device_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sticker_print_queue_added_by_fk";
+            columns: ["added_by"];
+            isOneToOne: false;
+            referencedRelation: "user";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sticker_print_queue_device_fk";
+            columns: ["device_id"];
+            isOneToOne: true;
+            referencedRelation: "device";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       file: {
         Row: {
           bucket: string;
@@ -358,6 +398,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      add_sticker_queue_items: {
+        Args: { p_actor: string; p_devices: string[] };
+        Returns: Json;
+      };
       export_bundles: {
         Args: {
           p_actor: string;
@@ -429,6 +473,14 @@ export type Database = {
         Returns: Json;
       };
       claim_file_cleanup: { Args: { p_owner?: string }; Returns: Json };
+      clear_sticker_queue: {
+        Args: { p_actor: string };
+        Returns: number;
+      };
+      confirm_sticker_print: {
+        Args: { p_actor: string; p_batch: string; p_items: Json };
+        Returns: undefined;
+      };
       create_borrow: {
         Args: {
           p_actor: string;
@@ -505,6 +557,15 @@ export type Database = {
           status: Database["public"]["Enums"]["device_status_enum"];
           type: Database["public"]["Enums"]["device_type_enum"];
         }[];
+      };
+      list_sticker_queue: {
+        Args: {
+          p_actor: string;
+          p_limit?: number;
+          p_offset?: number;
+          p_query?: string;
+        };
+        Returns: Json;
       };
       list_my_bundles: {
         Args: { p_after?: string; p_limit?: number };
@@ -596,6 +657,10 @@ export type Database = {
         Args: { p_actor: string; p_values: Json };
         Returns: string;
       };
+      remove_sticker_queue_items: {
+        Args: { p_actor: string; p_devices: string[] };
+        Returns: string[];
+      };
       replace_user_picture: {
         Args: {
           p_actor: string;
@@ -614,6 +679,10 @@ export type Database = {
           p_id: string;
         };
         Returns: string;
+      };
+      prepare_sticker_print: {
+        Args: { p_actor: string };
+        Returns: Json;
       };
       save_bundle: {
         Args: { p_actor: string; p_values: Json };
@@ -653,6 +722,10 @@ export type Database = {
           p_original: Json;
           p_values: Json;
         };
+        Returns: undefined;
+      };
+      update_sticker_queue_copies: {
+        Args: { p_actor: string; p_copies: number; p_device: string };
         Returns: undefined;
       };
       update_profile: {
@@ -699,7 +772,8 @@ export type Database = {
         | "BUNDLE_DELETED"
         | "DEPLOYMENT_CREATED"
         | "DEPLOYMENT_UPDATED"
-        | "DEPLOYMENT_DELETED";
+        | "DEPLOYMENT_DELETED"
+        | "STICKER_BATCH_PRINTED";
       user_status_enum: "ACTIVE" | "INACTIVE";
     };
     CompositeTypes: {
@@ -865,6 +939,7 @@ export const Constants = {
         "DEPLOYMENT_CREATED",
         "DEPLOYMENT_UPDATED",
         "DEPLOYMENT_DELETED",
+        "STICKER_BATCH_PRINTED",
       ],
       user_status_enum: ["ACTIVE", "INACTIVE"],
     },

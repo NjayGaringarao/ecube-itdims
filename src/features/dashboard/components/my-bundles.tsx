@@ -47,10 +47,10 @@ function BundleBorrowSection({ title, borrows }: {
 export const MyBundles = () => {
   const {
     bundles,
-    loading,
-    loadingMore,
-    failed,
-    hasMore,
+    isLoading,
+    isLoadingMore,
+    isFailed,
+    isMoreAvailable,
     loadMore,
     notification,
     dismissNotification,
@@ -61,7 +61,7 @@ export const MyBundles = () => {
         My Device Deployment
       </h1>
 
-      <div className="flex flex-col gap-2" aria-busy={loading || loadingMore}>
+      <div className="flex flex-col gap-2" aria-busy={isLoading || isLoadingMore}>
         {bundles.map((bundle) => (
           <div
             key={bundle.id}
@@ -104,10 +104,10 @@ export const MyBundles = () => {
             </div>
           </div>
         ))}
-        {loading && (
+        {isLoading && (
           <Loading label="Loading your bundles" className="min-h-24" />
         )}
-        {!loading && !loadingMore && !failed && !bundles.length && (
+        {!isLoading && !isLoadingMore && !isFailed && !bundles.length && (
           <p
             role="status"
             className="py-10 text-center text-sm text-muted-foreground"
@@ -116,10 +116,10 @@ export const MyBundles = () => {
           </p>
         )}
       </div>
-      {hasMore && (
+      {isMoreAvailable && (
         <LoadMoreButton
-          loading={loadingMore}
-          disabled={loading}
+          loading={isLoadingMore}
+          disabled={isLoading}
           onClick={loadMore}
         />
       )}

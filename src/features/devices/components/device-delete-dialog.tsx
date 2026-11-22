@@ -6,18 +6,18 @@ import { useDevices } from "@/features/devices/context/use-devices";
 export const DeviceDeleteDialog = () => {
   const {
     selected,
-    deleting,
-    setDeleting,
+    isDeleting,
+    setIsDeleting,
     deleteDevice,
-    pending,
-    recoveryRequired,
+    isPending,
+    isRecoveryRequired,
     detailError,
     refreshDetail,
   } = useDevices();
   return (
     <ConfirmDialog
-      open={deleting}
-      onOpenChange={setDeleting}
+      open={isDeleting}
+      onOpenChange={setIsDeleting}
       title="Delete device?"
       description={
         selected ? (
@@ -30,7 +30,7 @@ export const DeviceDeleteDialog = () => {
                 <br />
                 <button
                   type="button"
-                  disabled={pending}
+                  disabled={isPending}
                   onClick={refreshDetail}
                 >
                   Reload details before confirming again
@@ -43,7 +43,7 @@ export const DeviceDeleteDialog = () => {
       confirmLabel="Delete device"
       confirmVariant="destructive"
       onConfirm={deleteDevice}
-      isLoading={pending || recoveryRequired}
+      isLoading={isPending || isRecoveryRequired}
     />
   );
 };

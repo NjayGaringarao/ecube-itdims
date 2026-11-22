@@ -4,12 +4,12 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useBundles } from "@/features/bundles/context/use-bundles";
 
 export const BundleDeleteDialog = () => {
-  const { selected, pending, error, deleting, setDeleting, deleteBundle } =
+  const { selected, isPending, error, isDeleting, setIsDeleting, deleteBundle } =
     useBundles();
   return (
     <ConfirmDialog
-      open={deleting}
-      onOpenChange={setDeleting}
+      open={isDeleting}
+      onOpenChange={setIsDeleting}
       title="Delete bundle?"
       description={
         error ||
@@ -17,7 +17,7 @@ export const BundleDeleteDialog = () => {
           ? `Remove ${selected.name}? The user and device records will remain.`
           : undefined)
       }
-      isLoading={pending}
+      isLoading={isPending}
       confirmLabel="Delete bundle"
       confirmVariant="destructive"
       onConfirm={deleteBundle}

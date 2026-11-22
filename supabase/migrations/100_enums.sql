@@ -38,5 +38,6 @@ create type public.system_log_type_enum as enum (
     'BUNDLE_DELETED',
     'DEPLOYMENT_CREATED',
     'DEPLOYMENT_UPDATED',
-    'DEPLOYMENT_DELETED'
+    'DEPLOYMENT_DELETED',
+    'STICKER_BATCH_PRINTED'
 );

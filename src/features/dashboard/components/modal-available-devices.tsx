@@ -16,10 +16,10 @@ export const ModalAvailableDevices = () => {
     selectedDevices,
     deviceSearch,
     setDeviceSearch,
-    devicesLoading,
-    devicesLoadingMore,
-    devicesFailed,
-    devicesHaveMore,
+    isDevicesLoading,
+    isDevicesLoadingMore,
+    isDevicesFailed,
+    isMoreDevicesAvailable,
     loadMoreDevices,
     close,
     restoreFocus,
@@ -62,21 +62,21 @@ export const ModalAvailableDevices = () => {
               listType="modal"
             />
           ))}
-          {devicesHaveMore && (
+          {isMoreDevicesAvailable && (
             <LoadMoreButton
-              loading={devicesLoadingMore}
-              disabled={devicesLoading}
+              loading={isDevicesLoadingMore}
+              disabled={isDevicesLoading}
               onClick={loadMoreDevices}
               className="w-full h-15"
             />
           )}
         </div>
-        {devicesLoading && (
+        {isDevicesLoading && (
           <Loading label="Loading available devices" className="min-h-24" />
         )}
-        {!devicesLoading &&
-          !devicesLoadingMore &&
-          !devicesFailed &&
+        {!isDevicesLoading &&
+          !isDevicesLoadingMore &&
+          !isDevicesFailed &&
           !selectedDevices.length && (
             <div className="py-10 text-center" role="status">
               <p className="font-medium">

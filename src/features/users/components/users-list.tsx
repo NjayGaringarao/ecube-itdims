@@ -16,9 +16,9 @@ export function UsersList() {
   const {
     statusFilter,
     setStatusFilter,
-    loading,
-    loadingMore,
-    pending,
+    isLoading,
+    isLoadingMore,
+    isPending,
     listError,
     nextCursor,
     loadMore,
@@ -44,7 +44,7 @@ export function UsersList() {
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
         />
-        <Button disabled={pending} onClick={onCreate}>
+        <Button disabled={isPending} onClick={onCreate}>
           <UserPlus />
           Create user
         </Button>
@@ -95,7 +95,7 @@ export function UsersList() {
             }}
           />
         ))}
-        {loading && <Loading label="Loading users" />}
+        {isLoading && <Loading label="Loading users" />}
         {listError && (
           <div role="alert">
             <p>{listError}</p>
@@ -107,12 +107,12 @@ export function UsersList() {
         {nextCursor && !listError && (
           <LoadMoreButton
             className="h-14"
-            loading={loadingMore}
-            disabled={loading}
+            loading={isLoadingMore}
+            disabled={isLoading}
             onClick={() => void loadMore()}
           />
         )}
-        {!filtered.length && !loading && !loadingMore && !listError && (
+        {!filtered.length && !isLoading && !isLoadingMore && !listError && (
           <div className="py-12 text-center">
             <p className="font-medium">No users found</p>
             <p className="mt-1 text-sm text-muted-foreground">

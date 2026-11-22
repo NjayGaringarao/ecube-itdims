@@ -8,8 +8,8 @@ export const DeviceProfile = () => {
     selected: device,
     openEdit,
     requestDelete,
-    pending,
-    detailLoading,
+    isPending,
+    isDetailLoading,
     detailError,
     notice,
   } = useDevices();
@@ -38,14 +38,14 @@ export const DeviceProfile = () => {
         <Button
           variant="outline"
           onClick={openEdit}
-          disabled={pending || detailLoading || !!detailError}
+          disabled={isPending || isDetailLoading || !!detailError}
         >
           Edit device
         </Button>
         <Button
           variant="destructive"
           onClick={requestDelete}
-          disabled={pending || detailLoading || !!detailError}
+          disabled={isPending || isDetailLoading || !!detailError}
         >
           Delete device
         </Button>

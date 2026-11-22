@@ -17,9 +17,9 @@ export type DeploymentNotification = {
   variant: "success" | "error";
 };
 export type DeploymentContextValue = {
-  loading: boolean;
+  isLoading: boolean;
   error: string;
-  pending: boolean;
+  isPending: boolean;
   reload: () => Promise<boolean>;
   state: DeploymentState;
   roomId: string;

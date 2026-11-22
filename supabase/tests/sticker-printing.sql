@@ -1,0 +1,220 @@
+\set ON_ERROR_STOP on
+
+begin;
+
+insert into auth.users (id, email)
+values
+  ('10000000-0000-0000-0000-000000000001', 'sticker-it@example.test'),
+  ('10000000-0000-0000-0000-000000000002', 'sticker-exec@example.test'),
+  ('10000000-0000-0000-0000-000000000003', 'sticker-tl@example.test');
+
+insert into public."user" (id, auth_id, role, name, status)
+values
+  ('STICKER-IT', '10000000-0000-0000-0000-000000000001', 'IT', 'Nino Administrator', 'ACTIVE'),
+  ('STICKER-EXEC', '10000000-0000-0000-0000-000000000002', 'EXECUTIVE', 'Ashley Executive', 'ACTIVE'),
+  ('STICKER-TL', '10000000-0000-0000-0000-000000000003', 'TL', 'Carlo   Team Leader', 'ACTIVE');
+
+insert into public.bundle (id, name)
+values ('20000000-0000-0000-0000-000000000001', 'TEST-PC01');
+
+insert into public.user_bundle (id, user_id, bundle_id)
+values (
+  '30000000-0000-0000-0000-000000000001',
+  'STICKER-TL',
+  '20000000-0000-0000-0000-000000000001'
+);
+
+insert into public.device (id, bundle_id, type, brand, model, serial_no, condition, status)
+values
+  ('STICKER-M-1', '20000000-0000-0000-0000-000000000001', 'MACHINE', 'Test', 'Machine', 'SM1', 'GOOD', 'INVENTORY'),
+  ('STICKER-MS-1', '20000000-0000-0000-0000-000000000001', 'MOUSE', 'Test', 'Mouse', 'SMS1', 'GOOD', 'INVENTORY'),
+  ('STICKER-CH-1', null, 'CHAIR', 'Test', 'Chair', 'SCH1', 'GOOD', 'INVENTORY');
+
+do $$
+begin
+  if has_table_privilege('authenticated', 'public.sticker_print_queue', 'select')
+    or has_table_privilege('authenticated', 'public.sticker_print_queue', 'insert') then
+    raise exception 'authenticated must not access the sticker queue directly';
+  end if;
+
+  begin
+    perform public.add_sticker_queue_items('STICKER-TL', array['STICKER-M-1']);
+    raise exception 'TL queue mutation unexpectedly succeeded';
+  exception when sqlstate '42501' then null;
+  end;
+
+  begin
+    perform public.add_sticker_queue_items(
+      'STICKER-IT',
+      array['STICKER-M-1', 'STICKER-M-1']
+    );
+    raise exception 'duplicate device IDs unexpectedly succeeded';
+  exception when sqlstate '22023' then null;
+  end;
+end $$;
+
+do $$
+declare
+  result jsonb;
+  workspace jsonb;
+  machine jsonb;
+  mouse jsonb;
+  chair jsonb;
+begin
+  result := public.add_sticker_queue_items(
+    'STICKER-IT',
+    array['STICKER-M-1', 'STICKER-MS-1', 'STICKER-CH-1']
+  );
+  if jsonb_array_length(result -> 'added') <> 3
+    or jsonb_array_length(result -> 'existing') <> 0 then
+    raise exception 'initial add result is incorrect: %', result;
+  end if;
+
+  result := public.add_sticker_queue_items(
+    'STICKER-EXEC',
+    array['STICKER-M-1', 'STICKER-MS-1']
+  );
+  if jsonb_array_length(result -> 'added') <> 0
+    or jsonb_array_length(result -> 'existing') <> 2 then
+    raise exception 'idempotent add result is incorrect: %', result;
+  end if;
+
+  workspace := public.list_sticker_queue('STICKER-IT');
+  if (workspace ->> 'total')::integer <> 3 then
+    raise exception 'queue total is incorrect: %', workspace;
+  end if;
+  select item into machine
+  from jsonb_array_elements(workspace -> 'items') item
+  where item ->> 'device_id' = 'STICKER-M-1';
+  select item into mouse
+  from jsonb_array_elements(workspace -> 'items') item
+  where item ->> 'device_id' = 'STICKER-MS-1';
+  select item into chair
+  from jsonb_array_elements(workspace -> 'items') item
+  where item ->> 'device_id' = 'STICKER-CH-1';
+
+  if machine ->> 'template' <> 'SURFACE'
+    or machine ->> 'bundle_name' <> 'TEST-PC01'
+    or machine ->> 'user_label' <> 'Carlo Team Leader' then
+    raise exception 'official machine identity is incorrect: %', machine;
+  end if;
+  if mouse ->> 'template' <> 'WIRE' then
+    raise exception 'mouse must use Wire: %', mouse;
+  end if;
+  if chair ->> 'template' <> 'SURFACE'
+    or chair ->> 'bundle_name' <> 'UNASSIGNED'
+    or chair -> 'user_label' <> 'null'::jsonb then
+    raise exception 'unassigned chair identity is incorrect: %', chair;
+  end if;
+
+  workspace := public.list_sticker_queue('STICKER-IT', ' test-pc01 ', p_limit => 1);
+  if (workspace ->> 'matching')::integer is distinct from 2
+    or (workspace ->> 'total')::integer is distinct from 3
+    or (workspace ->> 'next')::integer is distinct from 1
+    or workspace #>> '{items,0,device_id}' is distinct from 'STICKER-M-1' then
+    raise exception 'first sticker search page is incorrect: %', workspace;
+  end if;
+
+  workspace := public.list_sticker_queue('STICKER-IT', 'test-pc01', 1, 1);
+  if workspace -> 'next' is distinct from 'null'::jsonb
+    or workspace #>> '{items,0,device_id}' is distinct from 'STICKER-MS-1' then
+    raise exception 'last sticker search page is incorrect: %', workspace;
+  end if;
+end $$;
+
+insert into public.user_bundle (id, user_id, bundle_id)
+values (
+  '30000000-0000-0000-0000-000000000002',
+  'STICKER-IT',
+  '20000000-0000-0000-0000-000000000001'
+);
+
+do $$
+begin
+  if private.sticker_label('STICKER-M-1', 1) ->> 'user_label' <> 'Nino and Carlo' then
+    raise exception 'two-member first-name label is incorrect';
+  end if;
+end $$;
+
+insert into public.user_bundle (id, user_id, bundle_id)
+values (
+  '30000000-0000-0000-0000-000000000003',
+  'STICKER-EXEC',
+  '20000000-0000-0000-0000-000000000001'
+);
+
+do $$
+begin
+  if private.sticker_label('STICKER-M-1', 1) ->> 'user_label'
+    <> 'Ashley, Nino, and Carlo' then
+    raise exception 'three-member first-name label is incorrect';
+  end if;
+end $$;
+
+select public.update_sticker_queue_copies('STICKER-IT', 'STICKER-M-1', 2);
+
+do $$
+declare
+  batch jsonb;
+  second_batch jsonb;
+  batch_id uuid;
+  event_metadata jsonb;
+begin
+  batch := public.prepare_sticker_print('STICKER-IT');
+  second_batch := public.prepare_sticker_print('STICKER-EXEC');
+  batch_id := (batch ->> 'id')::uuid;
+  if jsonb_array_length(batch -> 'items') <> 3
+    or batch -> 'items' is distinct from second_batch -> 'items'
+    or batch ->> 'id' = second_batch ->> 'id' then
+    raise exception 'a second print attempt did not receive the same queued stickers';
+  end if;
+  if exists (select 1 from public.system_log where type = 'STICKER_BATCH_PRINTED') then
+    raise exception 'preparing a print batch created an audit event';
+  end if;
+
+  perform public.update_sticker_queue_copies('STICKER-EXEC', 'STICKER-M-1', 3);
+  perform public.confirm_sticker_print('STICKER-IT', batch_id, batch -> 'items');
+  perform public.confirm_sticker_print('STICKER-IT', batch_id, batch -> 'items');
+  if (select array_agg(device_id) from public.sticker_print_queue)
+    is distinct from array['STICKER-M-1'] then
+    raise exception 'confirmation must preserve modified queue rows';
+  end if;
+
+  select metadata into strict event_metadata
+  from public.system_log
+  where type = 'STICKER_BATCH_PRINTED'
+    and metadata ->> 'batch_id' = batch_id::text;
+
+  if event_metadata ->> 'actor_id' <> 'STICKER-IT'
+    or event_metadata ->> 'actor_name' <> 'Nino Administrator'
+    or (event_metadata ->> 'sticker_count')::integer <> 4
+    or (event_metadata ->> 'surface_count')::integer <> 3
+    or (event_metadata ->> 'wire_count')::integer <> 1
+    or jsonb_array_length(event_metadata -> 'items') <> 3 then
+    raise exception 'printed audit metadata is incorrect: %', event_metadata;
+  end if;
+end $$;
+
+do $$
+declare
+  removed integer;
+begin
+  begin
+    perform public.clear_sticker_queue('STICKER-TL');
+    raise exception 'TL unexpectedly cleared the shared sticker queue';
+  exception when sqlstate '42501' then null;
+  end;
+
+  removed := public.clear_sticker_queue('STICKER-IT');
+  if removed <> 1 or exists (select 1 from public.sticker_print_queue) then
+    raise exception 'clear queue did not remove the remaining stickers';
+  end if;
+  if (select count(*) from public.system_log where type = 'STICKER_BATCH_PRINTED') <> 1 then
+    raise exception 'clear queue created a print audit event';
+  end if;
+  if (select count(*) from public.device where id like 'STICKER-%') <> 3 then
+    raise exception 'clear queue removed inventory devices';
+  end if;
+end $$;
+
+rollback;

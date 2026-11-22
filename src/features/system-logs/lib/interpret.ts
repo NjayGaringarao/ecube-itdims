@@ -22,6 +22,7 @@ const sourceLabels: Record<string, string> = {
   "bundles-management": "Bundles management",
   "borrow-management": "Borrow management",
   "deployment-management": "Deployment management",
+  "sticker-printing": "Sticker printing",
   "initial-provisioning": "Initial provisioning process",
   "application-restore": "Application restore process",
   authenticated: "Authenticated application request",
@@ -344,6 +345,28 @@ export function interpretSystemLog(log: SystemLog): InterpretedSystemLog {
       summary = `${bundle} was updated by ${actor}.`;
       details = bundleDetails(oldValue, newValue);
     }
+  } else if (log.type === "STICKER_BATCH_PRINTED") {
+    targetId = text(metadata.batch_id);
+    const deviceCount =
+      typeof metadata.device_count === "number" ? metadata.device_count : null;
+    const stickerCount =
+      typeof metadata.sticker_count === "number" ? metadata.sticker_count : null;
+    const surfaceCount =
+      typeof metadata.surface_count === "number" ? metadata.surface_count : null;
+    const wireCount =
+      typeof metadata.wire_count === "number" ? metadata.wire_count : null;
+    complete =
+      !!targetId &&
+      deviceCount !== null &&
+      stickerCount !== null &&
+      surfaceCount !== null &&
+      wireCount !== null;
+    summary = `${actor} printed ${stickerCount ?? "an unknown number of"} sticker ${stickerCount === 1 ? "copy" : "copies"} for ${deviceCount ?? "an unknown number of"} ${deviceCount === 1 ? "device" : "devices"}.`;
+    if (surfaceCount !== null)
+      details.push(`${surfaceCount} Surface ${surfaceCount === 1 ? "sticker" : "stickers"}.`);
+    if (wireCount !== null)
+      details.push(`${wireCount} Wire ${wireCount === 1 ? "sticker" : "stickers"}.`);
+    if (targetId) details.push(`Batch ID: ${targetId}.`);
   } else if (log.type.startsWith("DEPLOYMENT_")) {
     targetId = text(metadata.deployment_id);
     const oldValue = snapshot(metadata.old);

@@ -1,6 +1,6 @@
 "use client";
 import { deviceLabel } from "@/features/shared/utils/device-label";
-import { MapPin, Plus } from "lucide-react";
+import { CheckSquare2, MapPin, Plus, Square } from "lucide-react";
 import { DeviceIcon } from "@/features/shared/utils/device-icon";
 import ListItemSmall from "@/components/ui/list-item-small";
 import { Select } from "@/components/ui/select";
@@ -13,13 +13,18 @@ import { deviceStatuses } from "@/features/devices/constant/devices";
 import { enumLabel } from "@/features/shared/utils/enum-label";
 import { useDevices } from "@/features/devices/context/use-devices";
 import { DevicesExportButton } from "./devices-export-button";
+import { FloatingSelectionBar } from "@/features/shared/components/floating-selection-bar";
 export const DevicesList = () => {
   const {
-    loading,
-    loadingMore,
+    isLoading,
+    isLoadingMore,
     error,
-    pending,
-    hasMore,
+    isPending,
+    isStickerQueuePending,
+    isStickerSelectionMode,
+    stickerSelectedIds,
+    stickerQueueMessage,
+    isMoreAvailable,
     reload,
     loadMore,
     filtered,
@@ -37,9 +42,14 @@ export const DevicesList = () => {
     selectDevice,
     openCreate,
     clearFilters,
+    startStickerSelection,
+    toggleStickerSelection,
+    selectLoadedForStickers,
+    cancelStickerSelection,
+    addStickerSelectionToQueue,
   } = useDevices();
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4">
+    <div className="relative flex h-full min-h-0 flex-col gap-4">
       <div className="flex items-center gap-2">
         <Input
           aria-label="Search devices"
@@ -49,7 +59,7 @@ export const DevicesList = () => {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
-        <Button disabled={pending} onClick={openCreate}>
+        <Button disabled={isPending} onClick={openCreate}>
           <Plus />
           Create device
         </Button>
@@ -105,7 +115,7 @@ export const DevicesList = () => {
           availability={availabilityFilter}
         />
       </div>
-      <div className="min-h-0 flex-1 flex flex-col gap-0.5 overflow-y-auto pb-4">
+      <div className="min-h-0 flex-1 flex flex-col gap-0.5 overflow-y-auto pb-24">
         {filtered.map((device) => (
           <ListItemSmall
             key={device.id}
@@ -113,7 +123,17 @@ export const DevicesList = () => {
             subtitle={[device.serial_no, device.bundle?.name]
               .filter(Boolean)
               .join(" | ")}
-            icon={<DeviceIcon type={device.type} />}
+            icon={
+              isStickerSelectionMode ? (
+                stickerSelectedIds.includes(device.id) ? (
+                  <CheckSquare2 aria-hidden="true" className="text-background" />
+                ) : (
+                  <Square aria-hidden="true" className="text-background" />
+                )
+              ) : (
+                <DeviceIcon type={device.type} />
+              )
+            }
             annotations={
               <div className="flex flex-row items-center gap-1">
                 <MapPin className="size-3 text-muted-foreground" />
@@ -122,13 +142,29 @@ export const DevicesList = () => {
                 </span>
               </div>
             }
-            isSelected={selectedId === device.id}
+            isSelected={
+              isStickerSelectionMode
+                ? stickerSelectedIds.includes(device.id)
+                : selectedId === device.id
+            }
+            ariaPressed={
+              isStickerSelectionMode
+                ? stickerSelectedIds.includes(device.id)
+                : undefined
+            }
+            indicator={
+              isStickerSelectionMode ? (
+                <span className="sr-only">Selectable</span>
+              ) : undefined
+            }
             onClick={() => {
-              selectDevice(device);
+              if (isStickerSelectionMode) toggleStickerSelection(device.id);
+              else selectDevice(device);
             }}
+            onLongPress={() => startStickerSelection(device.id)}
           />
         ))}
-        {loading && <Loading label="Loading devices" />}
+        {isLoading && <Loading label="Loading devices" />}
         {error && (
           <div role="alert" className="p-4 text-sm text-destructive">
             {error}{" "}
@@ -137,15 +173,15 @@ export const DevicesList = () => {
             </Button>
           </div>
         )}
-        {hasMore && (
+        {isMoreAvailable && (
           <LoadMoreButton
             className="h-14"
-            loading={loadingMore}
-            disabled={loading}
+            loading={isLoadingMore}
+            disabled={isLoading}
             onClick={loadMore}
           />
         )}
-        {!loading && !loadingMore && !error && !filtered.length && (
+        {!isLoading && !isLoadingMore && !error && !filtered.length && (
           <div className="py-12 text-center">
             <p className="font-medium">No devices found</p>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -163,8 +199,22 @@ export const DevicesList = () => {
           </div>
         )}
       </div>
+      {isStickerSelectionMode && (
+        <FloatingSelectionBar
+          count={stickerSelectedIds.length}
+          total={filtered.length}
+          isPending={isStickerQueuePending}
+          selectionLabel={`${stickerSelectedIds.length} Devices Selected`}
+          selectAllLabel="Select All Loaded Items"
+          addLabel="Add to Sticker Printing"
+          onSelectAll={selectLoadedForStickers}
+          onCancel={cancelStickerSelection}
+          onAdd={addStickerSelectionToQueue}
+          className="absolute bottom-8"
+        />
+      )}
       <p role="status" className="text-sm text-accent-foreground empty:sr-only">
-        {mode === null ? notice : ""}
+        {stickerQueueMessage || (mode === null ? notice : "")}
       </p>
     </div>
   );

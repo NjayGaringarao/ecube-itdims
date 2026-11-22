@@ -19,8 +19,8 @@ export function BorrowProvider({
   const [devices, setDevices] = useState<BorrowDevice[]>([]);
   const [source, setSource] = useState<string | null>();
   const [receiver, setReceiver] = useState("");
-  const [pending, setPending] = useState(false);
-  const busy = useRef(false);
+  const [isPending, setIsPending] = useState(false);
+  const isBusy = useRef(false);
   const [retry, setRetry] = useState<BorrowInput | null>(null);
   const [error, setError] = useState(initial.ok ? "" : initial.error);
   const [notice, setNotice] = useState("");
@@ -33,15 +33,15 @@ export function BorrowProvider({
   }
 
   function beginMutation() {
-    if (busy.current) return false;
-    busy.current = true;
-    setPending(true);
+    if (isBusy.current) return false;
+    isBusy.current = true;
+    setIsPending(true);
     return true;
   }
 
   function endMutation() {
-    busy.current = false;
-    setPending(false);
+    isBusy.current = false;
+    setIsPending(false);
   }
 
   function discardDraft() {
@@ -135,7 +135,7 @@ export function BorrowProvider({
 
   return (
     <BorrowContext.Provider value={{
-      workspace, source, devices, receiver, setReceiver, pending,
+      workspace, source, devices, receiver, setReceiver, isPending,
       chooseSource: (selection) => {
         if (selection === source) return;
         setSource(selection);
@@ -146,7 +146,7 @@ export function BorrowProvider({
         setDevices(devices.filter((device) => device.id !== id));
         if (devices.length === 1) setReceiver("");
       },
-      uncertain: retry !== null, error, notice, create, discardDraft, resolve, reload,
+      isUncertain: retry !== null, error, notice, create, discardDraft, resolve, reload,
       dismissError: () => setError(""),
       dismissNotice: () => setNotice(""),
       chooseDevice: (selection) => {

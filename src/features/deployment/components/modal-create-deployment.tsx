@@ -18,7 +18,7 @@ import { enumLabel } from "@/features/shared/utils/enum-label";
 export const ModalCreateDeployment = () => {
   const {
     state,
-    pending,
+    isPending,
     cell,
     roomId,
     draft,
@@ -63,7 +63,7 @@ export const ModalCreateDeployment = () => {
         }}
         className="p-4"
       >
-        <fieldset disabled={pending} className="contents space-y-5">
+        <fieldset disabled={isPending} className="contents space-y-5">
           <div className="grid grid-cols-2 gap-3">
             <FieldView
               label="Room"

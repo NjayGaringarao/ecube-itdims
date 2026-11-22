@@ -9,7 +9,7 @@ import type { ActiveBorrowDevice } from "../lib/types";
 import { BorrowListItem } from "./borrow-list-item";
 
 export function ActiveBorrows({ query }: { query: string }) {
-  const { workspace, pending, resolve } = useBorrows();
+  const { workspace, isPending, resolve } = useBorrows();
   const [returning, setReturning] = useState<{ device: ActiveBorrowDevice; source: string | null } | null>(null);
 
   if (!workspace && !returning) return null;
@@ -35,7 +35,7 @@ export function ActiveBorrows({ query }: { query: string }) {
           <BorrowListItem
             key={borrow.id}
             borrow={borrow}
-            pending={pending}
+            pending={isPending}
             onReturn={(device) => setReturning({ device, source: borrow.source })}
           />
         ))}
@@ -43,7 +43,7 @@ export function ActiveBorrows({ query }: { query: string }) {
 
       <AppDialog
         open={returning !== null}
-        onOpenChange={(open) => { if (!open && !pending) setReturning(null); }}
+        onOpenChange={(open) => { if (!open && !isPending) setReturning(null); }}
         title="Confirm return"
         contentClassName="space-y-4 p-4"
       >
@@ -53,16 +53,16 @@ export function ActiveBorrows({ query }: { query: string }) {
           </p>
         )}
         <div className="flex justify-end gap-2">
-          <Button variant="outline" disabled={pending} onClick={() => setReturning(null)}>
+          <Button variant="outline" disabled={isPending} onClick={() => setReturning(null)}>
             Cancel
           </Button>
           <Button
-            disabled={pending}
+            disabled={isPending}
             onClick={async () => {
               if (returning && await resolve(returning.device)) setReturning(null);
             }}
           >
-            {pending ? "Saving…" : "Confirm return"}
+            {isPending ? "Saving…" : "Confirm return"}
           </Button>
         </div>
       </AppDialog>

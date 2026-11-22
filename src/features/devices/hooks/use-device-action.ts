@@ -11,9 +11,9 @@ export const useDeviceAction = <Payload>(
     payload: Payload,
   ) => void,
 ) => {
-  const inFlight = useRef(false);
-  const [dismissed, setDismissed] = useState(true);
-  const [result, dispatch, pending] = useActionState<
+  const isInFlight = useRef(false);
+  const [isDismissed, setIsDismissed] = useState(true);
+  const [result, dispatch, isPending] = useActionState<
     DeviceResult | null,
     Payload
   >(async (_previous, payload) => {
@@ -29,23 +29,23 @@ export const useDeviceAction = <Payload>(
           "The result could not be confirmed. Reload the device and list before retrying.",
       };
     } finally {
-      inFlight.current = false;
+      isInFlight.current = false;
     }
   }, null);
-  const error = !dismissed && !pending && result && !result.ok ? result : null;
-  const recoveryRequired =
+  const error = !isDismissed && !isPending && result && !result.ok ? result : null;
+  const isRecoveryRequired =
     error?.code === "uncertain" || error?.code === "stale";
-  const isBusy = () => inFlight.current || pending;
+  const isBusy = () => isInFlight.current || isPending;
   const submit = (payload: Payload) => {
-    if (isBusy() || recoveryRequired) return;
+    if (isBusy() || isRecoveryRequired) return;
     // Block repeated calls in the same event before React commits pending state.
-    inFlight.current = true;
-    setDismissed(false);
+    isInFlight.current = true;
+    setIsDismissed(false);
     startTransition(() => dispatch(payload));
   };
   const reset = () => {
-    if (!isBusy()) setDismissed(true);
+    if (!isBusy()) setIsDismissed(true);
   };
 
-  return { submit, reset, pending, isBusy, error, recoveryRequired };
+  return { submit, reset, isPending, isBusy, error, isRecoveryRequired };
 };

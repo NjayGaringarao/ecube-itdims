@@ -16,9 +16,9 @@ import { useDevices } from "@/features/devices/context/use-devices";
 
 export const DeviceForm = () => {
   const {
-    pending,
+    isPending,
     saveError,
-    recoveryRequired,
+    isRecoveryRequired,
     fields,
     selected,
     mode,
@@ -74,7 +74,7 @@ export const DeviceForm = () => {
   return (
     <form action={submit} className="space-y-5">
       <fieldset
-        disabled={pending}
+        disabled={isPending}
         className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3"
       >
         <div className="space-y-2">
@@ -192,12 +192,12 @@ export const DeviceForm = () => {
           type="button"
           variant="outline"
           onClick={onCancel}
-          disabled={pending}
+          disabled={isPending}
         >
           Cancel
         </Button>
-        <Button type="submit" disabled={!dirty || pending || recoveryRequired}>
-          {pending ? "Saving..." : device ? "Save changes" : "Create device"}
+        <Button type="submit" disabled={!dirty || isPending || isRecoveryRequired}>
+          {isPending ? "Saving..." : device ? "Save changes" : "Create device"}
         </Button>
       </div>
     </form>

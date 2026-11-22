@@ -10,18 +10,18 @@ export const MeForm = () => {
   const {
     profile,
     draft,
-    dirty,
-    pending,
-    loading,
-    ready,
+    isDirty,
+    isPending,
+    isLoading,
+    isReady,
     pictureSource,
     pictureName,
-    pictureExists,
+    isPicturePresent,
     pictureSaveProgress,
     removePicture,
     profileRecovery,
     recoverAudit,
-    profileNeedsReload,
+    isProfileReloadRequired,
     updateDraft,
     choosePicture,
     reset,
@@ -39,16 +39,19 @@ export const MeForm = () => {
         reset();
       }}
     >
-      <fieldset disabled={pending || loading || !ready} className="contents">
+      <fieldset
+        disabled={isPending || isLoading || !isReady}
+        className="contents"
+      >
         <ProfilePicture
           src={pictureSource}
           alt={pictureName}
           progress={pictureSaveProgress}
           editor={{
-            label: pictureExists ? "Change picture" : "Upload picture",
-            disabled: pending || loading || !ready,
+            label: isPicturePresent ? "Change picture" : "Upload picture",
+            disabled: isPending || isLoading || !isReady,
             choosePicture,
-            removePicture: pictureExists ? removePicture : undefined,
+            removePicture: isPicturePresent ? removePicture : undefined,
           }}
         />
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -96,14 +99,16 @@ export const MeForm = () => {
             />
           </div>
         </div>
-        {dirty && (
+        {isDirty && (
           <div className="mt-auto flex justify-end gap-2 border-t border-border pt-4">
             <Button type="reset" variant="outline">
               Reset
             </Button>
             <Button
               type="submit"
-              disabled={pending || !!profileRecovery || profileNeedsReload}
+              disabled={
+                isPending || !!profileRecovery || isProfileReloadRequired
+              }
             >
               Save
             </Button>
@@ -114,7 +119,7 @@ export const MeForm = () => {
         <Button
           type="button"
           variant="outline"
-          disabled={pending}
+          disabled={isPending}
           onClick={() => void recoverAudit("profile")}
         >
           Finish saving profile

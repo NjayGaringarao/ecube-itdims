@@ -6,12 +6,12 @@ import type { SystemLogsQuery } from "../lib/contracts";
 
 export type SystemLogsContextValue = {
   systemLogs: SystemLog[];
-  loading: boolean;
-  loadingMore: boolean;
-  failed: boolean;
-  hasMore: boolean;
+  isLoading: boolean;
+  isLoadingMore: boolean;
+  isFailed: boolean;
+  isMoreAvailable: boolean;
   loadMore: () => void;
-  detailLoading: boolean;
+  isDetailLoading: boolean;
   types: readonly string[];
   query: string;
   type: SystemLogsQuery["type"];

@@ -3,16 +3,16 @@
 import { cn } from "@/utils/style";
 import { ArrowRight } from "lucide-react";
 import React from "react";
+import { useLongPress } from "@/features/shared/hooks/use-long-press";
 
 type ListItemSmallProps = {
   title: string;
   subtitle: string[] | React.ReactNode;
   onClick?: () => void;
-  onPointerDown?: React.PointerEventHandler<HTMLButtonElement>;
-  onPointerUp?: React.PointerEventHandler<HTMLButtonElement>;
-  onPointerLeave?: React.PointerEventHandler<HTMLButtonElement>;
-  onPointerCancel?: React.PointerEventHandler<HTMLButtonElement>;
+  onLongPress?: () => void;
   isSelected?: boolean;
+  isDisabled?: boolean;
+  ariaPressed?: boolean;
   icon?: React.ReactNode;
   annotations?: React.ReactNode;
   indicator?: React.ReactNode;
@@ -24,11 +24,10 @@ const ListItemSmall = ({
   title,
   subtitle,
   onClick,
-  onPointerDown,
-  onPointerUp,
-  onPointerLeave,
-  onPointerCancel,
+  onLongPress,
   isSelected,
+  isDisabled,
+  ariaPressed,
   icon,
   annotations,
   indicator,
@@ -36,6 +35,7 @@ const ListItemSmall = ({
   listType = "layout",
 }: ListItemSmallProps) => {
   const isSubtitleArray = Array.isArray(subtitle);
+  const longPress = useLongPress(onLongPress ?? (() => undefined));
 
   return (
     <div
@@ -49,11 +49,17 @@ const ListItemSmall = ({
     >
       <button
         type="button"
-        onClick={onClick}
-        onPointerDown={onPointerDown}
-        onPointerUp={onPointerUp}
-        onPointerLeave={onPointerLeave}
-        onPointerCancel={onPointerCancel}
+        disabled={isDisabled}
+        onClick={() => {
+          if (onLongPress && longPress.consumeClick()) return;
+          onClick?.();
+        }}
+        onPointerDown={onLongPress ? longPress.onPointerDown : undefined}
+        onPointerUp={onLongPress ? longPress.onPointerUp : undefined}
+        onPointerMove={onLongPress ? longPress.onPointerMove : undefined}
+        onPointerLeave={onLongPress ? longPress.onPointerLeave : undefined}
+        onPointerCancel={onLongPress ? longPress.onPointerCancel : undefined}
+        aria-pressed={ariaPressed}
         className="flex-1 flex flex-row items-center"
       >
 

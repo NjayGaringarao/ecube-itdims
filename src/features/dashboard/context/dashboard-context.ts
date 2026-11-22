@@ -6,15 +6,15 @@ import type { DashboardDevice, AvailableDeviceCount } from "../lib/types";
 
 export type DashboardContextValue = {
   counts: AvailableDeviceCount[] | null;
-  countsLoading: boolean;
+  isCountsLoading: boolean;
   selectedType: DeviceType | null;
   selectedDevices: DashboardDevice[];
   deviceSearch: string;
   setDeviceSearch: (value: string) => void;
-  devicesLoading: boolean;
-  devicesLoadingMore: boolean;
-  devicesFailed: boolean;
-  devicesHaveMore: boolean;
+  isDevicesLoading: boolean;
+  isDevicesLoadingMore: boolean;
+  isDevicesFailed: boolean;
+  isMoreDevicesAvailable: boolean;
   loadMoreDevices: () => void;
   selectType: (type: DeviceType) => void;
   close: () => void;

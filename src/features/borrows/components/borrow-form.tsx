@@ -21,7 +21,7 @@ export function BorrowForm({ open, onOpenChange }: {
   onOpenChange: (open: boolean) => void;
 }) {
   const {
-    workspace, source, chooseSource, devices, chooseDevice, removeDevice, receiver, setReceiver, pending, uncertain, create, discardDraft,
+    workspace, source, chooseSource, devices, chooseDevice, removeDevice, receiver, setReceiver, isPending, isUncertain, create, discardDraft,
   } = useBorrows();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -30,7 +30,7 @@ export function BorrowForm({ open, onOpenChange }: {
   const [bundleQuery, setBundleQuery] = useState("");
 
   function close() {
-    if (pending) return;
+    if (isPending) return;
     discardDraft();
     onOpenChange(false);
   }
@@ -62,7 +62,7 @@ export function BorrowForm({ open, onOpenChange }: {
         event.preventDefault();
         if (await create()) onOpenChange(false);
       }}>
-        <fieldset disabled={pending || uncertain} className="space-y-4">
+        <fieldset disabled={isPending || isUncertain} className="space-y-4">
           {origin ? (
             <div className="space-y-2">
             <Label id="borrow-device-label" >Origin</Label>
@@ -148,11 +148,11 @@ export function BorrowForm({ open, onOpenChange }: {
           )}
         </fieldset>
         <div className="mt-4 flex justify-end gap-2 border-t border-border pt-4">
-          <Button type="button" variant="outline" disabled={pending} onClick={close}>
+          <Button type="button" variant="outline" disabled={isPending} onClick={close}>
             Cancel
           </Button>
-          <Button type="submit" disabled={pending || (!valid && !uncertain)}>
-            {pending ? "Saving…" : uncertain ? "Retry" : "Create"}
+          <Button type="submit" disabled={isPending || (!valid && !isUncertain)}>
+            {isPending ? "Saving…" : isUncertain ? "Retry" : "Create"}
           </Button>
         </div>
       </form>

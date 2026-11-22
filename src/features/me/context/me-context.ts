@@ -14,17 +14,17 @@ export type MeNotification = {
 export type MeContextValue = {
   profile: MeProfile;
   draft: MeDraft;
-  dirty: boolean;
-  pending: boolean;
-  loading: boolean;
-  ready: boolean;
-  profileNeedsReload: boolean;
+  isDirty: boolean;
+  isPending: boolean;
+  isLoading: boolean;
+  isReady: boolean;
+  isProfileReloadRequired: boolean;
   pictureSource: File | string | null;
   pictureName: string;
-  pictureExists: boolean;
+  isPicturePresent: boolean;
   pictureSaveProgress: PictureSaveProgress | null;
-  passwordDirty: boolean;
-  passwordValid: boolean;
+  isPasswordDirty: boolean;
+  isPasswordValid: boolean;
   profileRecovery: CredentialRecovery | null;
   passwordRecovery: CredentialRecovery | null;
   notification: MeNotification | null;

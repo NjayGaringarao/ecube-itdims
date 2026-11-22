@@ -9,7 +9,7 @@ import { useDeployment } from "../context/use-deployment";
 const DeploymentWorkspace = () => {
   const {
     notification, dismissNotification, state, roomId, setRoom,
-    openCell, move, loading, pending, error, reload,
+    openCell, move, isLoading, isPending, error, reload,
   } = useDeployment();
   const bundlesByPlacement = new Map(
     state.bundles.map((bundle) => [bundle.deployment_id, bundle]),
@@ -47,8 +47,8 @@ const DeploymentWorkspace = () => {
         setRoom={setRoom}
         openCell={openCell}
         move={move}
-        loading={loading}
-        pending={pending}
+        loading={isLoading}
+        pending={isPending}
         error={error}
         reload={reload}
       />

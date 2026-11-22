@@ -7,7 +7,7 @@ import type { UserInput } from "../lib/contracts";
 
 export type UserDraft = UserInput & {
   repeatPassword: string;
-  visible: boolean;
+  isVisible: boolean;
   error: string;
   fieldErrors: Partial<Record<keyof User | "password", string>>;
 };
@@ -16,7 +16,7 @@ export type UserPictureDraft = {
   file: File | null;
   originalPictureId: string | null;
   error: string;
-  reloadRequired?: boolean;
+  isReloadRequired?: boolean;
   uploadedId?: string;
 };
 
@@ -28,9 +28,9 @@ export type UsersContextValue = {
   cancelPicture: () => void;
   savePicture: () => Promise<void>;
   reloadPicture: () => Promise<void>;
-  pending: boolean;
-  loading: boolean;
-  loadingMore: boolean;
+  isPending: boolean;
+  isLoading: boolean;
+  isLoadingMore: boolean;
   listError: string;
   actionError: string;
   nextCursor: string | null;

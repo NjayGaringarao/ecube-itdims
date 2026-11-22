@@ -14,11 +14,11 @@ const DevicesManagement = () => {
     selected,
     mode,
     close,
-    detailLoading,
+    isDetailLoading,
     detailError,
     refreshDetail,
-    pending,
-    recoveryRequired,
+    isPending,
+    isRecoveryRequired,
   } = useDevices();
 
   return (
@@ -52,7 +52,7 @@ const DevicesManagement = () => {
           },
           content: (
             <>
-              {detailLoading && (
+              {isDetailLoading && (
                 <Loading label="Loading device details" className="min-h-24" />
               )}
               {detailError && (
@@ -60,10 +60,10 @@ const DevicesManagement = () => {
                   {detailError}
                 </p>
               )}
-              {(mode !== "create" || recoveryRequired) && (
+              {(mode !== "create" || isRecoveryRequired) && (
                 <Button
                   variant="outline"
-                  disabled={pending || detailLoading}
+                  disabled={isPending || isDetailLoading}
                   onClick={refreshDetail}
                 >
                   Reload details

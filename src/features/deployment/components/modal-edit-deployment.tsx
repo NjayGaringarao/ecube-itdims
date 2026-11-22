@@ -23,7 +23,7 @@ import { useDeployment } from "@/features/deployment/context/use-deployment";
 export const ModalEditDeployment = () => {
   const {
     state,
-    pending,
+    isPending,
     cell,
     roomId,
     draft,
@@ -86,7 +86,7 @@ export const ModalEditDeployment = () => {
           }}
           className="p-4"
         >
-          <fieldset disabled={pending} className="contents space-y-5">
+          <fieldset disabled={isPending} className="contents space-y-5">
             <div className="grid grid-cols-2 gap-3">
               <FieldView
                 label="Room"
@@ -307,7 +307,7 @@ export const ModalEditDeployment = () => {
           title="Remove Deployment?"
           confirmLabel="Continue"
           confirmVariant="destructive"
-          isLoading={pending}
+          isLoading={isPending}
           description={
             "Remove this bundle from the map while preserving its contents?"
           }

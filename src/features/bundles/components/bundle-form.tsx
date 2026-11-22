@@ -16,9 +16,9 @@ import { useBundles } from "@/features/bundles/context/use-bundles";
 export const BundleForm = () => {
   const {
     mode,
-    pending,
+    isPending,
     draft,
-    dirty,
+    isDirty,
     setName,
     deployments,
     setDeployment,
@@ -34,13 +34,13 @@ export const BundleForm = () => {
     removeDevice,
     addUser,
     addDevice,
-    choosingUser,
-    setChoosingUser,
+    isChoosingUser,
+    setIsChoosingUser,
     userQuery,
     setUserQuery,
     openUserPicker,
-    choosingDevice,
-    setChoosingDevice,
+    isChoosingDevice,
+    setIsChoosingDevice,
     deviceQuery,
     setDeviceQuery,
     deviceType,
@@ -55,7 +55,7 @@ export const BundleForm = () => {
         save();
       }}
     >
-      <fieldset disabled={pending} className="contents space-y-5">
+      <fieldset disabled={isPending} className="contents space-y-5">
         <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
           <div className="space-y-2">
             <Label htmlFor="bundle-id">Bundle ID</Label>
@@ -175,7 +175,7 @@ export const BundleForm = () => {
           <Button type="button" variant="outline" onClick={cancelForm}>
             Cancel
           </Button>
-          <Button type="submit" disabled={!dirty || pending}>
+          <Button type="submit" disabled={!isDirty || isPending}>
             {mode === "create" ? "Create bundle" : "Save changes"}
           </Button>
         </div>
@@ -184,16 +184,16 @@ export const BundleForm = () => {
         Use the Deployment map to place an undeployed bundle.
       </p>
       <ModalUserPicker
-        open={choosingUser}
-        onOpenChange={setChoosingUser}
+        open={isChoosingUser}
+        onOpenChange={setIsChoosingUser}
         users={availableUsers}
         query={userQuery}
         onQueryChange={setUserQuery}
         onSelect={addUser}
       />
       <ModalDevicePicker
-        open={choosingDevice}
-        onOpenChange={setChoosingDevice}
+        open={isChoosingDevice}
+        onOpenChange={setIsChoosingDevice}
         devices={availableDevices}
         query={deviceQuery}
         onQueryChange={setDeviceQuery}

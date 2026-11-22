@@ -18,15 +18,15 @@ import type { UserProfileRecord } from "../lib/types";
 
 type Props = {
   target: UserProfileRecord | null;
-  busyRef: RefObject<boolean>;
-  setPending: (pending: boolean) => void;
+  isBusyRef: RefObject<boolean>;
+  setIsPending: (isPending: boolean) => void;
   onPictureChange: (targetId: string, fileId: string | null) => void;
 };
 
 export function useUserPicture({
   target,
-  busyRef,
-  setPending,
+  isBusyRef,
+  setIsPending,
   onPictureChange,
 }: Props) {
   const { auth_id: authId } = useActor();
@@ -38,20 +38,25 @@ export function useUserPicture({
   useEffect(() => () => pictureTransfer.current?.abort(), []);
 
   function choosePicture(file: File) {
-    if (busyRef.current || !target || pictureDraft?.reloadRequired) return;
-    const valid =
+    if (isBusyRef.current || !target || pictureDraft?.isReloadRequired) return;
+    const isValid =
       pictureMimeTypes.some((type) => type === file.type) &&
       file.size > 0 &&
       file.size <= pictureMaxBytes;
     setPictureDraft({
-      file: valid ? file : null,
+      file: isValid ? file : null,
       originalPictureId: target.picture_file_id ?? null,
-      error: valid ? "" : "Choose a JPEG, PNG, or WebP picture up to 20 MiB.",
+      error: isValid ? "" : "Choose a JPEG, PNG, or WebP picture up to 20 MiB.",
     });
   }
 
   async function savePicture() {
-    if (busyRef.current || !target || !pictureDraft?.file || pictureDraft.reloadRequired)
+    if (
+      isBusyRef.current ||
+      !target ||
+      !pictureDraft?.file ||
+      pictureDraft.isReloadRequired
+    )
       return;
 
     const targetId = target.id;
@@ -59,13 +64,19 @@ export function useUserPicture({
     const controller = new AbortController();
     const { signal } = controller;
     pictureTransfer.current = controller;
-    busyRef.current = true;
-    setPending(true);
+    isBusyRef.current = true;
+    setIsPending(true);
     setPictureDraft({ file, originalPictureId, error: "" });
     setPictureProgress({ phase: "preparing", percent: null });
     let uploadedId: string | undefined;
-    const reportFailure = (error: string, reloadRequired?: boolean) => {
-      setPictureDraft({ file, originalPictureId, error, reloadRequired, uploadedId });
+    const reportFailure = (error: string, isReloadRequired?: boolean) => {
+      setPictureDraft({
+        file,
+        originalPictureId,
+        error,
+        isReloadRequired,
+        uploadedId,
+      });
     };
 
     try {
@@ -123,18 +134,18 @@ export function useUserPicture({
         );
     } finally {
       pictureTransfer.current = null;
-      busyRef.current = false;
+      isBusyRef.current = false;
       if (!signal.aborted) {
-        setPending(false);
+        setIsPending(false);
         setPictureProgress(null);
       }
     }
   }
 
   async function reloadPicture() {
-    if (busyRef.current || !target || !pictureDraft?.reloadRequired) return;
-    busyRef.current = true;
-    setPending(true);
+    if (isBusyRef.current || !target || !pictureDraft?.isReloadRequired) return;
+    isBusyRef.current = true;
+    setIsPending(true);
     const targetId = target.id;
     try {
       const result = await getUser(targetId);
@@ -155,8 +166,8 @@ export function useUserPicture({
         error: "Unable to reload the picture. Please retry.",
       });
     } finally {
-      busyRef.current = false;
-      setPending(false);
+      isBusyRef.current = false;
+      setIsPending(false);
     }
   }
 
@@ -165,9 +176,9 @@ export function useUserPicture({
     pictureProgress,
     choosePicture,
     cancelPicture: () => {
-      if (busyRef.current) return;
+      if (isBusyRef.current) return;
       setPictureDraft((current) =>
-        current?.reloadRequired ? { ...current, file: null } : null,
+        current?.isReloadRequired ? { ...current, file: null } : null,
       );
     },
     savePicture,
