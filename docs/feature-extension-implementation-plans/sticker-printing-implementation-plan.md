@@ -452,7 +452,6 @@ src/features/sticker-printing/
 ├── components/
 │   ├── sticker-printing-workspace.tsx
 │   ├── print-candidate-grid.tsx
-│   ├── print-candidate-add-item.tsx
 │   ├── modal-print-candidate.tsx
 │   ├── sticker-print-document.tsx
 │   ├── sticker-a4-page.tsx

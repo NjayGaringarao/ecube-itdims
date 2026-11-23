@@ -11,11 +11,17 @@ import {
 import type { StickerLabel as StickerLabelValue } from "../lib/types";
 import { fitStickerText } from "../lib/fit-sticker-text";
 
-export function StickerLabel({ sticker }: { sticker: StickerLabelValue }) {
+export function StickerLabel({
+  sticker,
+  className,
+}: {
+  sticker: StickerLabelValue;
+  className?: string;
+}) {
   const labelRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (labelRef.current) fitStickerText(labelRef.current);
-  }, [sticker]);
+  }, [sticker, className]);
 
   const isWire = sticker.template === "WIRE";
   const width = isWire ? WIRE_STICKER_WIDTH_MM : SURFACE_STICKER_WIDTH_MM;
@@ -63,7 +69,10 @@ export function StickerLabel({ sticker }: { sticker: StickerLabelValue }) {
   return (
     <div
       ref={labelRef}
-      className="flex shrink-0 overflow-hidden border-0.5 border-black bg-white text-black"
+      className={cn(
+        "flex shrink-0 overflow-hidden border border-black/60 bg-white text-black",
+        className,
+      )}
       style={{
         width: `${width}mm`,
         height: `${STICKER_HEIGHT_MM}mm`,

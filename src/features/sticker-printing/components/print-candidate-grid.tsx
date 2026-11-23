@@ -1,16 +1,67 @@
 "use client";
 
-import { X } from "lucide-react";
+import { useRef, useState } from "react";
+import { Boxes, Plus, X } from "lucide-react";
 import ListItem from "@/components/ui/list-item";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loading } from "@/components/ui/loading";
 import { LoadMoreButton } from "@/components/ui/load-more-button";
+import { loadBundles } from "@/features/bundles/actions/load-bundles";
+import { listDevices } from "@/features/devices/actions/list-devices";
+import {
+  ModalInventoryPicker,
+  type InventoryPickerLoader,
+} from "@/features/shared/components/modal-inventory-picker";
+import { deviceLabel } from "@/features/shared/utils/device-label";
 import { DeviceIcon } from "@/features/shared/utils/device-icon";
 import { enumLabel } from "@/features/shared/utils/enum-label";
 import { useStickerPrinting } from "../context/use-sticker-printing";
 import { stickerLabelWarnings } from "../lib/sticker-label-validation";
-import { PrintCandidateAddItem } from "./print-candidate-add-item";
+import { addPrintCandidates } from "../actions/add-print-candidates";
+
+const loadDeviceItems: InventoryPickerLoader<string[]> = async (query, after) => {
+  const result = await listDevices({
+    query, after, type: "all", status: "all", availability: "all",
+  });
+  if (!result.ok) return result;
+  return {
+    ok: true,
+    next: result.next,
+    items: result.devices.map((device) => ({
+      id: device.id,
+      title: deviceLabel(device),
+      subtitle: [device.bundle?.name ?? "Unassigned"],
+      icon: <DeviceIcon type={device.type} />,
+      value: [device.id],
+    })),
+  };
+};
+
+const loadBundleItems: InventoryPickerLoader<string[]> = async (query, after) => {
+  const result = await loadBundles({ query, after, filter: "all" });
+  if (!result.ok) return result;
+  const pageIds = result.pageIds.slice(0, 25);
+  return {
+    ok: true,
+    next: result.pageIds.length > 25 ? pageIds[24] : null,
+    items: result.state.bundles
+      .filter((bundle) => pageIds.includes(bundle.id))
+      .map((bundle) => {
+        const devices = result.state.devices
+          .filter((device) => device.bundle_id === bundle.id)
+          .map((device) => device.id);
+        return {
+          id: bundle.id,
+          title: bundle.name,
+          subtitle: [`${devices.length} official ${devices.length === 1 ? "device" : "devices"}`],
+          icon: <Boxes className="size-6 text-background" />,
+          value: devices,
+          isDisabled: devices.length === 0,
+        };
+      }),
+  };
+};
 
 export function PrintCandidateGrid() {
   const {
@@ -31,11 +82,38 @@ export function PrintCandidateGrid() {
     setQuery,
   } = useStickerPrinting();
   const isSearching = query.trim().length > 0;
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const [isAdding, setIsAdding] = useState(false);
+  const [addError, setAddError] = useState("");
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  const addItems = async (deviceIds: string[]) => {
+    if (isAdding || isPending) return;
+    setIsAdding(true);
+    setAddError("");
+    try {
+      const result = await addPrintCandidates(deviceIds);
+      if (!result.ok) {
+        setAddError(result.error);
+        return;
+      }
+      if (!result.data.added.length) {
+        setAddError("These stickers are already print candidates.");
+        return;
+      }
+      setIsPickerOpen(false);
+      reload();
+    } catch {
+      setAddError("Unable to add stickers. Please try again.");
+    } finally {
+      setIsAdding(false);
+    }
+  };
 
   return (
     <>
       {isLoading && <Loading label="Loading print candidates" className="min-h-40" />}
-      <div className="grid grid-cols-1 gap-3 px-4 pb-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-0.5 px-4 pb-4 md:grid-cols-2 xl:grid-cols-3">
         {!isLoading && items.map((item) => {
           const warnings = stickerLabelWarnings(item);
           const statusWarning = item.device_status === "INVENTORY"
@@ -86,8 +164,39 @@ export function PrintCandidateGrid() {
             }
           />;
         })}
-        <PrintCandidateAddItem />
+        <Button
+          ref={triggerRef}
+          type="button"
+          variant="outline"
+          className="h-auto min-h-20 w-full rounded-sm border-dashed"
+          disabled={isPending}
+          onClick={() => {
+            setAddError("");
+            setIsPickerOpen(true);
+          }}
+        >
+          <Plus />
+          Add item
+        </Button>
       </div>
+      {isPickerOpen && (
+        <ModalInventoryPicker
+          open={isPickerOpen}
+          onOpenChange={(open) => {
+            if (!isAdding) setIsPickerOpen(open);
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            triggerRef.current?.focus();
+          }}
+          title="Add item"
+          loadDevices={loadDeviceItems}
+          loadBundles={loadBundleItems}
+          onAdd={(selections) => void addItems([...new Set(selections.flat())])}
+          isPending={isAdding || isPending}
+          error={addError}
+        />
+      )}
       {error && (
         <div role="alert" className="mx-4 rounded-sm border border-destructive/40 p-4 text-sm text-destructive">
           {error} <Button variant="outline" onClick={reload}>Retry</Button>

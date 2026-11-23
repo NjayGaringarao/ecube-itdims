@@ -39,8 +39,8 @@ function PrintCandidateContent({
         <FieldView label="Official bundle" value={selected.bundle_name} />
         <FieldView label="Printed users" value={selected.user_label ?? "No assigned users"} />
       </div>
-      <div className="overflow-x-auto rounded-sm border bg-white p-4">
-        <StickerLabel sticker={selected} />
+      <div className="flex items-center overflow-x-auto rounded-sm border bg-white p-4">
+        <StickerLabel sticker={selected} className="zoom-[1.8]" />
       </div>
       <div className="flex items-center gap-2">
         <span className="text-sm">Copies</span>
