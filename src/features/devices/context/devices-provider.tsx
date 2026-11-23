@@ -12,7 +12,6 @@ import { listDevices } from "../actions/list-devices";
 import { getDevice } from "../actions/get-device";
 import { useSaveDevice } from "../hooks/use-save-device";
 import { useDeleteDevice } from "../hooks/use-delete-device";
-import { addStickerQueueItems } from "@/features/sticker-printing/actions/add-sticker-queue-items";
 import { DevicesContext, type DeviceDraft } from "./devices-context";
 
 const emptyDraft = (): DeviceDraft => ({
@@ -40,10 +39,6 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
   const [mode, setMode] = useState<"view" | "edit" | "create" | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [notice, setNotice] = useState("");
-  const [isStickerQueuePending, setIsStickerQueuePending] = useState(false);
-  const [isStickerSelectionMode, setIsStickerSelectionMode] = useState(false);
-  const [stickerSelectedIds, setStickerSelectedIds] = useState<string[]>([]);
-  const [stickerQueueMessage, setStickerQueueMessage] = useState("");
   const [error, setError] = useState("");
   const [detailError, setDetailError] = useState("");
   const [loadingPage, setLoadingPage] = useState<"first" | "more" | null>("first");
@@ -55,65 +50,6 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
   const reload = () => {
     listRequest.current++;
     setRevision((value) => value + 1);
-  };
-
-  const cancelStickerSelection = () => {
-    if (isStickerQueuePending) return;
-    setIsStickerSelectionMode(false);
-    setStickerSelectedIds([]);
-    setStickerQueueMessage("");
-  };
-
-  const resetStickerSelection = () => {
-    setIsStickerSelectionMode(false);
-    setStickerSelectedIds([]);
-    setStickerQueueMessage("");
-  };
-
-  const addStickerSelectionToQueue = async () => {
-    if (isStickerQueuePending || stickerSelectedIds.length === 0) return;
-    setIsStickerQueuePending(true);
-    setStickerQueueMessage("");
-    try {
-      const result = await addStickerQueueItems(stickerSelectedIds);
-      if (!result.ok) {
-        setStickerQueueMessage(result.error);
-        return;
-      }
-      const added = result.data.added.length;
-      const existing = result.data.existing.length;
-      setStickerQueueMessage(
-        existing
-          ? `${added} added; ${existing} already in the print queue.`
-          : `${added} device${added === 1 ? "" : "s"} added to the print queue.`,
-      );
-      setIsStickerSelectionMode(false);
-      setStickerSelectedIds([]);
-    } catch {
-      setStickerQueueMessage("Unable to add devices to the print queue.");
-    } finally {
-      setIsStickerQueuePending(false);
-    }
-  };
-
-  useEffect(() => {
-    if (!isStickerSelectionMode) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !isStickerQueuePending) {
-        setIsStickerSelectionMode(false);
-        setStickerSelectedIds([]);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isStickerQueuePending, isStickerSelectionMode]);
-  const toggleStickerSelection = (deviceId: string) => {
-    if (isStickerQueuePending) return;
-    const next = stickerSelectedIds.includes(deviceId)
-      ? stickerSelectedIds.filter((id) => id !== deviceId)
-      : [...stickerSelectedIds, deviceId];
-    setStickerSelectedIds(next);
-    if (next.length === 0) setIsStickerSelectionMode(false);
   };
 
   useEffect(() => {
@@ -227,7 +163,6 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const clearFilters = () => {
-    resetStickerSelection();
     setQuery("");
     setType("all");
     setStatusFilter("all");
@@ -312,22 +247,10 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
         type,
         statusFilter,
         availabilityFilter,
-        setQuery: (value) => {
-          resetStickerSelection();
-          setQuery(value);
-        },
-        setType: (value) => {
-          resetStickerSelection();
-          setType(value);
-        },
-        setStatusFilter: (value) => {
-          resetStickerSelection();
-          setStatusFilter(value);
-        },
-        setAvailabilityFilter: (value) => {
-          resetStickerSelection();
-          setAvailabilityFilter(value);
-        },
+        setQuery,
+        setType,
+        setStatusFilter,
+        setAvailabilityFilter,
         notice,
         error,
         detailError: detailError || deleteAction.error?.error || "",
@@ -337,10 +260,6 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
         isLoadingMore: loadingPage === "more",
         isDetailLoading,
         isPending,
-        isStickerQueuePending,
-        isStickerSelectionMode,
-        stickerSelectedIds,
-        stickerQueueMessage,
         isRecoveryRequired,
         isMoreAvailable: next !== null,
         reload,
@@ -412,20 +331,6 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
         close,
         deleteDevice,
         clearFilters,
-        startStickerSelection: (deviceId) => {
-          if (isStickerQueuePending) return;
-          setIsStickerSelectionMode(true);
-          setStickerQueueMessage("");
-          if (deviceId)
-            setStickerSelectedIds((current) =>
-              current.includes(deviceId) ? current : [...current, deviceId],
-            );
-        },
-        toggleStickerSelection,
-        selectLoadedForStickers: () =>
-          setStickerSelectedIds(devices.map((device) => device.id)),
-        cancelStickerSelection,
-        addStickerSelectionToQueue: () => void addStickerSelectionToQueue(),
       }}
     >
       {children}

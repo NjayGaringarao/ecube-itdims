@@ -3,19 +3,16 @@
 import { cn } from "@/utils/style";
 import { ArrowRight } from "lucide-react";
 import React from "react";
-import { useLongPress } from "@/features/shared/hooks/use-long-press";
 
 type ListItemSmallProps = {
   title: string;
   subtitle: string[] | React.ReactNode;
   onClick?: () => void;
-  onLongPress?: () => void;
   isSelected?: boolean;
   isDisabled?: boolean;
   ariaPressed?: boolean;
   icon?: React.ReactNode;
   annotations?: React.ReactNode;
-  indicator?: React.ReactNode;
   className?: string;
   listType?: "layout" | "modal";
 };
@@ -24,18 +21,15 @@ const ListItemSmall = ({
   title,
   subtitle,
   onClick,
-  onLongPress,
   isSelected,
   isDisabled,
   ariaPressed,
   icon,
   annotations,
-  indicator,
   className,
   listType = "layout",
 }: ListItemSmallProps) => {
   const isSubtitleArray = Array.isArray(subtitle);
-  const longPress = useLongPress(onLongPress ?? (() => undefined));
 
   return (
     <div
@@ -50,15 +44,7 @@ const ListItemSmall = ({
       <button
         type="button"
         disabled={isDisabled}
-        onClick={() => {
-          if (onLongPress && longPress.consumeClick()) return;
-          onClick?.();
-        }}
-        onPointerDown={onLongPress ? longPress.onPointerDown : undefined}
-        onPointerUp={onLongPress ? longPress.onPointerUp : undefined}
-        onPointerMove={onLongPress ? longPress.onPointerMove : undefined}
-        onPointerLeave={onLongPress ? longPress.onPointerLeave : undefined}
-        onPointerCancel={onLongPress ? longPress.onPointerCancel : undefined}
+        onClick={onClick}
         aria-pressed={ariaPressed}
         className="flex-1 flex flex-row items-center"
       >
@@ -103,13 +89,12 @@ const ListItemSmall = ({
       </button>
       <div className="h-full flex flex-col items-center p-2">
         {annotations && annotations}
-        {indicator ??
-          (isSelected &&
+        {isSelected &&
             (listType === "layout" ? (
               <ArrowRight className="h-6 w-6 text-foreground/70" />
             ) : (
               <div className="h-3 w-3 bg-foreground/50 mt-1 rounded-full" />
-            )))}
+            ))}
       </div>
     </div>
   );

@@ -16,10 +16,6 @@ export type BundlesContextValue = {
   isLoadingMore: boolean;
   error: string;
   isPending: boolean;
-  isStickerQueuePending: boolean;
-  isStickerSelectionMode: boolean;
-  stickerSelectedBundleIds: string[];
-  stickerQueueMessage: string;
   reload: () => Promise<boolean>;
   bundles: Bundle[];
   deployments: BundleDeployment[];
@@ -68,11 +64,6 @@ export type BundlesContextValue = {
   close: () => void;
   save: () => void;
   deleteBundle: () => void;
-  startStickerBundleSelection: (bundleId?: string) => void;
-  toggleStickerBundleSelection: (bundleId: string) => void;
-  selectLoadedBundlesForStickers: () => void;
-  cancelStickerSelection: () => void;
-  addSelectedBundlesToStickerQueue: () => void;
 };
 
 export const BundlesContext = createContext<BundlesContextValue | null>(null);

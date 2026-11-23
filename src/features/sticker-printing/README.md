@@ -1,6 +1,6 @@
 # Sticker Printing
 
-Sticker Printing owns the shared manager queue, live official label projection, print batches, A4 composition, and confirmed batch audit. Devices and Bundles keep their own temporary selection state and submit only device IDs through Sticker Printing actions.
+Sticker Printing owns the shared manager queue, live official label projection, print batches, and A4 composition. **Add item** opens the inventory picker for selecting devices and official bundles. The picker submits deduplicated device IDs to the sticker queue.
 
 Queue data is shared by active IT and Executive users and remains behind manager-authorized RPCs. A server-signed snapshot supplies the exact labels for the printer tab and the `STICKER_BATCH_PRINTED` event. Opening or closing the print tab leaves the queue available. Clear queue removes all pending stickers after confirmation. Draft queue operations are not audit events.
 

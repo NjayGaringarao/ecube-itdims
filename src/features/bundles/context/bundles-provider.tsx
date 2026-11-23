@@ -18,7 +18,6 @@ import { deviceTypes } from "@/features/devices/constant/devices";
 import { loadBundles } from "../actions/load-bundles";
 import { saveBundle } from "../actions/save-bundle";
 import { deleteBundle as removeBundle } from "../actions/delete-bundle";
-import { addStickerQueueItems } from "@/features/sticker-printing/actions/add-sticker-queue-items";
 import { BundlesContext } from "./bundles-context";
 const emptyDraft = (): BundleDraft => ({
   id: "",
@@ -58,19 +57,10 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
   const [loadingPage, setLoadingPage] = useState<"first" | "more" | null>("first");
   const [error, setError] = useState("");
   const [isPending, setIsPending] = useState(false);
-  const [isStickerQueuePending, setIsStickerQueuePending] = useState(false);
-  const [isStickerSelectionMode, setIsStickerSelectionMode] = useState(false);
-  const [stickerSelectedBundleIds, setStickerSelectedBundleIds] = useState<string[]>([]);
-  const [stickerQueueMessage, setStickerQueueMessage] = useState("");
   const isBusy = useRef(false);
   const isReconciliationRequired = useRef(false);
   const expected = useRef<string | null>(null);
   const request = useRef(0);
-  const resetStickerSelection = () => {
-    setIsStickerSelectionMode(false);
-    setStickerSelectedBundleIds([]);
-    setStickerQueueMessage("");
-  };
   const reload = useCallback(
     async (after?: string) => {
       const sequence = ++request.current;
@@ -279,7 +269,6 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
         )));
   const close = () => {
     if (isBusy.current) return;
-    resetStickerSelection();
     resetDraft();
     setMode(null);
     setSelectedId(null);
@@ -293,61 +282,6 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
     }
     void persist(draft);
   };
-  const addSelectedBundlesToStickerQueue = async () => {
-    if (isStickerQueuePending || stickerSelectedBundleIds.length === 0) return;
-    const selectedDeviceIds = Array.from(
-      new Set(
-        bundlesWithRelations
-          .filter((bundle) => stickerSelectedBundleIds.includes(bundle.id))
-          .flatMap((bundle) => bundle.devices.map((device) => device.id)),
-      ),
-    );
-    if (selectedDeviceIds.length === 0) {
-      setStickerQueueMessage("The selected bundles have no official devices.");
-      return;
-    }
-    setIsStickerQueuePending(true);
-    setStickerQueueMessage("");
-    try {
-      const result = await addStickerQueueItems(selectedDeviceIds);
-      if (!result.ok) {
-        setStickerQueueMessage(result.error);
-        return;
-      }
-      const added = result.data.added.length;
-      const existing = result.data.existing.length;
-      setStickerQueueMessage(
-        existing
-          ? `${added} added; ${existing} already in the print queue.`
-          : `${added} device${added === 1 ? "" : "s"} added to the print queue.`,
-      );
-      setIsStickerSelectionMode(false);
-      setStickerSelectedBundleIds([]);
-    } catch {
-      setStickerQueueMessage("Unable to add devices to the print queue.");
-    } finally {
-      setIsStickerQueuePending(false);
-    }
-  };
-  useEffect(() => {
-    if (!isStickerSelectionMode) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !isStickerQueuePending) {
-        setIsStickerSelectionMode(false);
-        setStickerSelectedBundleIds([]);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isStickerQueuePending, isStickerSelectionMode]);
-  const toggleStickerBundleSelection = (bundleId: string) => {
-    if (isStickerQueuePending) return;
-    const next = stickerSelectedBundleIds.includes(bundleId)
-      ? stickerSelectedBundleIds.filter((id) => id !== bundleId)
-      : [...stickerSelectedBundleIds, bundleId];
-    setStickerSelectedBundleIds(next);
-    if (next.length === 0) setIsStickerSelectionMode(false);
-  };
   return (
     <BundlesContext.Provider
       value={{
@@ -355,10 +289,6 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
         isLoadingMore: loadingPage === "more",
         error,
         isPending,
-        isStickerQueuePending,
-        isStickerSelectionMode,
-        stickerSelectedBundleIds,
-        stickerQueueMessage,
         reload: () => reload(),
         next,
         loadMore: () => {
@@ -371,10 +301,7 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
         mode,
         query,
         deploymentFilter,
-        setDeploymentFilter: (value) => {
-          resetStickerSelection();
-          setDeploymentFilter(value);
-        },
+        setDeploymentFilter,
         notice,
         isDeleting,
         draft,
@@ -390,10 +317,7 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
         userQuery,
         deviceQuery,
         deviceType,
-        setQuery: (value) => {
-          resetStickerSelection();
-          setQuery(value);
-        },
+        setQuery,
         setIsDeleting,
         setIsChoosingUser,
         setIsChoosingDevice,
@@ -405,7 +329,6 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
         setName: (name) => setDraft((current) => ({ ...current, name })),
         selectBundle: (bundle) => {
           if (isBusy.current) return;
-          resetStickerSelection();
           resetDraft();
           selectedRef.current = bundle.id;
           setSelectedId(bundle.id);
@@ -414,7 +337,6 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
         },
         openCreate: () => {
           if (isBusy.current) return;
-          resetStickerSelection();
           resetDraft();
           isReconciliationRequired.current = false;
           expected.current = null;
@@ -424,7 +346,6 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
         },
         openEdit: () => {
           if (selected && !isBusy.current) {
-            resetStickerSelection();
             isReconciliationRequired.current = false;
             expected.current = selected.updated_at;
             resetDraft();
@@ -480,7 +401,6 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
           }));
         },
         clearSearch: () => {
-          resetStickerSelection();
           setDeploymentFilter("all");
           setQuery("");
           setUserFilter("all");
@@ -498,23 +418,6 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
         close,
         save,
         deleteBundle,
-        startStickerBundleSelection: (bundleId) => {
-          if (isStickerQueuePending) return;
-          setIsStickerSelectionMode(true);
-          setStickerQueueMessage("");
-          if (bundleId)
-            setStickerSelectedBundleIds((current) =>
-              current.includes(bundleId) ? current : [...current, bundleId],
-            );
-        },
-        toggleStickerBundleSelection,
-        selectLoadedBundlesForStickers: () =>
-          setStickerSelectedBundleIds(filtered.map((bundle) => bundle.id)),
-        cancelStickerSelection: () => {
-          if (!isStickerQueuePending) resetStickerSelection();
-        },
-        addSelectedBundlesToStickerQueue: () =>
-          void addSelectedBundlesToStickerQueue(),
       }}
     >
       {children}

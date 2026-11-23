@@ -28,10 +28,6 @@ export type DevicesContextValue = {
   isLoadingMore: boolean;
   isDetailLoading: boolean;
   isPending: boolean;
-  isStickerQueuePending: boolean;
-  isStickerSelectionMode: boolean;
-  stickerSelectedIds: string[];
-  stickerQueueMessage: string;
   isRecoveryRequired: boolean;
   isMoreAvailable: boolean;
   reload: () => void;
@@ -49,11 +45,6 @@ export type DevicesContextValue = {
   close: () => void;
   cancelForm: () => void;
   clearFilters: () => void;
-  startStickerSelection: (deviceId?: string) => void;
-  toggleStickerSelection: (deviceId: string) => void;
-  selectLoadedForStickers: () => void;
-  cancelStickerSelection: () => void;
-  addStickerSelectionToQueue: () => void;
   requestDelete: () => void;
   deleteDevice: () => void;
   save: (device: Device) => void;

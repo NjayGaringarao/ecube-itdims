@@ -1,6 +1,6 @@
 "use client";
 import { deviceLabel } from "@/features/shared/utils/device-label";
-import { CheckSquare2, MapPin, Plus, Square } from "lucide-react";
+import { MapPin, Plus } from "lucide-react";
 import { DeviceIcon } from "@/features/shared/utils/device-icon";
 import ListItemSmall from "@/components/ui/list-item-small";
 import { Select } from "@/components/ui/select";
@@ -13,17 +13,12 @@ import { deviceStatuses } from "@/features/devices/constant/devices";
 import { enumLabel } from "@/features/shared/utils/enum-label";
 import { useDevices } from "@/features/devices/context/use-devices";
 import { DevicesExportButton } from "./devices-export-button";
-import { FloatingSelectionBar } from "@/features/shared/components/floating-selection-bar";
 export const DevicesList = () => {
   const {
     isLoading,
     isLoadingMore,
     error,
     isPending,
-    isStickerQueuePending,
-    isStickerSelectionMode,
-    stickerSelectedIds,
-    stickerQueueMessage,
     isMoreAvailable,
     reload,
     loadMore,
@@ -42,11 +37,6 @@ export const DevicesList = () => {
     selectDevice,
     openCreate,
     clearFilters,
-    startStickerSelection,
-    toggleStickerSelection,
-    selectLoadedForStickers,
-    cancelStickerSelection,
-    addStickerSelectionToQueue,
   } = useDevices();
   return (
     <div className="relative flex h-full min-h-0 flex-col gap-4">
@@ -115,7 +105,7 @@ export const DevicesList = () => {
           availability={availabilityFilter}
         />
       </div>
-      <div className="min-h-0 flex-1 flex flex-col gap-0.5 overflow-y-auto pb-24">
+      <div className="min-h-0 flex-1 flex flex-col gap-0.5 overflow-y-auto pb-4">
         {filtered.map((device) => (
           <ListItemSmall
             key={device.id}
@@ -123,17 +113,7 @@ export const DevicesList = () => {
             subtitle={[device.serial_no, device.bundle?.name]
               .filter(Boolean)
               .join(" | ")}
-            icon={
-              isStickerSelectionMode ? (
-                stickerSelectedIds.includes(device.id) ? (
-                  <CheckSquare2 aria-hidden="true" className="text-background" />
-                ) : (
-                  <Square aria-hidden="true" className="text-background" />
-                )
-              ) : (
-                <DeviceIcon type={device.type} />
-              )
-            }
+            icon={<DeviceIcon type={device.type} />}
             annotations={
               <div className="flex flex-row items-center gap-1">
                 <MapPin className="size-3 text-muted-foreground" />
@@ -142,26 +122,8 @@ export const DevicesList = () => {
                 </span>
               </div>
             }
-            isSelected={
-              isStickerSelectionMode
-                ? stickerSelectedIds.includes(device.id)
-                : selectedId === device.id
-            }
-            ariaPressed={
-              isStickerSelectionMode
-                ? stickerSelectedIds.includes(device.id)
-                : undefined
-            }
-            indicator={
-              isStickerSelectionMode ? (
-                <span className="sr-only">Selectable</span>
-              ) : undefined
-            }
-            onClick={() => {
-              if (isStickerSelectionMode) toggleStickerSelection(device.id);
-              else selectDevice(device);
-            }}
-            onLongPress={() => startStickerSelection(device.id)}
+            isSelected={selectedId === device.id}
+            onClick={() => selectDevice(device)}
           />
         ))}
         {isLoading && <Loading label="Loading devices" />}
@@ -199,22 +161,8 @@ export const DevicesList = () => {
           </div>
         )}
       </div>
-      {isStickerSelectionMode && (
-        <FloatingSelectionBar
-          count={stickerSelectedIds.length}
-          total={filtered.length}
-          isPending={isStickerQueuePending}
-          selectionLabel={`${stickerSelectedIds.length} Devices Selected`}
-          selectAllLabel="Select All Loaded Items"
-          addLabel="Add to Sticker Printing"
-          onSelectAll={selectLoadedForStickers}
-          onCancel={cancelStickerSelection}
-          onAdd={addStickerSelectionToQueue}
-          className="absolute bottom-8"
-        />
-      )}
       <p role="status" className="text-sm text-accent-foreground empty:sr-only">
-        {stickerQueueMessage || (mode === null ? notice : "")}
+        {mode === null ? notice : ""}
       </p>
     </div>
   );

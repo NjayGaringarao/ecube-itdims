@@ -1,11 +1,9 @@
 "use client";
 
 import {
-  CheckSquare2,
   Package,
   Plus,
   RobotArm,
-  Square,
   User,
 } from "lucide-react";
 import ListItemSmall from "@/components/ui/list-item-small";
@@ -16,7 +14,6 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useBundles } from "@/features/bundles/context/use-bundles";
 import { BundlesExportButton } from "./bundles-export-button";
-import { FloatingSelectionBar } from "@/features/shared/components/floating-selection-bar";
 
 export const BundlesList = () => {
   const {
@@ -26,10 +23,6 @@ export const BundlesList = () => {
     isLoadingMore,
     error,
     isPending,
-    isStickerQueuePending,
-    isStickerSelectionMode,
-    stickerSelectedBundleIds,
-    stickerQueueMessage,
     filtered,
     selectedId,
     query,
@@ -39,11 +32,6 @@ export const BundlesList = () => {
     selectBundle,
     openCreate,
     clearSearch,
-    startStickerBundleSelection,
-    toggleStickerBundleSelection,
-    selectLoadedBundlesForStickers,
-    cancelStickerSelection,
-    addSelectedBundlesToStickerQueue,
   } = useBundles();
 
   return (
@@ -81,7 +69,7 @@ export const BundlesList = () => {
           deploymentFilter={deploymentFilter}
         />
       </div>
-      <div className="min-h-0 flex-1 flex flex-col gap-0.5 overflow-y-auto pb-24">
+      <div className="min-h-0 flex-1 flex flex-col gap-0.5 overflow-y-auto pb-4">
         {filtered.map((bundle) => (
           <ListItemSmall
             key={bundle.id}
@@ -89,17 +77,7 @@ export const BundlesList = () => {
             subtitle={[
               bundle.users.map((user) => user.name).join(", ") || "No users",
             ]}
-            icon={
-              isStickerSelectionMode ? (
-                stickerSelectedBundleIds.includes(bundle.id) ? (
-                  <CheckSquare2 aria-hidden="true" className="text-background" />
-                ) : (
-                  <Square aria-hidden="true" className="text-background" />
-                )
-              ) : (
-                <Package className="size-6 text-background" />
-              )
-            }
+            icon={<Package className="size-6 text-background" />}
             annotations={
               <div className="flex flex-row gap-1">
                 <div className="flex flex-row items-center text-xs text-muted-foreground">
@@ -112,27 +90,8 @@ export const BundlesList = () => {
                 </div>
               </div>
             }
-            isSelected={
-              isStickerSelectionMode
-                ? stickerSelectedBundleIds.includes(bundle.id)
-                : selectedId === bundle.id
-            }
-            ariaPressed={
-              isStickerSelectionMode
-                ? stickerSelectedBundleIds.includes(bundle.id)
-                : undefined
-            }
-            indicator={
-              isStickerSelectionMode ? (
-                <span className="sr-only">Selectable</span>
-              ) : undefined
-            }
-            onClick={() => {
-              if (isStickerSelectionMode)
-                toggleStickerBundleSelection(bundle.id);
-              else selectBundle(bundle);
-            }}
-            onLongPress={() => startStickerBundleSelection(bundle.id)}
+            isSelected={selectedId === bundle.id}
+            onClick={() => selectBundle(bundle)}
           />
         ))}
         {isLoading && <Loading label="Loading bundles" />}
@@ -161,23 +120,6 @@ export const BundlesList = () => {
           </div>
         )}
       </div>
-      {isStickerSelectionMode && (
-        <FloatingSelectionBar
-          count={stickerSelectedBundleIds.length}
-          total={filtered.length}
-          isPending={isStickerQueuePending}
-          selectionLabel={`${stickerSelectedBundleIds.length} Bundles Selected`}
-          selectAllLabel="Select All Loaded Items"
-          addLabel="Add to Sticker Printing"
-          onSelectAll={selectLoadedBundlesForStickers}
-          onCancel={cancelStickerSelection}
-          onAdd={addSelectedBundlesToStickerQueue}
-          className="absolute bottom-8"
-        />
-      )}
-      <p role="status" className="text-sm text-accent-foreground empty:sr-only">
-        {stickerQueueMessage}
-      </p>
     </div>
   );
 };

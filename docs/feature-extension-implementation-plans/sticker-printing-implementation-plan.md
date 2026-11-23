@@ -219,9 +219,9 @@ The shared System Log interpreter, detail modal, search/filter constants, and CS
 
 Supporting details show Surface/Wire totals and the batch ID. Device-level snapshot items remain available in the event details/technical metadata without producing dozens of separate audit rows.
 
-## Follow-up plan for a single sticker queue entry point
+## Single sticker queue entry point
 
-Use the **Add item** tile in Sticker Printing as the sole entry point for queueing stickers. This follow-up replaces the original Devices and Bundles selection integrations, floating selection control, and related acceptance criteria below.
+Implemented. The **Add item** tile in Sticker Printing is the sole entry point for queueing stickers. This follow-up replaces the original Devices and Bundles selection integrations, floating selection control, and related acceptance criteria below.
 
 1. In the Devices and Bundles lists, remove sticker-selection mode, checkbox icons, and the floating toolbar. Restore each row’s standard icon and click behavior so it opens the same details panel or modal as before.
 2. Remove sticker-only state, handlers, Escape listeners, and queue-action imports from both feature providers and contexts. Keep the selected record used by each management workspace.
