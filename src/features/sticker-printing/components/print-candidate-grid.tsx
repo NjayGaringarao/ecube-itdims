@@ -10,9 +10,9 @@ import { DeviceIcon } from "@/features/shared/utils/device-icon";
 import { enumLabel } from "@/features/shared/utils/enum-label";
 import { useStickerPrinting } from "../context/use-sticker-printing";
 import { stickerLabelWarnings } from "../lib/sticker-label-validation";
-import { StickerQueueAddItem } from "./sticker-queue-add-item";
+import { PrintCandidateAddItem } from "./print-candidate-add-item";
 
-export function StickerQueueGrid() {
+export function PrintCandidateGrid() {
   const {
     items,
     isLoading,
@@ -34,7 +34,7 @@ export function StickerQueueGrid() {
 
   return (
     <>
-      {isLoading && <Loading label="Loading sticker queue" className="min-h-40" />}
+      {isLoading && <Loading label="Loading print candidates" className="min-h-40" />}
       <div className="grid grid-cols-1 gap-3 px-4 pb-4 md:grid-cols-2 xl:grid-cols-3">
         {!isLoading && items.map((item) => {
           const warnings = stickerLabelWarnings(item);
@@ -55,8 +55,8 @@ export function StickerQueueGrid() {
                   type="button"
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={`Remove ${item.device_id} from sticker queue`}
-                  title="Remove from sticker queue"
+                  aria-label={`Remove ${item.device_id} from print candidates`}
+                  title="Remove from print candidates"
                   disabled={isPending || removingId === item.device_id}
                   onClick={() => remove(item.device_id)}
                 >
@@ -86,7 +86,7 @@ export function StickerQueueGrid() {
             }
           />;
         })}
-        <StickerQueueAddItem />
+        <PrintCandidateAddItem />
       </div>
       {error && (
         <div role="alert" className="mx-4 rounded-sm border border-destructive/40 p-4 text-sm text-destructive">
@@ -96,7 +96,7 @@ export function StickerQueueGrid() {
       {!isLoading && !error && total > 0 && items.length === 0 && isSearching && (
         <div className="py-12 text-center">
           <p className="font-medium">
-            No queued stickers match your search
+            No print candidates match your search
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
             Try another search.

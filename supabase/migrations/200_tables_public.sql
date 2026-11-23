@@ -59,7 +59,7 @@ create table public.device (
   status public.device_status_enum not null default 'INVENTORY'
 );
 
-create table public.sticker_print_queue (
+create table public.sticker_print_candidate (
   device_id text primary key,
   copies smallint not null default 1,
   added_by text not null,
@@ -93,7 +93,7 @@ create table public.system_log (
 -- Fail closed from the moment tables exist; approved policies follow separately.
 do $$ declare table_name text;
 
-begin foreach table_name in array array ['user','file','room','deployment','bundle','user_bundle','device','sticker_print_queue','borrow','device_borrow','system_log'] loop execute format(
+begin foreach table_name in array array ['user','file','room','deployment','bundle','user_bundle','device','sticker_print_candidate','borrow','device_borrow','system_log'] loop execute format(
   'alter table public.%I enable row level security',
   table_name
 );

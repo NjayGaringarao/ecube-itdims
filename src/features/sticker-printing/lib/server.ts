@@ -17,10 +17,10 @@ export const stickerFailure = (error: {
   if (error?.code === "40001")
     return {
       ok: false,
-      error: "The shared queue changed. Refresh and review before retrying.",
+      error: "The print candidates changed. Refresh and review before retrying.",
     };
   if (error?.code === "P0002")
-    return { ok: false, error: error.message || "Sticker queue item not found." };
+    return { ok: false, error: error.message || "Print candidate not found." };
   if (["22023", "23514", "23503"].includes(error?.code ?? ""))
     return { ok: false, error: error?.message || "Invalid sticker request." };
   return {

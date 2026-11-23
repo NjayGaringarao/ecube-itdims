@@ -1,4 +1,4 @@
--- Read the queued labels and row versions for a print batch.
+-- Read the candidate labels and row versions for a print batch.
 create function public.prepare_sticker_print(p_actor text)
 returns jsonb language plpgsql security definer
 set search_path = '' as $$
@@ -13,11 +13,11 @@ begin
     ) order by q.device_id
   ) into items
   from (
-    select * from public.sticker_print_queue order by device_id limit 251
+    select * from public.sticker_print_candidate order by device_id limit 251
   ) q;
 
   if items is null then
-    raise exception 'The sticker queue is empty' using errcode = 'P0002';
+    raise exception 'There are no print candidates' using errcode = 'P0002';
   end if;
   if jsonb_array_length(items) > 250 then
     raise exception 'Print at most 250 devices in one batch' using errcode = '22023';

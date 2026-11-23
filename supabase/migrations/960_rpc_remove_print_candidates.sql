@@ -1,5 +1,5 @@
--- Remove requested devices from the shared sticker queue.
-create function public.remove_sticker_queue_items(p_actor text, p_devices text[])
+-- Remove requested devices from the print candidates list.
+create function public.remove_print_candidates(p_actor text, p_devices text[])
 returns text[] language plpgsql security definer
 set search_path = '' as $$
 declare
@@ -16,11 +16,11 @@ begin
     or cardinality(requested) <> cardinality(p_devices)
     or array_position(requested, null) is not null
     or exists (select 1 from unnest(requested) id where id <> btrim(id) or id = '') then
-    raise exception 'Select distinct queue items' using errcode = '22023';
+    raise exception 'Select distinct print candidates' using errcode = '22023';
   end if;
 
   with deleted as (
-    delete from public.sticker_print_queue
+    delete from public.sticker_print_candidate
     where device_id = any(requested)
     returning device_id
   )
@@ -29,8 +29,8 @@ begin
   return coalesce(removed, array[]::text[]);
 end $$;
 
-revoke all on function public.remove_sticker_queue_items(text, text[])
+revoke all on function public.remove_print_candidates(text, text[])
 from public, anon, authenticated;
 
-grant execute on function public.remove_sticker_queue_items(text, text[])
+grant execute on function public.remove_print_candidates(text, text[])
 to service_role;

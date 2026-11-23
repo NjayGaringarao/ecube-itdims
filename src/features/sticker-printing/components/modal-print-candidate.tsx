@@ -7,13 +7,13 @@ import { enumLabel } from "@/features/shared/utils/enum-label";
 import { useStickerPrinting } from "../context/use-sticker-printing";
 import { StickerLabel } from "./sticker-label";
 import { stickerLabelWarnings } from "../lib/sticker-label-validation";
-import type { StickerQueueItem } from "../lib/types";
+import type { PrintCandidate } from "../lib/types";
 
-function StickerQueueItemContent({
+function PrintCandidateContent({
   selected,
   error,
 }: {
-  selected: StickerQueueItem;
+  selected: PrintCandidate;
   error: string;
 }) {
   const { isPending, removingId, updateCopies } = useStickerPrinting();
@@ -70,7 +70,7 @@ function StickerQueueItemContent({
   );
 }
 
-export function ModalStickerQueueItem() {
+export function ModalPrintCandidate() {
   const { selected, closeSelected, error } =
     useStickerPrinting();
 
@@ -85,7 +85,7 @@ export function ModalStickerQueueItem() {
       contentClassName="p-4 md:p-6"
     >
       {selected && (
-        <StickerQueueItemContent
+        <PrintCandidateContent
           key={selected.device_id}
           selected={selected}
           error={error}

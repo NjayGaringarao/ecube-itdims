@@ -5,8 +5,8 @@ import {
   type StickerLabel,
   type StickerPrintBatch,
   type StickerPrintSnapshot,
-  type StickerQueueItem,
-  type StickerQueuePage,
+  type PrintCandidate,
+  type PrintCandidatesPage,
 } from "./types";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -36,7 +36,7 @@ const isLabel = (value: unknown): value is StickerLabel => {
   );
 };
 
-const isQueueItem = (value: unknown): value is StickerQueueItem => {
+const isPrintCandidate = (value: unknown): value is PrintCandidate => {
   if (!isLabel(value) || !isRecord(value)) return false;
   const item = value as Record<string, unknown>;
   return (
@@ -47,9 +47,9 @@ const isQueueItem = (value: unknown): value is StickerQueueItem => {
   );
 };
 
-export function parseStickerQueuePage(value: Json): StickerQueuePage | null {
+export function parsePrintCandidatesPage(value: Json): PrintCandidatesPage | null {
   if (!isRecord(value) || !Array.isArray(value.items)) return null;
-  if (!value.items.every(isQueueItem)) return null;
+  if (!value.items.every(isPrintCandidate)) return null;
   if (
     !["matching", "total"].every(
       (key) => Number.isInteger(value[key]) && Number(value[key]) >= 0,
@@ -60,7 +60,7 @@ export function parseStickerQueuePage(value: Json): StickerQueuePage | null {
     )
   )
     return null;
-  return value as unknown as StickerQueuePage;
+  return value as unknown as PrintCandidatesPage;
 }
 
 export function parseStickerPrintSnapshot(value: unknown): StickerPrintSnapshot | null {

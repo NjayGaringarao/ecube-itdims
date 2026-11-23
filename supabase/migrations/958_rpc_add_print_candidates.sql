@@ -1,5 +1,5 @@
--- Add distinct devices to the shared sticker queue without duplicating pending work.
-create function public.add_sticker_queue_items(p_actor text, p_devices text[])
+-- Add distinct devices to the print candidates list without duplicating pending work.
+create function public.add_print_candidates(p_actor text, p_devices text[])
 returns jsonb language plpgsql security definer
 set search_path = '' as $$
 declare
@@ -24,7 +24,7 @@ begin
   end if;
 
   with added as (
-    insert into public.sticker_print_queue(device_id, added_by)
+    insert into public.sticker_print_candidate(device_id, added_by)
     select id, p_actor from unnest(requested) as input(id)
     on conflict (device_id) do nothing
     returning device_id
@@ -41,7 +41,7 @@ begin
   );
 end $$;
 
-revoke all on function public.add_sticker_queue_items(text, text[])
+revoke all on function public.add_print_candidates(text, text[])
 from public, anon, authenticated;
 
-grant execute on function public.add_sticker_queue_items(text, text[]) to service_role;
+grant execute on function public.add_print_candidates(text, text[]) to service_role;

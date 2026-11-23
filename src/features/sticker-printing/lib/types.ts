@@ -3,7 +3,7 @@ import type { DeviceStatus, DeviceType } from "@/features/devices/lib/types";
 export const stickerTemplates = ["SURFACE", "WIRE"] as const;
 export type StickerTemplate = (typeof stickerTemplates)[number];
 
-export type StickerQueueItem = {
+export type PrintCandidate = {
   device_id: string;
   device_type: DeviceType;
   device_status: DeviceStatus;
@@ -21,7 +21,7 @@ export type StickerQueueItem = {
 };
 
 export type StickerLabel = Pick<
-  StickerQueueItem,
+  PrintCandidate,
   | "device_id"
   | "device_type"
   | "device_status"
@@ -34,8 +34,8 @@ export type StickerLabel = Pick<
   | "copies"
 >;
 
-export type StickerQueuePage = {
-  items: StickerQueueItem[];
+export type PrintCandidatesPage = {
+  items: PrintCandidate[];
   matching: number;
   total: number;
   next: number | null;
@@ -43,7 +43,7 @@ export type StickerQueuePage = {
 
 export type StickerPrintSnapshot = {
   id: string;
-  items: (StickerLabel & Pick<StickerQueueItem, "created_at" | "updated_at">)[];
+  items: (StickerLabel & Pick<PrintCandidate, "created_at" | "updated_at">)[];
 };
 
 export type StickerPrintBatch = StickerPrintSnapshot & { signature: string };

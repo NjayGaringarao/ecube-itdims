@@ -57,7 +57,7 @@ Devices list device selection ───────────────┐
 Bundle list bundle selection ───────────────┼─> expand official device IDs ─> queue
                                              │
                                              v
-                                  Shared sticker queue
+                                  Shared print candidate list
                                              │
                                   select items and copies
                                              │
@@ -169,7 +169,7 @@ Give each public RPC its own migration and keep internal helpers in `private`:
 4. **Remove items:** remove the requested queue rows after verifying the actor.
 5. **Prepare a print batch:** read the whole queue with its current label projections and row versions. The server signs the snapshot for the authenticated operator without reserving any rows.
 6. **Confirm printed:** verify the signed snapshot, record the batch once, and remove the matching queue rows in one transaction.
-7. **Clear queue:** remove all queued rows after manager authorization and UI confirmation.
+7. **Clear candidates:** remove all queued rows after manager authorization and UI confirmation.
 
 Adding the same device concurrently is idempotent because `device_id` is the primary key. The response must distinguish newly added and already queued IDs so the UI can say, for example, `4 added; 2 were already queued.`
 
@@ -219,7 +219,7 @@ The shared System Log interpreter, detail modal, search/filter constants, and CS
 
 Supporting details show Surface/Wire totals and the batch ID. Device-level snapshot items remain available in the event details/technical metadata without producing dozens of separate audit rows.
 
-## Single sticker queue entry point
+## Single print candidate list entry point
 
 Implemented. The **Add item** tile in Sticker Printing is the sole entry point for queueing stickers. This follow-up replaces the original Devices and Bundles selection integrations, floating selection control, and related acceptance criteria below.
 
@@ -301,7 +301,7 @@ The page is a plain, scrollable queue workspace rather than a Devices or Bundles
 - Let the application navigation header provide the page name; do not add a duplicate in-content title/subtitle block.
 - Mount one sticky control header at the top of the scrolling workspace.
 - Use approximately `bg-background/30` and `backdrop-blur-xs` so queue items remain faintly visible while scrolling behind it.
-- Keep search, Clear queue, and Print on one compact row.
+- Keep search, Clear candidates, and Print on one compact row.
 - Keep loading, empty, error, and load-more states in the same scrolling feed rather than introducing a right-side detail pane.
 - Mount any item-detail modal at the workspace level, following the System Logs modal pattern. The trigger remains in the grid item, never inside the modal.
 
@@ -311,9 +311,9 @@ Use the System Logs header as the layout reference, adapted to Sticker Printing:
 
 Controls:
 
-- **Search:** match device ID, official bundle name, full assigned-user name, and rendered first-name label. Placeholder: `Search queued stickers`.
+- **Search:** match device ID, official bundle name, full assigned-user name, and rendered first-name label. Placeholder: `Search print candidates`.
 - **Print:** open a new tab, load the A4 document for the queued stickers, and automatically show the browser print dialog.
-- **Clear queue:** confirm removal of all queued stickers, including items outside the search results.
+- **Clear candidates:** confirm removal of all queued stickers, including items outside the search results.
 
 Search covers the complete shared queue. Results are newest first, with device ID breaking timestamp ties. Show a compact count such as `3 matching · 18 queued`. **Print** uses the full queue.
 
@@ -335,7 +335,7 @@ Map queue data into the item as follows:
 - **Subtitle line 2:** rendered first-name label or `No assigned users`.
 - **Subtitle line 3:** `Surface` or `Wire`, copy count, and a concise warning when applicable.
 - **Main item action:** open a modal containing the resolved queue details, quantity control, warnings, and a visual sticker preview.
-- **Annotation:** a compact icon-only `X` button with an accessible label such as `Remove M-0001 from sticker queue`.
+- **Annotation:** a compact icon-only `X` button with an accessible label such as `Remove M-0001 from print candidate list`.
 
 The `X` is a sibling annotation action, separate from the main `ListItem` button. Disable it while removal is pending. Show a toast after the backend confirms removal. Clearing the entire queue requires confirmation.
 
@@ -344,7 +344,7 @@ Each device appears once in the grid even when `copies` is greater than one. Dis
 ### Page states
 
 - Show skeleton/loading feedback without shifting the sticky header.
-- Distinguish `The sticker queue is empty` from `No queued stickers match your search`.
+- Distinguish `The print candidate list is empty` from `No print candidates match your search`.
 - The empty queue state links to Devices and Bundles.
 - The search-empty state offers **Clear search**.
 - Preserve the current search while an item modal opens or a single item is removed.
@@ -420,10 +420,10 @@ Do not infer success from `window.print()` or `afterprint`; those signals indica
 
 ## SQL organization
 
-The initial schema uses responsibility-specific migration groups. The queue definition, constraints, indexes, trigger, and RPCs live in their original migrations. The Clear queue RPC has a dedicated migration.
+The initial schema uses responsibility-specific migration groups. The queue definition, constraints, indexes, trigger, and RPCs live in their original migrations. The Clear candidates RPC has a dedicated migration.
 
 - Add the queue table to the public table definitions.
-- Add entity-specific foreign keys and checks in the next appropriate `3xx_constraint_sticker_print_queue.sql` slot.
+- Add entity-specific foreign keys and checks in the next appropriate `3xx_constraint_sticker_print_candidate.sql` slot.
 - Add queue lookup indexes in the appropriate `4xx` migration.
 - Add access grants/RLS in the appropriate `6xx` migration.
 - Add any timestamp trigger in a responsibility-specific `7xx` migration.
@@ -435,25 +435,25 @@ Add a top-of-file responsibility comment to every new RPC or trigger migration. 
 
 ## Maintenance and backup interaction
 
-The sticker queue is transient and outside the backup and restore contract.
+The print candidate list is transient and outside the backup and restore contract.
 
 ## Suggested frontend decomposition
 
 ```text
 src/features/sticker-printing/
 ├── actions/
-│   ├── add-sticker-queue-items.ts
-│   ├── clear-sticker-queue.ts
+│   ├── add-print-candidates.ts
+│   ├── clear-print-candidates.ts
 │   ├── confirm-sticker-print.ts
 │   ├── prepare-sticker-print.ts
 │   ├── load-sticker-printing.ts
-│   ├── remove-sticker-queue-items.ts
-│   └── update-sticker-copies.ts
+│   ├── remove-print-candidates.ts
+│   └── update-print-candidate-copies.ts
 ├── components/
 │   ├── sticker-printing-workspace.tsx
-│   ├── sticker-queue-grid.tsx
-│   ├── sticker-queue-item.tsx
-│   ├── modal-sticker-queue-item.tsx
+│   ├── print-candidate-grid.tsx
+│   ├── print-candidate-add-item.tsx
+│   ├── modal-print-candidate.tsx
 │   ├── sticker-print-document.tsx
 │   ├── sticker-a4-page.tsx
 │   └── sticker-label.tsx
@@ -522,7 +522,7 @@ The exact filenames may change during implementation, but the responsibility bou
 - Queue items render as `ListItem` cards in a responsive one/two/three-column grid.
 - Clicking a queue item opens its modal preview; clicking its annotation `X` does not open the modal.
 - Confirmed single-item removal preserves the current search and grid position where practical.
-- Clear queue removes every queued sticker after confirmation, including items outside the search results.
+- Clear candidates removes every queued sticker after confirmation, including items outside the search results.
 
 ### Print verification
 
@@ -561,9 +561,9 @@ The exact filenames may change during implementation, but the responsibility bou
 
 ## Acceptance criteria
 
-- Active IT and Executive users share one persistent sticker queue.
+- Active IT and Executive users share one persistent print candidate list.
 - A device can be queued directly from Devices or indirectly through its official bundle selected in the Bundle list.
-- The dedicated page uses the System Logs–style sticky header with search, Print, and Clear queue.
+- The dedicated page uses the System Logs–style sticky header with search, Print, and Clear candidates.
 - Search makes it possible to verify an item against the complete shared queue and shows matching and total counts.
 - Every queued device is shown once in a responsive `ListItem` grid with an annotation-side `X` removal action.
 - The `X` removes the queue entry without triggering the item's preview modal.

@@ -1,5 +1,5 @@
--- Read the complete shared sticker queue with search and stable newest-first pagination.
-create function public.list_sticker_queue(
+-- Read all print candidates with search and stable newest-first pagination.
+create function public.list_print_candidates(
   p_actor text,
   p_query text default '',
   p_offset integer default 0,
@@ -12,11 +12,11 @@ begin
   if p_query is null or length(p_query) > 120
     or p_offset is null or p_offset < 0
     or p_limit is null or p_limit not between 1 and 101 then
-    raise exception 'Invalid sticker queue search' using errcode = '22023';
+    raise exception 'Invalid print candidate search' using errcode = '22023';
   end if;
 
   return (
-    with queue_rows as materialized (
+    with candidate_rows as materialized (
       select
         q.device_id,
         q.added_by,
@@ -24,12 +24,12 @@ begin
         q.created_at,
         q.updated_at,
         private.sticker_label(q.device_id, q.copies) as label
-      from public.sticker_print_queue q
+      from public.sticker_print_candidate q
       join public."user" added on added.id = q.added_by
     ),
     matches as materialized (
       select *
-      from queue_rows item
+      from candidate_rows item
       where btrim(p_query) = ''
         or strpos(
           lower(concat_ws(
@@ -64,7 +64,7 @@ begin
         from page_rows row
       ), '[]'::jsonb),
       'matching', (select count(*) from matches),
-      'total', (select count(*) from queue_rows),
+      'total', (select count(*) from candidate_rows),
       'next', case
         when (select count(*) from matches) > p_offset + p_limit
         then p_offset + p_limit
@@ -74,10 +74,10 @@ begin
   );
 end $$;
 
-revoke all on function public.list_sticker_queue(
+revoke all on function public.list_print_candidates(
   text, text, integer, integer
 ) from public, anon, authenticated;
 
-grant execute on function public.list_sticker_queue(
+grant execute on function public.list_print_candidates(
   text, text, integer, integer
 ) to service_role;

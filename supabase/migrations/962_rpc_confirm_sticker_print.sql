@@ -1,4 +1,4 @@
--- Audit a confirmed print batch and remove the queue rows that match its snapshot.
+-- Audit a confirmed print batch and remove the candidate rows that match its snapshot.
 create function public.confirm_sticker_print(
   p_actor text,
   p_batch uuid,
@@ -65,7 +65,7 @@ begin
     )
   );
 
-  delete from public.sticker_print_queue q
+  delete from public.sticker_print_candidate q
   using jsonb_to_recordset(p_items) item(
     device_id text, copies integer, created_at timestamptz, updated_at timestamptz
   )

@@ -11,7 +11,7 @@ import {
 } from "@/features/shared/components/modal-inventory-picker";
 import { DeviceIcon } from "@/features/shared/utils/device-icon";
 import { deviceLabel } from "@/features/shared/utils/device-label";
-import { addStickerQueueItems } from "../actions/add-sticker-queue-items";
+import { addPrintCandidates } from "../actions/add-print-candidates";
 import { useStickerPrinting } from "../context/use-sticker-printing";
 
 const loadDeviceItems: InventoryPickerLoader<string[]> = async (query, after) => {
@@ -57,7 +57,7 @@ const loadBundleItems: InventoryPickerLoader<string[]> = async (query, after) =>
   };
 };
 
-export function StickerQueueAddItem() {
+export function PrintCandidateAddItem() {
   const { isPending, reload } = useStickerPrinting();
   const [isOpen, setIsOpen] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
@@ -69,13 +69,13 @@ export function StickerQueueAddItem() {
     setIsAdding(true);
     setError("");
     try {
-      const result = await addStickerQueueItems(deviceIds);
+      const result = await addPrintCandidates(deviceIds);
       if (!result.ok) {
         setError(result.error);
         return;
       }
       if (!result.data.added.length) {
-        setError("These stickers are already in the queue.");
+        setError("These stickers are already print candidates.");
         return;
       }
       setIsOpen(false);

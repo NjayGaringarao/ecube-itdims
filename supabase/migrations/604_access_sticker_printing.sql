@@ -1,2 +1,2 @@
--- Keep the shared sticker queue behind manager-authorized service RPCs.
-revoke all on public.sticker_print_queue from public, anon, authenticated;
+-- Keep the print candidates list behind manager-authorized service RPCs.
+revoke all on public.sticker_print_candidate from public, anon, authenticated;

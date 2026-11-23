@@ -1,16 +1,16 @@
 "use server";
 
-import { parseStickerQueuePage } from "../lib/contracts";
+import { parsePrintCandidatesPage } from "../lib/contracts";
 import { stickerAdmin, stickerFailure, stickerManager } from "../lib/server";
 import type {
   StickerActionResult,
-  StickerQueuePage,
+  PrintCandidatesPage,
 } from "../lib/types";
 
-export async function loadStickerQueue(
+export async function loadPrintCandidates(
   query = "",
   offset = 0,
-): Promise<StickerActionResult<StickerQueuePage>> {
+): Promise<StickerActionResult<PrintCandidatesPage>> {
   const actor = await stickerManager();
   if (!actor) return { ok: false, error: "Management access required." };
   if (
@@ -19,17 +19,17 @@ export async function loadStickerQueue(
     !Number.isInteger(offset) ||
     offset < 0
   )
-    return { ok: false, error: "Invalid sticker queue search." };
+    return { ok: false, error: "Invalid print candidate search." };
 
-  const { data, error } = await stickerAdmin().rpc("list_sticker_queue", {
+  const { data, error } = await stickerAdmin().rpc("list_print_candidates", {
     p_actor: actor.id,
     p_query: query.trim(),
     p_offset: offset,
     p_limit: 25,
   });
   if (error || !data) return stickerFailure(error);
-  const page = parseStickerQueuePage(data);
+  const page = parsePrintCandidatesPage(data);
   return page
     ? { ok: true, data: page }
-    : { ok: false, error: "The sticker queue response was invalid." };
+    : { ok: false, error: "Unable to read print candidates." };
 }

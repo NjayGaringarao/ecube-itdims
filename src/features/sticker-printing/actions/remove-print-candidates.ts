@@ -8,7 +8,7 @@ import {
 } from "../lib/server";
 import type { StickerActionResult } from "../lib/types";
 
-export async function removeStickerQueueItems(
+export async function removePrintCandidates(
   deviceIds: string[],
 ): Promise<StickerActionResult<string[]>> {
   const actor = await stickerManager();
@@ -20,9 +20,9 @@ export async function removeStickerQueueItems(
     new Set(deviceIds).size !== deviceIds.length ||
     deviceIds.some((id) => typeof id !== "string" || !id.trim())
   )
-    return { ok: false, error: "Select distinct queue items." };
+    return { ok: false, error: "Select distinct print candidates." };
   const { data, error } = await stickerAdmin().rpc(
-    "remove_sticker_queue_items",
+    "remove_print_candidates",
     { p_actor: actor.id, p_devices: deviceIds },
   );
   if (error) return stickerFailure(error);

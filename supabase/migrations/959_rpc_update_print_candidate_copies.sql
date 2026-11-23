@@ -1,5 +1,5 @@
--- Update one sticker queue copy count with manager authorization.
-create function public.update_sticker_queue_copies(
+-- Update one print candidate copy count with manager authorization.
+create function public.update_print_candidate_copies(
   p_actor text,
   p_device text,
   p_copies integer
@@ -14,17 +14,17 @@ begin
     raise exception 'Invalid sticker copies' using errcode = '22023';
   end if;
 
-  update public.sticker_print_queue
+  update public.sticker_print_candidate
   set copies = p_copies
   where device_id = p_device;
 
   if not found then
-    raise exception 'Sticker queue item not found' using errcode = 'P0002';
+    raise exception 'Print candidate not found' using errcode = 'P0002';
   end if;
 end $$;
 
-revoke all on function public.update_sticker_queue_copies(text, text, integer)
+revoke all on function public.update_print_candidate_copies(text, text, integer)
 from public, anon, authenticated;
 
-grant execute on function public.update_sticker_queue_copies(text, text, integer)
+grant execute on function public.update_print_candidate_copies(text, text, integer)
 to service_role;

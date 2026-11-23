@@ -1,10 +1,10 @@
 "use client";
 
 import { createContext } from "react";
-import type { StickerQueueItem } from "../lib/types";
+import type { PrintCandidate } from "../lib/types";
 
 export type StickerPrintingContextValue = {
-  items: StickerQueueItem[];
+  items: PrintCandidate[];
   matching: number;
   total: number;
   next: number | null;
@@ -15,16 +15,16 @@ export type StickerPrintingContextValue = {
   removingId: string | null;
   error: string;
   notice: string;
-  selected: StickerQueueItem | null;
+  selected: PrintCandidate | null;
   setQuery: (value: string) => void;
   reload: () => void;
   loadMore: () => void;
-  select: (item: StickerQueueItem) => void;
+  select: (item: PrintCandidate) => void;
   closeSelected: () => void;
   remove: (deviceId: string) => void;
   updateCopies: (deviceId: string, copies: number) => void;
   startPrint: () => void;
-  clearQueue: () => void;
+  clearCandidates: () => void;
   dismissNotice: () => void;
 };
 

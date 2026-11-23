@@ -32,19 +32,19 @@ values
 
 do $$
 begin
-  if has_table_privilege('authenticated', 'public.sticker_print_queue', 'select')
-    or has_table_privilege('authenticated', 'public.sticker_print_queue', 'insert') then
-    raise exception 'authenticated must not access the sticker queue directly';
+  if has_table_privilege('authenticated', 'public.sticker_print_candidate', 'select')
+    or has_table_privilege('authenticated', 'public.sticker_print_candidate', 'insert') then
+    raise exception 'authenticated must not access the print candidate directly';
   end if;
 
   begin
-    perform public.add_sticker_queue_items('STICKER-TL', array['STICKER-M-1']);
-    raise exception 'TL queue mutation unexpectedly succeeded';
+    perform public.add_print_candidates('STICKER-TL', array['STICKER-M-1']);
+    raise exception 'TL candidate mutation unexpectedly succeeded';
   exception when sqlstate '42501' then null;
   end;
 
   begin
-    perform public.add_sticker_queue_items(
+    perform public.add_print_candidates(
       'STICKER-IT',
       array['STICKER-M-1', 'STICKER-M-1']
     );
@@ -61,7 +61,7 @@ declare
   mouse jsonb;
   chair jsonb;
 begin
-  result := public.add_sticker_queue_items(
+  result := public.add_print_candidates(
     'STICKER-IT',
     array['STICKER-M-1', 'STICKER-MS-1', 'STICKER-CH-1']
   );
@@ -70,7 +70,7 @@ begin
     raise exception 'initial add result is incorrect: %', result;
   end if;
 
-  result := public.add_sticker_queue_items(
+  result := public.add_print_candidates(
     'STICKER-EXEC',
     array['STICKER-M-1', 'STICKER-MS-1']
   );
@@ -79,9 +79,9 @@ begin
     raise exception 'idempotent add result is incorrect: %', result;
   end if;
 
-  workspace := public.list_sticker_queue('STICKER-IT');
+  workspace := public.list_print_candidates('STICKER-IT');
   if (workspace ->> 'total')::integer <> 3 then
-    raise exception 'queue total is incorrect: %', workspace;
+    raise exception 'candidate total is incorrect: %', workspace;
   end if;
   select item into machine
   from jsonb_array_elements(workspace -> 'items') item
@@ -107,7 +107,7 @@ begin
     raise exception 'unassigned chair identity is incorrect: %', chair;
   end if;
 
-  workspace := public.list_sticker_queue('STICKER-IT', ' test-pc01 ', p_limit => 1);
+  workspace := public.list_print_candidates('STICKER-IT', ' test-pc01 ', p_limit => 1);
   if (workspace ->> 'matching')::integer is distinct from 2
     or (workspace ->> 'total')::integer is distinct from 3
     or (workspace ->> 'next')::integer is distinct from 1
@@ -115,7 +115,7 @@ begin
     raise exception 'first sticker search page is incorrect: %', workspace;
   end if;
 
-  workspace := public.list_sticker_queue('STICKER-IT', 'test-pc01', 1, 1);
+  workspace := public.list_print_candidates('STICKER-IT', 'test-pc01', 1, 1);
   if workspace -> 'next' is distinct from 'null'::jsonb
     or workspace #>> '{items,0,device_id}' is distinct from 'STICKER-MS-1' then
     raise exception 'last sticker search page is incorrect: %', workspace;
@@ -151,7 +151,7 @@ begin
   end if;
 end $$;
 
-select public.update_sticker_queue_copies('STICKER-IT', 'STICKER-M-1', 2);
+select public.update_print_candidate_copies('STICKER-IT', 'STICKER-M-1', 2);
 
 do $$
 declare
@@ -166,18 +166,18 @@ begin
   if jsonb_array_length(batch -> 'items') <> 3
     or batch -> 'items' is distinct from second_batch -> 'items'
     or batch ->> 'id' = second_batch ->> 'id' then
-    raise exception 'a second print attempt did not receive the same queued stickers';
+    raise exception 'a second print attempt did not receive the same print candidates';
   end if;
   if exists (select 1 from public.system_log where type = 'STICKER_BATCH_PRINTED') then
     raise exception 'preparing a print batch created an audit event';
   end if;
 
-  perform public.update_sticker_queue_copies('STICKER-EXEC', 'STICKER-M-1', 3);
+  perform public.update_print_candidate_copies('STICKER-EXEC', 'STICKER-M-1', 3);
   perform public.confirm_sticker_print('STICKER-IT', batch_id, batch -> 'items');
   perform public.confirm_sticker_print('STICKER-IT', batch_id, batch -> 'items');
-  if (select array_agg(device_id) from public.sticker_print_queue)
+  if (select array_agg(device_id) from public.sticker_print_candidate)
     is distinct from array['STICKER-M-1'] then
-    raise exception 'confirmation must preserve modified queue rows';
+    raise exception 'confirmation must preserve modified candidate rows';
   end if;
 
   select metadata into strict event_metadata
@@ -200,20 +200,20 @@ declare
   removed integer;
 begin
   begin
-    perform public.clear_sticker_queue('STICKER-TL');
-    raise exception 'TL unexpectedly cleared the shared sticker queue';
+    perform public.clear_print_candidates('STICKER-TL');
+    raise exception 'TL unexpectedly cleared the print candidates list';
   exception when sqlstate '42501' then null;
   end;
 
-  removed := public.clear_sticker_queue('STICKER-IT');
-  if removed <> 1 or exists (select 1 from public.sticker_print_queue) then
-    raise exception 'clear queue did not remove the remaining stickers';
+  removed := public.clear_print_candidates('STICKER-IT');
+  if removed <> 1 or exists (select 1 from public.sticker_print_candidate) then
+    raise exception 'clearing candidates did not remove the remaining stickers';
   end if;
   if (select count(*) from public.system_log where type = 'STICKER_BATCH_PRINTED') <> 1 then
-    raise exception 'clear queue created a print audit event';
+    raise exception 'clearing candidates created a print audit event';
   end if;
   if (select count(*) from public.device where id like 'STICKER-%') <> 3 then
-    raise exception 'clear queue removed inventory devices';
+    raise exception 'clearing candidates removed inventory devices';
   end if;
 end $$;
 

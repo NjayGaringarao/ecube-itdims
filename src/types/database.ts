@@ -197,7 +197,7 @@ export type Database = {
           },
         ];
       };
-      sticker_print_queue: {
+      sticker_print_candidate: {
         Row: {
           added_by: string;
           copies: number;
@@ -222,14 +222,14 @@ export type Database = {
         };
         Relationships: [
           {
-            foreignKeyName: "sticker_print_queue_added_by_fk";
+            foreignKeyName: "sticker_print_candidate_added_by_fk";
             columns: ["added_by"];
             isOneToOne: false;
             referencedRelation: "user";
             referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "sticker_print_queue_device_fk";
+            foreignKeyName: "sticker_print_candidate_device_fk";
             columns: ["device_id"];
             isOneToOne: true;
             referencedRelation: "device";
@@ -398,7 +398,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      add_sticker_queue_items: {
+      add_print_candidates: {
         Args: { p_actor: string; p_devices: string[] };
         Returns: Json;
       };
@@ -473,7 +473,7 @@ export type Database = {
         Returns: Json;
       };
       claim_file_cleanup: { Args: { p_owner?: string }; Returns: Json };
-      clear_sticker_queue: {
+      clear_print_candidates: {
         Args: { p_actor: string };
         Returns: number;
       };
@@ -558,7 +558,7 @@ export type Database = {
           type: Database["public"]["Enums"]["device_type_enum"];
         }[];
       };
-      list_sticker_queue: {
+      list_print_candidates: {
         Args: {
           p_actor: string;
           p_limit?: number;
@@ -657,7 +657,7 @@ export type Database = {
         Args: { p_actor: string; p_values: Json };
         Returns: string;
       };
-      remove_sticker_queue_items: {
+      remove_print_candidates: {
         Args: { p_actor: string; p_devices: string[] };
         Returns: string[];
       };
@@ -724,7 +724,7 @@ export type Database = {
         };
         Returns: undefined;
       };
-      update_sticker_queue_copies: {
+      update_print_candidate_copies: {
         Args: { p_actor: string; p_copies: number; p_device: string };
         Returns: undefined;
       };

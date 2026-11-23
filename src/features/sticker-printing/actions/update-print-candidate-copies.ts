@@ -8,7 +8,7 @@ import {
 } from "../lib/server";
 import type { StickerActionResult } from "../lib/types";
 
-export async function updateStickerCopies(
+export async function updatePrintCandidateCopies(
   deviceId: string,
   copies: number,
 ): Promise<StickerActionResult<null>> {
@@ -22,7 +22,7 @@ export async function updateStickerCopies(
     copies > 10
   )
     return { ok: false, error: "Choose between 1 and 10 copies." };
-  const { error } = await stickerAdmin().rpc("update_sticker_queue_copies", {
+  const { error } = await stickerAdmin().rpc("update_print_candidate_copies", {
     p_actor: actor.id,
     p_device: deviceId,
     p_copies: copies,

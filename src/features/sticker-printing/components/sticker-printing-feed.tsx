@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { useStickerPrinting } from "../context/use-sticker-printing";
-import { StickerQueueGrid } from "./sticker-queue-grid";
+import { PrintCandidateGrid } from "./print-candidate-grid";
 
 export function StickerPrintingFeed() {
   const [isClearConfirmationOpen, setIsClearConfirmationOpen] = useState(false);
@@ -18,16 +18,16 @@ export function StickerPrintingFeed() {
     removingId,
     setQuery,
     startPrint,
-    clearQueue,
+    clearCandidates,
   } = useStickerPrinting();
 
   return (
-    <section className="relative flex min-h-0 flex-col" aria-label="Sticker queue">
+    <section className="relative flex min-h-0 flex-col" aria-label="Print candidates">
       <div className="sticky top-0 z-40 space-y-2 bg-background/30 p-4 backdrop-blur-xs">
         <div className="flex items-center gap-2">
           <Input
-            aria-label="Search queued stickers"
-            placeholder="Search queued stickers"
+            aria-label="Search print candidates"
+            placeholder="Search print candidates"
             className="h-11 min-w-0 max-w-xl flex-1 md:h-9"
             maxLength={120}
             value={query}
@@ -43,7 +43,7 @@ export function StickerPrintingFeed() {
               onClick={() => setIsClearConfirmationOpen(true)}
             >
               <Trash2 />
-              Clear queue
+              Clear candidates
             </Button>
             <Button
               type="button"
@@ -59,21 +59,21 @@ export function StickerPrintingFeed() {
           </div>
         </div>
         <p className="text-xs text-muted-foreground">
-          {matching} matching · {total} queued
+          {matching} matching · {total} candidates
         </p>
       </div>
-      <StickerQueueGrid />
+      <PrintCandidateGrid />
       <ConfirmDialog
         open={isClearConfirmationOpen}
         onOpenChange={setIsClearConfirmationOpen}
-        title="Clear sticker queue?"
-        description="Remove all queued stickers, including those outside the current search results."
-        confirmLabel="Clear queue"
+        title="Clear print candidates?"
+        description="Remove all print candidates, including those outside the current search results."
+        confirmLabel="Clear candidates"
         confirmVariant="destructive"
         isLoading={isPending || removingId !== null || total === 0}
         onConfirm={() => {
           setIsClearConfirmationOpen(false);
-          clearQueue();
+          clearCandidates();
         }}
       />
     </section>

@@ -9,12 +9,12 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { clearStickerQueue } from "../actions/clear-sticker-queue";
-import { loadStickerQueue } from "../actions/load-sticker-queue";
+import { clearPrintCandidates } from "../actions/clear-print-candidates";
+import { loadPrintCandidates } from "../actions/load-print-candidates";
 import { prepareStickerPrint } from "../actions/prepare-sticker-print";
-import { removeStickerQueueItems } from "../actions/remove-sticker-queue-items";
-import { updateStickerCopies } from "../actions/update-sticker-copies";
-import type { StickerQueuePage } from "../lib/types";
+import { removePrintCandidates } from "../actions/remove-print-candidates";
+import { updatePrintCandidateCopies } from "../actions/update-print-candidate-copies";
+import type { PrintCandidatesPage } from "../lib/types";
 import { handOffStickerPrint } from "../lib/print-handoff";
 import { StickerPrintingContext } from "./sticker-printing-context";
 
@@ -23,7 +23,7 @@ export function StickerPrintingProvider({
   initial,
 }: {
   children: ReactNode;
-  initial: StickerQueuePage;
+  initial: PrintCandidatesPage;
 }) {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(initial);
@@ -45,7 +45,7 @@ export function StickerPrintingProvider({
       else setIsLoading(true);
       setError("");
       startTransition(async () => {
-        const result = await loadStickerQueue(query, offset);
+        const result = await loadPrintCandidates(query, offset);
         if (id !== request.current) return;
         if (offset) setIsLoadingMore(false);
         else setIsLoading(false);
@@ -99,7 +99,7 @@ export function StickerPrintingProvider({
     setRemovingId(deviceId);
     setError("");
     startTransition(async () => {
-      const result = await removeStickerQueueItems([deviceId]);
+      const result = await removePrintCandidates([deviceId]);
       setRemovingId(null);
       if (!result.ok) {
         setError(result.error);
@@ -107,7 +107,7 @@ export function StickerPrintingProvider({
         return;
       }
       setSelectedId((current) => (current === deviceId ? null : current));
-      setNotice(`${deviceId} was removed from the sticker queue.`);
+      setNotice(`${deviceId} was removed from print candidates.`);
       fetchPage();
     });
   };
@@ -118,7 +118,7 @@ export function StickerPrintingProvider({
     setError("");
     startTransition(async () => {
       try {
-        const result = await updateStickerCopies(deviceId, copies);
+        const result = await updatePrintCandidateCopies(deviceId, copies);
         if (!result.ok) {
           if (result.uncertain) fetchPage();
           setError(result.error);
@@ -167,23 +167,23 @@ export function StickerPrintingProvider({
     });
   };
 
-  const clearQueue = () => {
+  const clearCandidates = () => {
     if (isPending || removingId || page.total === 0) return;
     setOperationError("");
     setIsPending(true);
     startTransition(async () => {
       try {
-        const result = await clearStickerQueue();
+        const result = await clearPrintCandidates();
         if (!result.ok) {
           setOperationError(result.error);
           if (result.uncertain) fetchPage();
           return;
         }
         setSelectedId(null);
-        setNotice("Sticker queue cleared.");
+        setNotice("Print candidates cleared.");
         fetchPage();
       } catch {
-        setOperationError("Unable to confirm that the sticker queue was cleared.");
+        setOperationError("Unable to confirm that print candidates were cleared.");
         fetchPage();
       } finally {
         setIsPending(false);
@@ -222,7 +222,7 @@ export function StickerPrintingProvider({
         remove,
         updateCopies,
         startPrint,
-        clearQueue,
+        clearCandidates,
         dismissNotice: () => setNotice(""),
       }}
     >

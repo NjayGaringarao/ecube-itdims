@@ -10,7 +10,7 @@ import type { StickerActionResult } from "../lib/types";
 
 type AddResult = { added: string[]; existing: string[] };
 
-export async function addStickerQueueItems(
+export async function addPrintCandidates(
   deviceIds: string[],
 ): Promise<StickerActionResult<AddResult>> {
   const actor = await stickerManager();
@@ -24,7 +24,7 @@ export async function addStickerQueueItems(
   )
     return { ok: false, error: "Select distinct valid devices." };
 
-  const { data, error } = await stickerAdmin().rpc("add_sticker_queue_items", {
+  const { data, error } = await stickerAdmin().rpc("add_print_candidates", {
     p_actor: actor.id,
     p_devices: deviceIds,
   });
@@ -36,7 +36,7 @@ export async function addStickerQueueItems(
     !Array.isArray(value.existing) ||
     !value.existing.every((id) => typeof id === "string")
   )
-    return { ok: false, error: "The queue result was invalid." };
+    return { ok: false, error: "Unable to verify the added print candidates." };
   revalidateStickerPaths();
   return { ok: true, data: value as AddResult };
 }
