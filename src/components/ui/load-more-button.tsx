@@ -1,5 +1,6 @@
-import { LoaderCircle } from "lucide-react";
+import { RotateCcw, LoaderCircle } from "lucide-react";
 import { Button } from "./button";
+import { Loading } from "./loading";
 
 export function LoadMoreButton({
   loading,
@@ -21,8 +22,10 @@ export function LoadMoreButton({
       disabled={disabled || loading}
       onClick={onClick}
     >
-      {loading && (
+      {loading ? (
         <LoaderCircle aria-hidden className="motion-safe:animate-spin" />
+      ) : (
+        <RotateCcw />
       )}
       {loading ? "Loading more…" : "Load more"}
     </Button>

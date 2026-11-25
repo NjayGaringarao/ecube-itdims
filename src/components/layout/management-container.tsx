@@ -56,7 +56,7 @@ export function ManagementContainer({
         <section className="min-w-0 h-full overflow-hidden">{list}</section>
         <aside
           className={cn(
-            "h-full hidden min-w-0 lg:flex flex-col justify-center",
+            "h-full hidden min-h-0 min-w-0 lg:flex flex-col justify-center",
             panelSticky ? "lg:sticky lg:top-6 xl:self-start" : "",
           )}
         >

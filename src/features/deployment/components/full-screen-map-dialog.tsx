@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { X } from "lucide-react";
 import { Dialog } from "radix-ui";
+import { cn } from "@/utils/style";
 import { Button } from "@/components/ui/button";
 
 type FullScreenMapDialogProps = {
@@ -27,9 +28,9 @@ export const FullScreenMapDialog = ({
     }}
   >
     <Dialog.Portal container={container}>
-      <Dialog.Overlay className="absolute inset-0 z-50 bg-overlay" />
+      <Dialog.Overlay className={cn("inset-0 z-50 bg-overlay", container?.tagName === "BODY" ? "fixed" : "absolute")} />
       <Dialog.Content
-        className="absolute inset-0 z-50 flex overflow-hidden bg-background"
+        className={cn("inset-0 z-50 flex overflow-hidden bg-background", container?.tagName === "BODY" ? "fixed" : "absolute")}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           restoreFocus();

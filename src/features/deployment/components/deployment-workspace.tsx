@@ -5,38 +5,14 @@ import { ModalCreateDeployment } from "./modal-create-deployment";
 import { ModalEditDeployment } from "./modal-edit-deployment";
 import { Toast } from "@/components/ui/toast";
 import { useDeployment } from "../context/use-deployment";
+import { roomMapPlacements } from "../lib/room-map-placements";
 
 const DeploymentWorkspace = () => {
   const {
     notification, dismissNotification, state, roomId, setRoom,
     openCell, move, isLoading, isPending, error, reload,
   } = useDeployment();
-  const bundlesByPlacement = new Map(
-    state.bundles.map((bundle) => [bundle.deployment_id, bundle]),
-  );
-  const placements = state.deployments
-    .filter((placement) => placement.room_id === roomId)
-    .map((placement) => {
-      const bundle = bundlesByPlacement.get(placement.id);
-      if (!bundle) return placement;
-      const members = new Set(
-        state.userBundles
-          .filter((link) => link.bundle_id === bundle.id)
-          .map((link) => link.user_id),
-      );
-      return {
-        ...placement,
-        label: {
-          bundle: bundle.name,
-          deployment: placement.name,
-          members: state.users
-            .filter((user) => members.has(user.id))
-            .map((user) => user.name)
-            .filter(Boolean)
-            .join(", "),
-        },
-      };
-    });
+  const placements = roomMapPlacements(state, roomId);
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <DeploymentMap

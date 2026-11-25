@@ -24,12 +24,19 @@ export function ManagementPanel({
   bodyClassName,
 }: ManagementPanelProps) {
   return (
-    <section className={cn("rounded-lg bg-surface shadow-sm h-full", className)}>
-      <header className="sticky top-0 z-10 border-b border-border bg-surface/95 px-4 py-3 backdrop-blur supports-backdrop-filter:bg-surface/80">
+    <section
+      className={cn(
+        "flex h-full min-h-0 flex-col rounded-lg bg-surface shadow-sm",
+        className,
+      )}
+    >
+      <header className="shrink-0 border-b border-border bg-surface/95 px-4 py-3 backdrop-blur supports-backdrop-filter:bg-surface/80">
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="text-base font-semibold">{title}</div>
-            {subtitle ? <p className="text-sm text-muted-foreground">{subtitle}</p> : null}
+            {subtitle ? (
+              <p className="text-sm text-muted-foreground">{subtitle}</p>
+            ) : null}
           </div>
           {onClose ? (
             <button
@@ -43,8 +50,15 @@ export function ManagementPanel({
           ) : null}
         </div>
       </header>
-      <div className={cn("max-h-[calc(100vh-14rem)] overflow-y-auto px-4 py-4", bodyClassName)}>{children}</div>
-      {footer && <footer className="border-t px-4 py-3">{footer}</footer>}
+      <div
+        className={cn(
+          "min-h-0 flex-1 overflow-y-auto px-4 py-4",
+          bodyClassName,
+        )}
+      >
+        {children}
+      </div>
+      {footer && <footer className="shrink-0 border-t px-4 py-3">{footer}</footer>}
     </section>
   );
 }

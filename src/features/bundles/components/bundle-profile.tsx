@@ -7,6 +7,8 @@ import FieldView from "@/components/ui/field-view";
 import { Button } from "@/components/ui/button";
 import ListItem from "@/components/ui/list-item";
 import { useBundles } from "@/features/bundles/context/use-bundles";
+import { BundleDeploymentMap } from "./bundle-deployment-map";
+import { Label } from "@/components/ui/label";
 
 export const BundleProfile = () => {
   const { selected, openEdit, requestDelete } = useBundles();
@@ -19,17 +21,9 @@ export const BundleProfile = () => {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
-        <FieldView label="Bundle ID" value={selected.id} />
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
         <FieldView label="Bundle name" value={selected.name} />
-        <FieldView
-          label="Deployment"
-          value={selected.deployment?.name ?? "Undeployed"}
-        />
-        <FieldView
-          label="Room"
-          value={selected.deployment?.room_name ?? "Not assigned"}
-        />
+
         <FieldView
           label="Created at"
           value={new Intl.DateTimeFormat("en-PH", {
@@ -47,8 +41,11 @@ export const BundleProfile = () => {
           }).format(new Date(selected.updated_at))}
         />
       </div>
+
+      <BundleDeploymentMap bundleId={selected.id} title={selected.name} />
+
       <section className="space-y-3" aria-label="Bundle users">
-        <h3 className="text-sm font-medium">Users (optional)</h3>
+        <Label>Users (optional)</Label>
         <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
           {selectedUsers.map((user) => (
             <ListItem
@@ -64,18 +61,20 @@ export const BundleProfile = () => {
         </div>
       </section>
       <section className="space-y-3" aria-label="Bundle devices">
-        <h3 className="text-sm font-medium">Devices</h3>
-        <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
+        <Label>Devices</Label>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3">
           {[...bundleDevices, ...selected.borrowedIn].map((device) => (
             <ListItem
               key={device.id}
               title={deviceLabel(device)}
               subtitle={[
-                device.serial_no ?? "Not specified",
+                device.serial_no ?? null,
                 ...(device.active_borrow
-                  ? [device.bundle_id === selected.id
-                    ? `Borrowed Out to ${device.active_borrow.receiving_bundle_name}`
-                    : `Borrow In from ${device.active_borrow.source_bundle_name ?? "unallocated inventory"}`]
+                  ? [
+                      device.bundle_id === selected.id
+                        ? `Borrowed Out to ${device.active_borrow.receiving_bundle_name}`
+                        : `Borrow In from ${device.active_borrow.source_bundle_name ?? "unallocated inventory"}`,
+                    ]
                   : []),
               ]}
               icon={<DeviceIcon type={device.type} />}

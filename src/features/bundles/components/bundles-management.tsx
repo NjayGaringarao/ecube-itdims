@@ -25,6 +25,7 @@ const BundlesManagement = () => {
         }
         panel={{
           open: mode !== null,
+          variant: "floating-medium",
           title:
             mode === "create"
               ? "Create bundle"
@@ -40,7 +41,7 @@ const BundlesManagement = () => {
           },
           content:
             mode === "view" && selected ? (
-              <BundleProfile />
+              <BundleProfile key={selected.id} />
             ) : mode === "create" || mode === "edit" ? (
               <BundleForm />
             ) : null,

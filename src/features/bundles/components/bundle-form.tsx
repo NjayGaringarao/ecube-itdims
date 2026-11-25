@@ -96,7 +96,7 @@ export const BundleForm = () => {
           </div>
         </div>
         <section className="space-y-2" aria-label="Bundle users">
-          <h3 className="text-sm font-medium">Users (optional)</h3>
+          <Label>Users (optional)</Label>
           <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
             {linkedUsers.map((user) => (
               <ListItem
@@ -127,15 +127,19 @@ export const BundleForm = () => {
           </div>
         </section>
         <section className="space-y-2" aria-label="Bundle devices">
-          <h3 className="text-sm font-medium">Devices</h3>
-          <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
+          <Label>Devices</Label>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3">
             {linkedDevices.map((device) => (
               <ListItem
                 key={device.id}
                 title={deviceLabel(device)}
                 subtitle={[
-                  device.serial_no ?? "Not specified",
-                  ...(device.active_borrow ? [`Borrowed Out to ${device.active_borrow.receiving_bundle_name}`] : []),
+                  device.serial_no ?? null,
+                  ...(device.active_borrow
+                    ? [
+                        `Borrowed Out to ${device.active_borrow.receiving_bundle_name}`,
+                      ]
+                    : []),
                 ]}
                 icon={<DeviceIcon type={device.type} />}
                 annotations={
@@ -144,7 +148,11 @@ export const BundleForm = () => {
                     variant="ghost"
                     size="icon-sm"
                     aria-label={`Remove ${deviceLabel(device)}`}
-                    title={device.active_borrow ? "Return this device before removing it" : "Remove device"}
+                    title={
+                      device.active_borrow
+                        ? "Return this device before removing it"
+                        : "Remove device"
+                    }
                     disabled={!!device.active_borrow}
                     onClick={() => removeDevice(device.id)}
                   >
@@ -180,9 +188,7 @@ export const BundleForm = () => {
           </Button>
         </div>
       </fieldset>
-      <p className="text-xs text-muted-foreground">
-        Use the Deployment map to place an undeployed bundle.
-      </p>
+
       <ModalUserPicker
         open={isChoosingUser}
         onOpenChange={setIsChoosingUser}

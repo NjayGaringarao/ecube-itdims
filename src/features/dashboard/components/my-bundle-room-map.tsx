@@ -1,19 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Loading } from "@/components/ui/loading";
-import { useMediaQuery } from "@/features/shared/hooks/use-media-query";
 import { useActor } from "@/features/app-shell/context/use-actor";
-import { DeploymentMap } from "@/features/deployment/components/deployment-map";
+import { RoomMapPreview } from "@/features/deployment/components/room-map-preview";
 import { getMyBundleRoomMap } from "../actions/get-my-bundle-room-map";
 import type { BundleRoomMap, MyBundle } from "../lib/types";
-import { FullScreenMapDialog } from "./full-screen-map-dialog";
 
 export const MyBundleRoomMap = ({ bundle }: { bundle: MyBundle }) => {
   const { auth_id: authId } = useActor();
-  const isMobile = useMediaQuery("(width < 48rem)");
-  const [portalContainer, setPortalContainer] = useState<HTMLElement>();
-  const trigger = useRef<HTMLButtonElement>(null);
   const [response, setResponse] = useState<{
     bundle: MyBundle;
     authId: string;
@@ -51,17 +46,7 @@ export const MyBundleRoomMap = ({ bundle }: { bundle: MyBundle }) => {
     ? response
     : null;
   const map = current?.map;
-  const content = map ? (
-    <DeploymentMap
-      key={map.room.id}
-      mode="view"
-      preview={isMobile && !portalContainer}
-      roomId={map.room.id}
-      roomName={map.room.name}
-      highlight={map.selected}
-      placements={map.placements}
-    />
-  ) : current ? (
+  const fallback = current ? (
     <div className="flex flex-1 items-center justify-center px-4">
       <p role="status" className="text-sm text-muted-foreground">
         {current.message ?? "This bundle’s room map is unavailable."}
@@ -72,33 +57,10 @@ export const MyBundleRoomMap = ({ bundle }: { bundle: MyBundle }) => {
   );
 
   return (
-    <div className="relative flex h-full w-full">
-      <div className="flex min-h-0 flex-1" inert={isMobile && !!map}>
-        {!portalContainer && content}
-      </div>
-      {(map || portalContainer) && (
-        <button
-          ref={trigger}
-          type="button"
-          className="absolute inset-0 flex cursor-pointer items-end justify-end p-4 outline-offset-[-2px] md:hidden"
-          aria-label={`Expand deployment map for ${bundle.name}`}
-          aria-haspopup="dialog"
-          onClick={(event) => {
-            const container = event.currentTarget.closest<HTMLElement>("[data-app-shell-content]");
-            if (container) setPortalContainer(container);
-          }}
-        >
-    
-        </button>
-      )}
-      <FullScreenMapDialog
-        container={portalContainer}
-        title={bundle.name}
-        onClose={() => setPortalContainer(undefined)}
-        restoreFocus={() => trigger.current?.focus({ preventScroll: true })}
-      >
-        {content}
-      </FullScreenMapDialog>
-    </div>
+    <RoomMapPreview
+      title={bundle.name}
+      map={map ? { ...map, highlight: map.selected } : null}
+      fallback={fallback}
+    />
   );
 };

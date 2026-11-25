@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  Package,
-  Plus,
-  RobotArm,
-  User,
-} from "lucide-react";
+import { Package, Plus, RobotArm, User } from "lucide-react";
 import ListItemSmall from "@/components/ui/list-item-small";
 import { Button } from "@/components/ui/button";
 import { Loading } from "@/components/ui/loading";
@@ -69,7 +64,7 @@ export const BundlesList = () => {
           deploymentFilter={deploymentFilter}
         />
       </div>
-      <div className="min-h-0 flex-1 flex flex-col gap-0.5 overflow-y-auto pb-4">
+      <div className="min-h-0 sm:grid grid-cols-2 lg:grid-cols-1 gap-0.5 overflow-y-auto pb-4">
         {filtered.map((bundle) => (
           <ListItemSmall
             key={bundle.id}
@@ -79,7 +74,7 @@ export const BundlesList = () => {
             ]}
             icon={<Package className="size-6 text-background" />}
             annotations={
-              <div className="flex flex-row gap-1">
+              <div className="flex sm:flex-row lg:flex-col gap-1 h-full">
                 <div className="flex flex-row items-center text-xs text-muted-foreground">
                   <User size={12} />
                   {bundle.users.length}
@@ -100,14 +95,7 @@ export const BundlesList = () => {
             {error}
           </p>
         )}
-        {next && !error && (
-          <LoadMoreButton
-            className="h-14"
-            loading={isLoadingMore}
-            disabled={isLoading}
-            onClick={loadMore}
-          />
-        )}
+
         {!isLoading && !isLoadingMore && !error && !filtered.length && (
           <div className="py-12 text-center">
             <p className="font-medium">No bundles found</p>
@@ -118,6 +106,14 @@ export const BundlesList = () => {
               Clear filters
             </Button>
           </div>
+        )}
+        {next && !error && (
+          <LoadMoreButton
+            className="h-14 col-span-full mt-2"
+            loading={isLoadingMore}
+            disabled={isLoading}
+            onClick={loadMore}
+          />
         )}
       </div>
     </div>
