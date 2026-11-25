@@ -38,11 +38,11 @@ export const AddTile = ({
         className,
       )}
     >
-      <div className={cn("flex items-start gap-3", containerClassName)}>
-        <div className="mt-0.5 rounded-sm bg-foreground/10 p-1.5">
+      <div className={cn("flex items-center gap-3", containerClassName)}>
+        <div className="shrink-0 rounded-sm bg-foreground/10 p-1.5">
           <Plus className={cn("h-4 w-4", iconClassName)} />
         </div>
-        <div>
+        <div className="min-w-0">
           <p className={cn("text-sm font-semibold", titleClassName)}>{title}</p>
           {description && (
             <p

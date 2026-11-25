@@ -10,7 +10,7 @@ import { ActiveBorrows } from "./active-borrows";
 import { BorrowForm } from "./borrow-form";
 
 export function BorrowManagement() {
-  const { workspace, isPending, error, notice, dismissError, dismissNotice, reload, isUncertain } = useBorrows();
+  const { activeBorrows, isPending, error, notice, dismissError, dismissNotice, reload, isUncertain } = useBorrows();
 
   const [query, setQuery] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
@@ -18,7 +18,7 @@ export function BorrowManagement() {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-6">
       <div className="mx-auto flex max-w-5xl flex-col gap-6">
-        {!workspace && (
+        {!activeBorrows && (
           <Button className="self-start" variant="outline" disabled={isPending} onClick={reload}>
             Reload borrowing details
           </Button>
@@ -32,7 +32,7 @@ export function BorrowManagement() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
-          <Button disabled={isPending || (!workspace && !isUncertain)} onClick={() => setCreateOpen(true)}>
+          <Button disabled={isPending || (!activeBorrows && !isUncertain)} onClick={() => setCreateOpen(true)}>
             <Plus />
             Create borrow
           </Button>

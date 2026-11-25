@@ -457,8 +457,20 @@ export type Database = {
       restore_bundle: { Args: { p_values: Json }; Returns: Json };
       restore_deployment: { Args: { p_values: Json }; Returns: Json };
       restore_device: { Args: { p_values: Json }; Returns: undefined };
-      borrow_workspace: {
+      search_active_borrow: {
         Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      list_borrowable_devices: {
+        Args: { p_source: string | null };
+        Returns: Json;
+      };
+      search_bundles: {
+        Args: {
+          p_query: string;
+          p_include_unallocated: boolean;
+          p_require_eligible_devices: boolean;
+        };
         Returns: Json;
       };
       bundle_workspace: {
