@@ -3,7 +3,9 @@
 import { useRef, useState, type ReactNode } from "react";
 import { createId } from "@/utils/create-id";
 import { createBorrow } from "../actions/create-borrow";
-import { loadBorrows } from "../actions/load-borrows";
+import { listBorrowableDevices } from "../actions/list-borrowable-devices";
+import { searchBundles } from "../actions/search-bundles";
+import { searchActiveBorrow } from "../actions/search-active-borrow";
 import { resolveBorrow } from "../actions/resolve-borrow";
 import type { ActiveBorrowDevice, BorrowDevice, BorrowInput } from "../lib/types";
 import { BorrowContext } from "./borrow-context";
@@ -12,10 +14,10 @@ export function BorrowProvider({
   initial,
   children,
 }: {
-  initial: Awaited<ReturnType<typeof loadBorrows>>;
+  initial: Awaited<ReturnType<typeof searchActiveBorrow>>;
   children: ReactNode;
 }) {
-  const [workspace, setWorkspace] = useState(initial.ok ? initial.data : null);
+  const [activeBorrows, setActiveBorrows] = useState(initial.ok ? initial.data : null);
   const [devices, setDevices] = useState<BorrowDevice[]>([]);
   const [source, setSource] = useState<string | null>();
   const [receiver, setReceiver] = useState("");
@@ -26,10 +28,32 @@ export function BorrowProvider({
   const [notice, setNotice] = useState("");
 
   async function refresh() {
-    const result = await loadBorrows();
-    setWorkspace(result.ok ? result.data : null);
+    const result = await searchActiveBorrow();
+    if (result.ok) setActiveBorrows(result.data);
     if (!result.ok) setError(result.error);
     return result;
+  }
+
+  async function reconcileDraft(origin: string | null, receiving: string) {
+    const [available, matching] = await Promise.all([
+      listBorrowableDevices(origin),
+      receiving ? searchBundles(receiving, {
+        include_unallocated: false,
+        require_eligible_devices: false,
+      }) : null,
+    ]);
+    if (available.ok) {
+      setDevices((current) => current.flatMap((item) => {
+        const latest = available.data.find((device) => device.id === item.id);
+        return latest ? [latest] : [];
+      }));
+      if (!available.data.some((device) => devices.some((item) => item.id === device.id))) {
+        setReceiver("");
+      }
+    }
+    if (matching?.ok && !matching.bundles.some((bundle) => bundle.id === receiving)) {
+      setReceiver("");
+    }
   }
 
   function beginMutation() {
@@ -77,12 +101,9 @@ export function BorrowProvider({
         setReceiver("");
         setNotice("Borrow created.");
       }
-      const latest = await refresh();
-      if (!result.ok && latest.ok) {
-        setDevices(latest.data.devices.filter((item) =>
-          input.devices.includes(item.id) && item.bundle_id === input.source,
-        ));
-        if (!latest.data.bundles.some((bundle) => bundle.id === receiver)) setReceiver("");
+      await refresh();
+      if (!result.ok) {
+        await reconcileDraft(input.source, input.receiving);
         setError(result.error);
       }
       return result.ok;
@@ -120,14 +141,8 @@ export function BorrowProvider({
     if (!beginMutation()) return;
     setError("");
     try {
-      const result = await refresh();
-      if (result.ok) {
-        setSource(undefined);
-        setDevices(result.data.devices.filter((item) =>
-          devices.some((device) => device.id === item.id && device.bundle_id === item.bundle_id),
-        ));
-        if (!result.data.bundles.some((bundle) => bundle.id === receiver)) setReceiver("");
-      }
+      await refresh();
+      if (source !== undefined && !retry) await reconcileDraft(source, receiver);
     } finally {
       endMutation();
     }
@@ -135,7 +150,7 @@ export function BorrowProvider({
 
   return (
     <BorrowContext.Provider value={{
-      workspace, source, devices, receiver, setReceiver, isPending,
+      activeBorrows, source, devices, receiver, setReceiver, isPending,
       chooseSource: (selection) => {
         if (selection === source) return;
         setSource(selection);

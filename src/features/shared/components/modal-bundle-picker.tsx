@@ -18,6 +18,8 @@ type Props<T> = {
   selectedBundleId?: string;
   title?: string;
   emptyMessage?: string;
+  searchPlaceholder?: string;
+  filterLocally?: boolean;
   query: string;
   onQueryChange: (query: string) => void;
   onSelect: (bundle: T) => void;
@@ -30,15 +32,16 @@ export function ModalBundlePicker<T extends PickerBundle>({
   selectedBundleId,
   title = "Select Bundle",
   emptyMessage = "No undeployed bundles match your search. Create a bundle in Bundles first if needed.",
+  searchPlaceholder = "Search by bundle name or ID",
+  filterLocally = true,
   query,
   onQueryChange,
   onSelect,
 }: Props<T>) {
-  const filtered = bundles.filter((bundle) =>
-    `${bundle.id} ${bundle.name}`
-      .toLowerCase()
-      .includes(query.trim().toLowerCase()),
-  );
+  const search = query.trim().toLowerCase();
+  const filtered = filterLocally
+    ? bundles.filter((bundle) => `${bundle.id} ${bundle.name}`.toLowerCase().includes(search))
+    : bundles;
 
   return (
     <AppDialog
@@ -51,7 +54,7 @@ export function ModalBundlePicker<T extends PickerBundle>({
         <Input
           id="bundle-picker-search"
           aria-label="Search bundles"
-          placeholder="Search by bundle name or ID"
+          placeholder={searchPlaceholder}
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
         />

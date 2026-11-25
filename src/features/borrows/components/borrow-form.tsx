@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Boxes, X } from "lucide-react";
 import { AddTile } from "@/components/ui/add-tile";
 import { AppDialog } from "@/components/ui/app-dialog";
@@ -11,6 +11,9 @@ import { deviceTypes } from "@/features/devices/constant/devices";
 import { ModalBundlePicker } from "@/features/shared/components/modal-bundle-picker";
 import { ModalDevicePicker } from "@/features/shared/components/modal-device-picker";
 import { deviceLabel } from "@/features/shared/utils/device-label";
+import { searchBundles } from "../actions/search-bundles";
+import { listBorrowableDevices } from "../actions/list-borrowable-devices";
+import type { BorrowBundle } from "../lib/types";
 import { useBorrows } from "../context/use-borrows";
 import { Label } from "@/components/ui/label";
 
@@ -21,7 +24,7 @@ export function BorrowForm({ open, onOpenChange }: {
   onOpenChange: (open: boolean) => void;
 }) {
   const {
-    workspace, source, chooseSource, devices, chooseDevice, removeDevice, receiver, setReceiver, isPending, isUncertain, create, discardDraft,
+    source, chooseSource, devices, chooseDevice, removeDevice, receiver, setReceiver, isPending, isUncertain, create, discardDraft,
   } = useBorrows();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -29,25 +32,66 @@ export function BorrowForm({ open, onOpenChange }: {
   const [bundlePicker, setBundlePicker] = useState<"source" | "receiver" | null>(null);
   const [bundleQuery, setBundleQuery] = useState("");
 
+  const [inventorySearch, setInventorySearch] = useState<{
+    query: string;
+    result: Awaited<ReturnType<typeof searchBundles>>;
+  } | null>(null);
+  const inventoryQuery = bundleQuery.trim();
+  const isOriginPicker = bundlePicker === "source";
+
+  const [selectedOrigin, setSelectedOrigin] = useState<BorrowBundle | null>(null);
+  const [selectedReceiver, setSelectedReceiver] = useState<BorrowBundle | null>(null);
+  const [deviceRead, setDeviceRead] = useState<{
+    source: string | null;
+    result: Awaited<ReturnType<typeof listBorrowableDevices>>;
+  } | null>(null);
+  const [deviceRetry, setDeviceRetry] = useState(0);
+
+  useEffect(() => {
+    if (!open || source === undefined || isPending) return;
+    let active = true;
+    void listBorrowableDevices(source).then((result) => {
+      if (active) setDeviceRead({ source, result });
+    });
+    return () => { active = false; };
+  }, [open, source, isPending, deviceRetry]);
+
+  useEffect(() => {
+    if (!open || !bundlePicker) return;
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      const result = await searchBundles(inventoryQuery, {
+        include_unallocated: isOriginPicker,
+        require_eligible_devices: isOriginPicker,
+      });
+      if (active) setInventorySearch({ query: inventoryQuery, result });
+    }, inventoryQuery ? 250 : 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [open, bundlePicker, isOriginPicker, inventoryQuery]);
+
   function close() {
     if (isPending) return;
     discardDraft();
     onOpenChange(false);
   }
 
-  const eligibleDevices = workspace?.devices.filter((device) =>
-    device.bundle_id === source &&
+  const deviceResult = deviceRead?.source === source ? deviceRead?.result : null;
+  const eligibleDevices = deviceResult?.ok ? deviceResult.data.filter((device) =>
     !devices.some((selected) => selected.id === device.id),
-  ) ?? [];
-  const sourceIds = new Set(workspace?.devices.map((device) => device.bundle_id));
-  const originBundles = workspace?.bundles.filter((bundle) =>
-    sourceIds.has(bundle.id) || bundle.id === source,
-  ) ?? [];
-  const origins = sourceIds.has(null) || source === null ? [inventory, ...originBundles] : originBundles;
+  ) : [];
+  const searchResult = inventorySearch?.query === inventoryQuery ? inventorySearch.result : null;
   const originId = source === null ? inventory.id : source;
-  const origin = origins.find((bundle) => bundle.id === originId);
-  const bundles = workspace?.bundles.filter((bundle) => bundle.id !== source) ?? [];
-  const receivingBundle = bundles.find((bundle) => bundle.id === receiver);
+  const origin = source !== undefined && selectedOrigin?.id === originId ? selectedOrigin : null;
+  const receivingBundle = selectedReceiver?.id === receiver ? selectedReceiver : null;
+  const visibleBundles = searchResult?.ok ? searchResult.bundles.filter((bundle) =>
+    isOriginPicker || bundle.id !== source,
+  ) : [];
+  if (isOriginPicker && searchResult?.ok && searchResult.include_unallocated) {
+    visibleBundles.unshift(inventory);
+  }
   const valid = !!origin && devices.length > 0 && !!receivingBundle;
 
   return (
@@ -81,10 +125,10 @@ export function BorrowForm({ open, onOpenChange }: {
           ) : (
             <AddTile
               title="Choose origin"
-              description={origins.length ? "Select a bundle or unallocated inventory" : "No origins with eligible devices"}
-              disabled={!origins.length}
+              description="Select a bundle or unallocated inventory"
               onClick={() => {
                 setBundleQuery("");
+                setInventorySearch(null);
                 setBundlePicker("source");
               }}
             />
@@ -108,10 +152,17 @@ export function BorrowForm({ open, onOpenChange }: {
                 />
               ))}
               <AddTile
-                title="Add device"
-                description={source === undefined ? "Choose an origin first" : eligibleDevices.length ? "Choose from the selected origin" : "No more eligible devices"}
-                disabled={!eligibleDevices.length}
+                title={deviceResult?.ok === false ? "Retry device load" : "Add device"}
+                description={source === undefined ? "Choose an origin first" : deviceResult?.ok === false
+                  ? deviceResult.error : !deviceResult ? "Loading borrowable devices…"
+                  : eligibleDevices.length ? "Choose from the selected origin" : "No more eligible devices"}
+                disabled={deviceResult?.ok !== false && !eligibleDevices.length}
                 onClick={() => {
+                  if (deviceResult?.ok === false) {
+                    setDeviceRead(null);
+                    setDeviceRetry((attempt) => attempt + 1);
+                    return;
+                  }
                   setQuery("");
                   setType("all");
                   setPickerOpen(true);
@@ -138,10 +189,11 @@ export function BorrowForm({ open, onOpenChange }: {
           ) : (
             <AddTile
               title="Choose receiving bundle"
-              description={!devices.length ? "Add a device first" : !bundles.length ? "No eligible receiving bundles" : undefined}
-              disabled={!devices.length || !bundles.length}
+              description={!devices.length ? "Add a device first" : undefined}
+              disabled={!devices.length}
               onClick={() => {
                 setBundleQuery("");
+                setInventorySearch(null);
                 setBundlePicker("receiver");
               }}
             />
@@ -161,14 +213,26 @@ export function BorrowForm({ open, onOpenChange }: {
         open={bundlePicker !== null}
         onOpenChange={(nextOpen) => { if (!nextOpen) setBundlePicker(null); }}
         title={bundlePicker === "source" ? "Select origin" : "Select receiving bundle"}
-        emptyMessage="No eligible bundles match your search."
-        bundles={bundlePicker === "source" ? origins : bundles}
+        emptyMessage={searchResult === null ? "Searching bundles…" : searchResult.ok
+          ? "No eligible bundles match your search." : searchResult.error}
+        bundles={visibleBundles}
+        filterLocally={false}
         selectedBundleId={bundlePicker === "source" ? originId : receiver}
+        searchPlaceholder="Search by bundle name, bundle ID, or device ID"
         query={bundleQuery}
-        onQueryChange={setBundleQuery}
+        onQueryChange={(value) => {
+          if (value.trim() !== inventoryQuery) setInventorySearch(null);
+          setBundleQuery(value.slice(0, 120));
+        }}
         onSelect={(bundle) => {
-          if (bundlePicker === "source") chooseSource(bundle.id === inventory.id ? null : bundle.id);
-          else setReceiver(bundle.id);
+          if (isOriginPicker) {
+            setSelectedOrigin(bundle);
+            setDeviceRead(null);
+            chooseSource(bundle.id === inventory.id ? null : bundle.id);
+          } else {
+            setSelectedReceiver(bundle);
+            setReceiver(bundle.id);
+          }
           setBundlePicker(null);
         }}
       />

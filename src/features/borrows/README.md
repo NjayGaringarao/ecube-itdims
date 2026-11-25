@@ -13,13 +13,13 @@ Tracks temporary device use by a receiving bundle while preserving each deviceâ€
 ## Decomposition Rules
 
 - Management composes the searchable list and create dialog. The list owns return confirmation, and each list item renders the devices for one bundle pair.
-- The provider owns the workspace snapshot, creation draft, and mutation state. Feature components consume them through the feature hook.
+- The provider owns the active-borrow list, creation draft, and mutation state. Feature components consume them through the feature hook.
 - Loading, creation, and return each have a dedicated server action.
 - Shared pickers receive eligible records and selection callbacks.
 
 ## Data Flow
 
-The page loads the authorized workspace into the provider. Create and return actions call transactional RPCs, then refresh the workspace. The Dashboard reads active incoming and outgoing loans through its membership-scoped bundle projection.
+The page loads active borrows through `search_active_borrow`. Both bundle pickers use `search_bundles` on open and when the query changes. The form uses `list_borrowable_devices` after an origin is selected. Create and return actions call transactional RPCs, then refresh the active-borrow list. The Dashboard reads active incoming and outgoing loans through its membership-scoped bundle projection.
 
 ## Constraints
 

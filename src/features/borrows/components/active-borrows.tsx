@@ -9,11 +9,11 @@ import type { ActiveBorrowDevice } from "../lib/types";
 import { BorrowListItem } from "./borrow-list-item";
 
 export function ActiveBorrows({ query }: { query: string }) {
-  const { workspace, isPending, resolve } = useBorrows();
+  const { activeBorrows, isPending, resolve } = useBorrows();
   const [returning, setReturning] = useState<{ device: ActiveBorrowDevice; source: string | null } | null>(null);
 
-  if (!workspace && !returning) return null;
-  const active = workspace?.active ?? [];
+  if (!activeBorrows && !returning) return null;
+  const active = activeBorrows ?? [];
   const search = query.trim().toLowerCase();
   const visible = active.filter((borrow) =>
     [borrow.source ?? "unallocated inventory", borrow.receiver,
@@ -24,7 +24,7 @@ export function ActiveBorrows({ query }: { query: string }) {
   return (
     <section aria-labelledby="active-borrows-heading" className="space-y-3">
       
-      {workspace && !visible.length && (
+      {activeBorrows && !visible.length && (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-background/50 p-6 text-center">
 
           <p className="text-sm text-muted-foreground">{active.length ? "No active borrows match your search." : "No active borrows."}</p>

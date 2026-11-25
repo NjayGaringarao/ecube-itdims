@@ -1,10 +1,10 @@
 "use client";
 
 import { createContext } from "react";
-import type { ActiveBorrowDevice, BorrowDevice, BorrowWorkspace } from "../lib/types";
+import type { ActiveBorrow, ActiveBorrowDevice, BorrowDevice } from "../lib/types";
 
 export type BorrowContextValue = {
-  workspace: BorrowWorkspace | null;
+  activeBorrows: ActiveBorrow[] | null;
   source: string | null | undefined;
   chooseSource: (source: string | null | undefined) => void;
   devices: BorrowDevice[];
