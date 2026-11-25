@@ -177,12 +177,12 @@ export const DeviceForm = () => {
           )}
         </div>
         {Object.entries(fields).map(([field, message]) => (
-          <p key={field} role="alert" className="text-sm text-destructive">
+          <p key={field} role="alert" className="col-span-full text-sm text-destructive">
             {field === "serial_no" ? "Serial number" : field}: {message}
           </p>
         ))}
         {(error || saveError) && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="col-span-full text-sm text-destructive">
             {error || saveError}
           </p>
         )}

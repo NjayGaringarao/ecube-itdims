@@ -39,73 +39,75 @@ export const DevicesList = () => {
     clearFilters,
   } = useDevices();
   return (
-    <div className="relative flex h-full min-h-0 flex-col gap-4">
-      <div className="flex items-center gap-2">
-        <Input
-          aria-label="Search devices"
-          placeholder="Search by ID, type, brand, model, or serial number"
-          className="flex-1"
-          maxLength={120}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-        <Button disabled={isPending} onClick={openCreate}>
-          <Plus />
-          Create device
-        </Button>
+    <div className="relative flex h-full min-h-0 flex-col">
+      <div className="w-full shrink-0 p-4">
+        <div className="flex items-center gap-2">
+          <Input
+            aria-label="Search devices"
+            placeholder="Search by ID, type, brand, model, or serial number"
+            className="min-w-0 flex-1"
+            maxLength={120}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <Button className="shrink-0" disabled={isPending} onClick={openCreate}>
+            <Plus />
+            Create device
+          </Button>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 mt-1">
+          <Select
+            size="xs"
+            className="w-auto"
+            aria-label="Filter by device type"
+            value={type}
+            onChange={(event) => setType(event.target.value)}
+          >
+            <option value="all">All types</option>
+            {deviceTypes.map((item) => (
+              <option key={item} value={item}>
+                {enumLabel(item)}
+              </option>
+            ))}
+          </Select>
+          <Select
+            size="xs"
+            className="w-auto"
+            aria-label="Filter by device status"
+            value={statusFilter}
+            onChange={(event) => setStatusFilter(event.target.value)}
+          >
+            <option value="all">All statuses</option>
+            {deviceStatuses.map((status) => (
+              <option key={status} value={status}>
+                {enumLabel(status)}
+              </option>
+            ))}
+          </Select>
+          <Select
+            size="xs"
+            className="w-auto"
+            aria-label="Filter by device availability"
+            value={availabilityFilter}
+            onChange={(event) =>
+              setAvailabilityFilter(
+                event.target.value as typeof availabilityFilter,
+              )
+            }
+          >
+            <option value="all">All availability</option>
+            <option value="available">Available</option>
+            <option value="in-use">On Use</option>
+          </Select>
+          <DevicesExportButton
+            query={query}
+            type={type}
+            status={statusFilter}
+            availability={availabilityFilter}
+          />
+        </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2 -mt-2">
-        <Select
-          size="xs"
-          className="w-auto"
-          aria-label="Filter by device type"
-          value={type}
-          onChange={(event) => setType(event.target.value)}
-        >
-          <option value="all">All types</option>
-          {deviceTypes.map((item) => (
-            <option key={item} value={item}>
-              {enumLabel(item)}
-            </option>
-          ))}
-        </Select>
-        <Select
-          size="xs"
-          className="w-auto"
-          aria-label="Filter by device status"
-          value={statusFilter}
-          onChange={(event) => setStatusFilter(event.target.value)}
-        >
-          <option value="all">All statuses</option>
-          {deviceStatuses.map((status) => (
-            <option key={status} value={status}>
-              {enumLabel(status)}
-            </option>
-          ))}
-        </Select>
-        <Select
-          size="xs"
-          className="w-auto"
-          aria-label="Filter by device availability"
-          value={availabilityFilter}
-          onChange={(event) =>
-            setAvailabilityFilter(
-              event.target.value as typeof availabilityFilter,
-            )
-          }
-        >
-          <option value="all">All availability</option>
-          <option value="available">Available</option>
-          <option value="in-use">On Use</option>
-        </Select>
-        <DevicesExportButton
-          query={query}
-          type={type}
-          status={statusFilter}
-          availability={availabilityFilter}
-        />
-      </div>
-      <div className="min-h-0 flex-1 flex flex-col gap-0.5 overflow-y-auto pb-4">
+      <div className="grid min-h-0 flex-1 grid-cols-1 content-start gap-0.5 overflow-y-auto p-4 sm:grid-cols-2 lg:grid-cols-1">
         {filtered.map((device) => (
           <ListItemSmall
             key={device.id}
@@ -126,25 +128,25 @@ export const DevicesList = () => {
             onClick={() => selectDevice(device)}
           />
         ))}
-        {isLoading && <Loading label="Loading devices" />}
+        {isLoading && <Loading label="Loading devices" className="col-span-full" />}
         {error && (
-          <div role="alert" className="p-4 text-sm text-destructive">
+          <div role="alert" className="col-span-full p-4 text-sm text-destructive">
             {error}{" "}
             <Button variant="outline" onClick={reload}>
               Retry
             </Button>
           </div>
         )}
-        {isMoreAvailable && (
+        {isMoreAvailable && !error && (
           <LoadMoreButton
-            className="h-14"
+            className="col-span-full mt-2 h-14"
             loading={isLoadingMore}
             disabled={isLoading}
             onClick={loadMore}
           />
         )}
         {!isLoading && !isLoadingMore && !error && !filtered.length && (
-          <div className="py-12 text-center">
+          <div className="col-span-full py-12 text-center">
             <p className="font-medium">No devices found</p>
             <p className="mt-1 text-sm text-muted-foreground">
               Try another search or filter.

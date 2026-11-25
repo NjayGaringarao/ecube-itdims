@@ -30,41 +30,43 @@ export const BundlesList = () => {
   } = useBundles();
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col gap-4">
-      <div className="flex items-center gap-2">
-        <Input
-          aria-label="Search bundles"
-          placeholder="Search by bundle, user, or device"
-          className="flex-1"
-          maxLength={120}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-        <Button onClick={openCreate} disabled={isPending}>
-          <Plus />
-          Create bundle
-        </Button>
+    <div className="relative flex h-full min-h-0 flex-col">
+      <div className="p-4 w-full">
+        <div className="flex items-center gap-2">
+          <Input
+            aria-label="Search bundles"
+            placeholder="Search by bundle, user, or device"
+            className="flex-1"
+            maxLength={120}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <Button onClick={openCreate} disabled={isPending}>
+            <Plus />
+            Create bundle
+          </Button>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 mt-1">
+          <Select
+            size="xs"
+            className="w-auto"
+            aria-label="Filter by bundle deployment"
+            value={deploymentFilter}
+            onChange={(event) =>
+              setDeploymentFilter(event.target.value as typeof deploymentFilter)
+            }
+          >
+            <option value="all">All bundles</option>
+            <option value="deployed">Deployed</option>
+            <option value="undeployed">Undeployed</option>
+          </Select>
+          <BundlesExportButton
+            query={query}
+            deploymentFilter={deploymentFilter}
+          />
+        </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2 -mt-2">
-        <Select
-          size="xs"
-          className="w-auto"
-          aria-label="Filter by bundle deployment"
-          value={deploymentFilter}
-          onChange={(event) =>
-            setDeploymentFilter(event.target.value as typeof deploymentFilter)
-          }
-        >
-          <option value="all">All bundles</option>
-          <option value="deployed">Deployed</option>
-          <option value="undeployed">Undeployed</option>
-        </Select>
-        <BundlesExportButton
-          query={query}
-          deploymentFilter={deploymentFilter}
-        />
-      </div>
-      <div className="min-h-0 sm:grid grid-cols-2 lg:grid-cols-1 gap-0.5 overflow-y-auto pb-4">
+      <div className="min-h-0 sm:grid grid-cols-2 lg:grid-cols-1 gap-0.5 overflow-y-auto p-4">
         {filtered.map((bundle) => (
           <ListItemSmall
             key={bundle.id}
