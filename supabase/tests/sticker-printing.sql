@@ -155,26 +155,23 @@ select public.update_print_candidate_copies('STICKER-IT', 'STICKER-M-1', 2);
 
 do $$
 declare
-  batch jsonb;
-  second_batch jsonb;
-  batch_id uuid;
+  items jsonb;
+  second_items jsonb;
+  batch_id uuid := gen_random_uuid();
   event_metadata jsonb;
 begin
-  batch := public.prepare_sticker_print('STICKER-IT');
-  second_batch := public.prepare_sticker_print('STICKER-EXEC');
-  batch_id := (batch ->> 'id')::uuid;
-  if jsonb_array_length(batch -> 'items') <> 3
-    or batch -> 'items' is distinct from second_batch -> 'items'
-    or batch ->> 'id' = second_batch ->> 'id' then
-    raise exception 'a second print attempt did not receive the same print candidates';
+  items := public.list_print_candidates('STICKER-IT') -> 'items';
+  second_items := public.list_print_candidates('STICKER-EXEC') -> 'items';
+  if jsonb_array_length(items) <> 3 or items is distinct from second_items then
+    raise exception 'managers did not receive the same print candidates';
   end if;
   if exists (select 1 from public.system_log where type = 'STICKER_BATCH_PRINTED') then
     raise exception 'preparing a print batch created an audit event';
   end if;
 
   perform public.update_print_candidate_copies('STICKER-EXEC', 'STICKER-M-1', 3);
-  perform public.confirm_sticker_print('STICKER-IT', batch_id, batch -> 'items');
-  perform public.confirm_sticker_print('STICKER-IT', batch_id, batch -> 'items');
+  perform public.confirm_sticker_print('STICKER-IT', batch_id, items);
+  perform public.confirm_sticker_print('STICKER-IT', batch_id, items);
   if (select array_agg(device_id) from public.sticker_print_candidate)
     is distinct from array['STICKER-M-1'] then
     raise exception 'confirmation must preserve modified candidate rows';
@@ -219,7 +216,7 @@ end $$;
 
 insert into public.device (id, type, brand, model, serial_no, condition, status)
 select 'STICKER-BULK-' || i, 'MOUSE', 'Test', 'Mouse', 'SB' || i, 'GOOD', 'INVENTORY'
-from generate_series(1, 30) as i;
+from generate_series(1, 251) as i;
 
 do $$
 declare
@@ -227,8 +224,9 @@ declare
 begin
   perform public.add_print_candidates(
     'STICKER-IT',
-    array(select id from public.device where id like 'STICKER-BULK-%')
+    array(select 'STICKER-BULK-' || i from generate_series(1, 250) as i)
   );
+  perform public.add_print_candidates('STICKER-IT', array['STICKER-BULK-251']);
   workspace := public.list_print_candidates('STICKER-IT');
   if jsonb_array_length(workspace -> 'items') is distinct from (workspace ->> 'total')::integer
     or workspace -> 'next' is distinct from 'null'::jsonb then
@@ -236,9 +234,14 @@ begin
   end if;
 
   workspace := public.list_print_candidates('STICKER-IT', 'sticker-bulk');
-  if jsonb_array_length(workspace -> 'items') is distinct from 30
+  if jsonb_array_length(workspace -> 'items') is distinct from 251
     or workspace -> 'next' is distinct from 'null'::jsonb then
     raise exception 'candidate search results were truncated';
+  end if;
+
+  perform public.confirm_sticker_print('STICKER-IT', gen_random_uuid(), workspace -> 'items');
+  if exists (select 1 from public.sticker_print_candidate where device_id like 'STICKER-BULK-%') then
+    raise exception 'confirmation did not remove every candidate in the large batch';
   end if;
 end $$;
 

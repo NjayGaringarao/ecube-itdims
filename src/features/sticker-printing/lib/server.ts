@@ -2,7 +2,12 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import { inventoryManager } from "@/features/shared/lib/server/inventory";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { StickerActionFailure } from "./types";
+import { parsePrintCandidatesPage } from "./contracts";
+import type {
+  PrintCandidatesPage,
+  StickerActionFailure,
+  StickerActionResult,
+} from "./types";
 
 export async function stickerManager() {
   return inventoryManager();
@@ -32,6 +37,21 @@ export const stickerFailure = (error: {
 
 export function stickerAdmin() {
   return createAdminClient();
+}
+
+export async function readPrintCandidates(
+  actorId: string,
+  query = "",
+): Promise<StickerActionResult<PrintCandidatesPage>> {
+  const { data, error } = await stickerAdmin().rpc("list_print_candidates", {
+    p_actor: actorId,
+    p_query: query,
+  });
+  if (error || !data) return stickerFailure(error);
+  const page = parsePrintCandidatesPage(data);
+  return page
+    ? { ok: true, data: page }
+    : { ok: false, error: "Unable to read print candidates." };
 }
 
 export function revalidateStickerPaths() {

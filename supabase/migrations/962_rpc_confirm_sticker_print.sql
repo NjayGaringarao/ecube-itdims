@@ -17,7 +17,7 @@ begin
   if p_batch is null or jsonb_typeof(p_items) is distinct from 'array' then
     raise exception 'Invalid sticker print batch' using errcode = '22023';
   end if;
-  if jsonb_array_length(p_items) not between 1 and 250 then
+  if jsonb_array_length(p_items) = 0 then
     raise exception 'Invalid sticker print batch size' using errcode = '22023';
   end if;
 

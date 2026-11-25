@@ -1,7 +1,6 @@
 "use server";
 
-import { parsePrintCandidatesPage } from "../lib/contracts";
-import { stickerAdmin, stickerFailure, stickerManager } from "../lib/server";
+import { readPrintCandidates, stickerManager } from "../lib/server";
 import type {
   StickerActionResult,
   PrintCandidatesPage,
@@ -18,13 +17,5 @@ export async function loadPrintCandidates(
   )
     return { ok: false, error: "Invalid print candidate search." };
 
-  const { data, error } = await stickerAdmin().rpc("list_print_candidates", {
-    p_actor: actor.id,
-    p_query: query.trim(),
-  });
-  if (error || !data) return stickerFailure(error);
-  const page = parsePrintCandidatesPage(data);
-  return page
-    ? { ok: true, data: page }
-    : { ok: false, error: "Unable to read print candidates." };
+  return readPrintCandidates(actor.id, query.trim());
 }

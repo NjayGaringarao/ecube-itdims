@@ -680,10 +680,6 @@ export type Database = {
         };
         Returns: string;
       };
-      prepare_sticker_print: {
-        Args: { p_actor: string };
-        Returns: Json;
-      };
       save_bundle: {
         Args: { p_actor: string; p_values: Json };
         Returns: string;

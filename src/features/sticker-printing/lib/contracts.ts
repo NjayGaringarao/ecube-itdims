@@ -70,7 +70,6 @@ export function parseStickerPrintSnapshot(value: unknown): StickerPrintSnapshot 
     !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value.id) ||
     !Array.isArray(value.items) ||
     value.items.length < 1 ||
-    value.items.length > 250 ||
     !value.items.every(
       (item: unknown) =>
         isRecord(item) &&
