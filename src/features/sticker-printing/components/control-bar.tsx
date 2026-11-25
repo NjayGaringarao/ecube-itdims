@@ -6,10 +6,9 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { useStickerPrinting } from "../context/use-sticker-printing";
-import { PrintCandidateGrid } from "./print-candidate-grid";
 import { cn } from "@/utils/style";
 
-export function StickerPrintingFeed() {
+export function ControlBar() {
   const [isClearConfirmationOpen, setIsClearConfirmationOpen] = useState(false);
   const {
     query,
@@ -22,10 +21,7 @@ export function StickerPrintingFeed() {
   } = useStickerPrinting();
 
   return (
-    <section
-      className="relative flex min-h-0 flex-col"
-      aria-label="Print candidates"
-    >
+    <>
       <div
         className={cn(
           "sticky top-0 z-40 space-y-2 bg-background/30 p-4 backdrop-blur-xs",
@@ -64,7 +60,6 @@ export function StickerPrintingFeed() {
           </Button>
         </div>
       </div>
-      <PrintCandidateGrid />
       <ConfirmDialog
         open={isClearConfirmationOpen}
         onOpenChange={setIsClearConfirmationOpen}
@@ -78,6 +73,6 @@ export function StickerPrintingFeed() {
           clearCandidates();
         }}
       />
-    </section>
+    </>
   );
 }
