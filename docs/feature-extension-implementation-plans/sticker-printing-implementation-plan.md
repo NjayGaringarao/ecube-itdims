@@ -163,7 +163,7 @@ Queue operations are manager-only and must enforce active IT/Executive authoriza
 
 Give each public RPC its own migration and keep internal helpers in `private`:
 
-1. **Read workspace:** return pending devices with live official bundle and member projections, copy counts, and who added each item. The UI derives validation warnings from the labels.
+1. **Read workspace:** return pending devices with live official bundle and member projections, copy counts, and who added each item.
 2. **Add devices:** accept a bounded, duplicate-free device-ID array; add missing rows transactionally; leave existing rows unchanged; return added and already-queued counts.
 3. **Update copies:** validate the configured range before updating the row.
 4. **Remove items:** remove the requested queue rows after verifying the actor.
@@ -499,7 +499,7 @@ The exact filenames may change during implementation, but the responsibility bou
 - Packing is deterministic and keeps the templates in separate rows within the configured page dimensions.
 - Copy expansion, page breaks, empty input, full rows, and boundary-width rows are correct.
 - Stickers are never scaled by the packing algorithm.
-- Name overflow becomes a warning instead of silent truncation.
+- Sticker text resizes to fit the available width, down to its configured minimum font size.
 
 ### Interaction tests
 

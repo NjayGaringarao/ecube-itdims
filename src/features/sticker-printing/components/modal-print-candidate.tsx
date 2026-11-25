@@ -6,7 +6,6 @@ import FieldView from "@/components/ui/field-view";
 import { enumLabel } from "@/features/shared/utils/enum-label";
 import { useStickerPrinting } from "../context/use-sticker-printing";
 import { StickerLabel } from "./sticker-label";
-import { stickerLabelWarnings } from "../lib/sticker-label-validation";
 import type { PrintCandidate } from "../lib/types";
 
 function PrintCandidateContent({
@@ -17,20 +16,9 @@ function PrintCandidateContent({
   error: string;
 }) {
   const { isPending, removingId, updateCopies } = useStickerPrinting();
-  const warnings = stickerLabelWarnings(selected);
 
   return (
     <div className="space-y-5">
-      {warnings.length > 0 && (
-        <div role="alert" className="rounded-sm border border-amber-500/50 bg-amber-500/10 p-3 text-sm">
-          <p className="font-medium">Review text fit before printing.</p>
-          <ul className="mt-1 list-disc pl-5">
-            {warnings.map((warning) => (
-              <li key={warning}>{warning}</li>
-            ))}
-          </ul>
-        </div>
-      )}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <FieldView label="Device ID" value={selected.device_id} />
         <FieldView label="Template" value={enumLabel(selected.template)} />

@@ -7,7 +7,6 @@ import {
   SURFACE_STICKER_WIDTH_MM,
   WIRE_STICKER_WIDTH_MM,
 } from "../../src/features/sticker-printing/constants/print-dimensions.ts";
-import { stickerLabelWarnings } from "../../src/features/sticker-printing/lib/sticker-label-validation.ts";
 
 const label = (deviceId, template, copies = 1, overrides = {}) => ({
   device_id: deviceId,
@@ -60,15 +59,4 @@ test("packing starts another page at the row boundary", () => {
   const pages = packStickers([label("M-0001", "SURFACE", 7)], 30, 2);
   assert.equal(pages.length, 4);
   assert.deepEqual(pages.map((page) => page.rows.length), [2, 2, 2, 1]);
-});
-
-test("text overflow is surfaced as a warning instead of being silent", () => {
-  assert.deepEqual(stickerLabelWarnings(label("M-0001", "SURFACE")), []);
-  const warnings = stickerLabelWarnings(
-    label("MACHINE-IDENTIFIER-TOO-LONG", "SURFACE", 1, {
-      bundle_name: "AN-EXCESSIVELY-LONG-BUNDLE-NAME",
-      user_label: "Alexandria, Bartholomew, and Christopher",
-    }),
-  );
-  assert.equal(warnings.length, 3);
 });

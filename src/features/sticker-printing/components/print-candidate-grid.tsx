@@ -16,7 +16,6 @@ import { deviceLabel } from "@/features/shared/utils/device-label";
 import { DeviceIcon } from "@/features/shared/utils/device-icon";
 import { enumLabel } from "@/features/shared/utils/enum-label";
 import { useStickerPrinting } from "../context/use-sticker-printing";
-import { stickerLabelWarnings } from "../lib/sticker-label-validation";
 import { addPrintCandidates } from "../actions/add-print-candidates";
 
 const loadDeviceItems: InventoryPickerLoader<string[]> = async (query, after) => {
@@ -111,7 +110,6 @@ export function PrintCandidateGrid() {
       {isLoading && <Loading label="Loading print candidates" className="min-h-40" />}
       <div className="grid grid-cols-1 gap-0.5 px-4 pb-4 md:grid-cols-2 xl:grid-cols-3">
         {!isLoading && items.map((item) => {
-          const warnings = stickerLabelWarnings(item);
           const statusWarning = item.device_status === "INVENTORY"
             ? ""
             : ` · ${enumLabel(item.device_status)}`;
@@ -119,7 +117,7 @@ export function PrintCandidateGrid() {
             key={item.device_id}
             title={`${item.device_id}`}
             subtitle={[
-              `${item.bundle_name}${statusWarning}${warnings.length ? " · Review text fit" : ""}`,
+              `${item.bundle_name}${statusWarning}`,
             ]}
             icon={<DeviceIcon type={item.device_type} />}
             onClick={() => select(item)}
