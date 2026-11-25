@@ -1,10 +1,7 @@
 "use client";
 
 import { type ReactNode } from "react";
-import {
-  AppDialog,
-  type AppDialogVariant,
-} from "@/components/ui/app-dialog";
+import { AppDialog, type AppDialogVariant } from "@/components/ui/app-dialog";
 import { ManagementPanel } from "@/components/layout/management-panel";
 import { useMediaQuery } from "@/features/shared/hooks/use-media-query";
 import { cn } from "@/utils/style";
@@ -49,7 +46,7 @@ export function ManagementContainer({
     <>
       <div
         className={cn(
-          "min-h-0 overflow-hidden flex-1 p-4 grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-[minmax(360px,560px)_minmax(0,1fr)]",
+          "min-h-0 overflow-hidden flex-1 grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-[minmax(360px,560px)_minmax(0,1fr)]",
           className,
         )}
       >
@@ -57,7 +54,7 @@ export function ManagementContainer({
         <aside
           className={cn(
             "h-full hidden min-h-0 min-w-0 lg:flex flex-col justify-center",
-            panelSticky ? "lg:sticky lg:top-6 xl:self-start" : "",
+            panelSticky ? "lg:sticky lg:top-6 xl:self-start" : "p-4",
           )}
         >
           {showInlinePanel ? (

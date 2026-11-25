@@ -58,7 +58,9 @@ export function ManagementPanel({
       >
         {children}
       </div>
-      {footer && <footer className="shrink-0 border-t px-4 py-3">{footer}</footer>}
+      {footer && (
+        <footer className="shrink-0 border-t px-4 py-3">{footer}</footer>
+      )}
     </section>
   );
 }
