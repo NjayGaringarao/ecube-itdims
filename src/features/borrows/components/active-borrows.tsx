@@ -10,24 +10,34 @@ import { BorrowListItem } from "./borrow-list-item";
 
 export function ActiveBorrows({ query }: { query: string }) {
   const { activeBorrows, isPending, resolve } = useBorrows();
-  const [returning, setReturning] = useState<{ device: ActiveBorrowDevice; source: string | null } | null>(null);
+  const [returning, setReturning] = useState<{
+    device: ActiveBorrowDevice;
+    source: string | null;
+  } | null>(null);
 
   if (!activeBorrows && !returning) return null;
   const active = activeBorrows ?? [];
   const search = query.trim().toLowerCase();
   const visible = active.filter((borrow) =>
-    [borrow.source ?? "unallocated inventory", borrow.receiver,
-      ...borrow.devices.flatMap((device) => [deviceLabel(device), device.serial_no ?? ""])]
-      .some((value) => value.toLowerCase().includes(search)),
+    [
+      borrow.source ?? "unallocated inventory",
+      borrow.receiver,
+      ...borrow.devices.flatMap((device) => [
+        deviceLabel(device),
+        device.serial_no ?? "",
+      ]),
+    ].some((value) => value.toLowerCase().includes(search)),
   );
 
   return (
     <section aria-labelledby="active-borrows-heading" className="space-y-3">
-      
       {activeBorrows && !visible.length && (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-background/50 p-6 text-center">
-
-          <p className="text-sm text-muted-foreground">{active.length ? "No active borrows match your search." : "No active borrows."}</p>
+          <p className="text-sm text-muted-foreground">
+            {active.length
+              ? "No active borrows match your search."
+              : "No active borrows."}
+          </p>
         </div>
       )}
       <ul className="flex flex-col gap-3">
@@ -36,33 +46,43 @@ export function ActiveBorrows({ query }: { query: string }) {
             key={borrow.id}
             borrow={borrow}
             pending={isPending}
-            onReturn={(device) => setReturning({ device, source: borrow.source })}
+            onReturn={(device) =>
+              setReturning({ device, source: borrow.source })
+            }
           />
         ))}
       </ul>
 
       <AppDialog
         open={returning !== null}
-        onOpenChange={(open) => { if (!open && !isPending) setReturning(null); }}
-        title="Confirm return"
+        onOpenChange={(open) => {
+          if (!open && !isPending) setReturning(null);
+        }}
+        title="Return Device"
         contentClassName="space-y-4 p-4"
       >
         {returning && (
           <p className="text-sm">
-            Confirm that {deviceLabel(returning.device)} has been returned to {returning.source ?? "unallocated inventory"}.
+            Confirm that {deviceLabel(returning.device)} has been returned to{" "}
+            {returning.source ?? "unallocated inventory"}.
           </p>
         )}
         <div className="flex justify-end gap-2">
-          <Button variant="outline" disabled={isPending} onClick={() => setReturning(null)}>
+          <Button
+            variant="outline"
+            disabled={isPending}
+            onClick={() => setReturning(null)}
+          >
             Cancel
           </Button>
           <Button
             disabled={isPending}
             onClick={async () => {
-              if (returning && await resolve(returning.device)) setReturning(null);
+              if (returning && (await resolve(returning.device)))
+                setReturning(null);
             }}
           >
-            {isPending ? "Saving…" : "Confirm return"}
+            {isPending ? "Saving…" : "Confirm"}
           </Button>
         </div>
       </AppDialog>
