@@ -26,10 +26,15 @@ export function StickerPrintingFeed() {
       className="relative flex min-h-0 flex-col"
       aria-label="Print candidates"
     >
-      <div className={cn("sticky top-0 z-40 space-y-2 bg-background/30 p-4 backdrop-blur-xs", "flex flex-row items-center justify-between gap-4")}>
+      <div
+        className={cn(
+          "sticky top-0 z-40 space-y-2 bg-background/30 p-4 backdrop-blur-xs",
+          "flex flex-row items-center justify-between gap-4",
+        )}
+      >
         <Input
           aria-label="Search print candidates"
-          placeholder="Search print candidates"
+          placeholder="Search Device ID, User, Bundle"
           className="h-11 min-w-0 max-w-xl flex-1 md:h-9 m-0"
           maxLength={120}
           value={query}
