@@ -15,11 +15,11 @@ import { useDevices } from "@/features/devices/context/use-devices";
 import { DevicesExportButton } from "./devices-export-button";
 export const DevicesList = () => {
   const {
-    loading,
-    loadingMore,
+    isLoading,
+    isLoadingMore,
     error,
-    pending,
-    hasMore,
+    isPending,
+    isMoreAvailable,
     reload,
     loadMore,
     filtered,
@@ -39,7 +39,7 @@ export const DevicesList = () => {
     clearFilters,
   } = useDevices();
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4">
+    <div className="relative flex h-full min-h-0 flex-col gap-4">
       <div className="flex items-center gap-2">
         <Input
           aria-label="Search devices"
@@ -49,7 +49,7 @@ export const DevicesList = () => {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
-        <Button disabled={pending} onClick={openCreate}>
+        <Button disabled={isPending} onClick={openCreate}>
           <Plus />
           Create device
         </Button>
@@ -123,12 +123,10 @@ export const DevicesList = () => {
               </div>
             }
             isSelected={selectedId === device.id}
-            onClick={() => {
-              selectDevice(device);
-            }}
+            onClick={() => selectDevice(device)}
           />
         ))}
-        {loading && <Loading label="Loading devices" />}
+        {isLoading && <Loading label="Loading devices" />}
         {error && (
           <div role="alert" className="p-4 text-sm text-destructive">
             {error}{" "}
@@ -137,15 +135,15 @@ export const DevicesList = () => {
             </Button>
           </div>
         )}
-        {hasMore && (
+        {isMoreAvailable && (
           <LoadMoreButton
             className="h-14"
-            loading={loadingMore}
-            disabled={loading}
+            loading={isLoadingMore}
+            disabled={isLoading}
             onClick={loadMore}
           />
         )}
-        {!loading && !loadingMore && !error && !filtered.length && (
+        {!isLoading && !isLoadingMore && !error && !filtered.length && (
           <div className="py-12 text-center">
             <p className="font-medium">No devices found</p>
             <p className="mt-1 text-sm text-muted-foreground">

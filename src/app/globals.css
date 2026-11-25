@@ -54,3 +54,11 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+@media print {
+  html.sticker-print-document,
+  body.sticker-print-document {
+    height: auto !important;
+    overflow: visible !important;
+  }
+}

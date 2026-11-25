@@ -4,10 +4,10 @@ import type { MyBundle } from "../lib/types";
 
 export type UserDashboardContextValue = {
   bundles: MyBundle[];
-  loading: boolean;
-  loadingMore: boolean;
-  failed: boolean;
-  hasMore: boolean;
+  isLoading: boolean;
+  isLoadingMore: boolean;
+  isFailed: boolean;
+  isMoreAvailable: boolean;
   loadMore: () => void;
   notification: { id: number; message: string } | null;
   dismissNotification: (id: number) => void;

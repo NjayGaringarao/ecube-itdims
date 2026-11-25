@@ -7,11 +7,11 @@ export const MePasswordForm = () => {
   const {
     draft,
     updateDraft,
-    passwordDirty,
-    passwordValid,
-    pending,
-    loading,
-    ready,
+    isPasswordDirty,
+    isPasswordValid,
+    isPending,
+    isLoading,
+    isReady,
     passwordRecovery,
     recoverAudit,
     resetPassword,
@@ -27,7 +27,10 @@ export const MePasswordForm = () => {
       }}
       onReset={resetPassword}
     >
-      <fieldset disabled={pending || loading || !ready} className="contents">
+      <fieldset
+        disabled={isPending || isLoading || !isReady}
+        className="contents"
+      >
         <h2 className="text-lg font-semibold">Change password</h2>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <div className="space-y-2">
@@ -63,14 +66,14 @@ export const MePasswordForm = () => {
           Use at least 8 characters, including a non-whitespace character. Both
           passwords must match.
         </p>
-        {passwordDirty && (
+        {isPasswordDirty && (
           <div className="flex justify-end gap-2 border-t border-border pt-4">
             <Button type="reset" variant="outline">
               Reset
             </Button>
             <Button
               type="submit"
-              disabled={!passwordValid || pending || !!passwordRecovery}
+              disabled={!isPasswordValid || isPending || !!passwordRecovery}
             >
               Save
             </Button>
@@ -81,7 +84,7 @@ export const MePasswordForm = () => {
         <Button
           type="button"
           variant="outline"
-          disabled={pending}
+          disabled={isPending}
           onClick={() => void recoverAudit("password")}
         >
           Finish saving password

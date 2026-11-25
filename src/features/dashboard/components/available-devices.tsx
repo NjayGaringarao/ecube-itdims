@@ -8,7 +8,7 @@ import { useDashboard } from "@/features/dashboard/context/use-dashboard";
 import { cn } from "@/utils/style";
 
 export const AvailableDevices = () => {
-  const { counts, countsLoading, selectType } = useDashboard();
+  const { counts, isCountsLoading, selectType } = useDashboard();
   const availableCounts = counts
     ?.filter(({ count }) => count > 0)
     .sort((a, b) => a.type.localeCompare(b.type));
@@ -24,7 +24,7 @@ export const AvailableDevices = () => {
       <div
         className={cn(
           "relative grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6",
-          countsLoading && "min-h-24",
+          isCountsLoading && "min-h-24",
         )}
       >
         {availableCounts?.map(({ type, count }) => (
@@ -53,7 +53,7 @@ export const AvailableDevices = () => {
             />
           </button>
         ))}
-        {countsLoading && (
+        {isCountsLoading && (
           <Loading
             label="Loading inventory counts"
             className="pointer-events-none absolute inset-0 bg-background/70"

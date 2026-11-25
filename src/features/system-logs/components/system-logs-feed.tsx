@@ -21,10 +21,10 @@ export const SystemLogsFeed = () => {
   const [exportOpen, setExportOpen] = useState(false);
   const {
     systemLogs,
-    loading,
-    loadingMore,
-    failed,
-    hasMore,
+    isLoading,
+    isLoadingMore,
+    isFailed,
+    isMoreAvailable,
     loadMore,
     types,
     query,
@@ -42,7 +42,7 @@ export const SystemLogsFeed = () => {
   return (
     <section
       aria-label="System log feed"
-      aria-busy={loading || loadingMore}
+      aria-busy={isLoading || isLoadingMore}
       className="relative flex min-h-0 flex-col"
     >
       <div className="sticky top-0 z-50 flex flex-col gap-4 bg-background/30 p-4 backdrop-blur-xs lg:grid lg:grid-cols-[minmax(0,36rem)_auto_auto_auto] lg:items-center lg:justify-start lg:gap-2">
@@ -165,9 +165,14 @@ export const SystemLogsFeed = () => {
         </ul>
       )}
 
-      {loading && <Loading label="Loading system logs" className="min-h-40" />}
+      {isLoading && (
+        <Loading label="Loading system logs" className="min-h-40" />
+      )}
 
-      {!loading && !loadingMore && !failed && systemLogs.length === 0 && (
+      {!isLoading &&
+        !isLoadingMore &&
+        !isFailed &&
+        systemLogs.length === 0 && (
         <div className="py-12 text-center">
           <p className="font-medium">
             {hasActiveFilters
@@ -187,11 +192,11 @@ export const SystemLogsFeed = () => {
         </div>
       )}
 
-      {hasMore && (
+      {isMoreAvailable && (
         <LoadMoreButton
           className="self-center my-4 w-1/2"
-          loading={loadingMore}
-          disabled={loading}
+          loading={isLoadingMore}
+          disabled={isLoading}
           onClick={loadMore}
         />
       )}

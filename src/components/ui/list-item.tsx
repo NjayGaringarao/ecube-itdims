@@ -5,7 +5,6 @@ import { ChevronRight } from "lucide-react";
 import React from "react";
 
 type ListItemProps = {
-  key: string;
   title: string;
   subtitle: string[] | React.ReactNode;
   onClick?: () => void;

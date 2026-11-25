@@ -12,17 +12,17 @@ type PageState = {
   key: string;
   logs: SystemLog[];
   next: SystemLogsCursor | null;
-  loading: boolean;
-  loadingMore: boolean;
-  failed: boolean;
+  isLoading: boolean;
+  isLoadingMore: boolean;
+  isFailed: boolean;
 };
 const emptyPage = (key: string): PageState => ({
   key,
   logs: [],
   next: null,
-  loading: true,
-  loadingMore: false,
-  failed: false,
+  isLoading: true,
+  isLoadingMore: false,
+  isFailed: false,
 });
 
 export const useSystemLogsList = (
@@ -34,22 +34,22 @@ export const useSystemLogsList = (
   const key = JSON.stringify([owner, query, type, sortOrder]);
   const [page, setPage] = useState<PageState>(() => emptyPage(key));
   const sequence = useRef(0);
-  const busy = useRef(false);
+  const isBusy = useRef(false);
   const previousQuery = useRef(query);
   const invalidate = useCallback(() => {
     sequence.current++;
-    busy.current = false;
+    isBusy.current = false;
   }, []);
   const read = useCallback(
     async (after?: SystemLogsCursor) => {
-      if (after && busy.current) return;
+      if (after && isBusy.current) return;
       const request = ++sequence.current;
-      busy.current = true;
+      isBusy.current = true;
       setPage((current) => ({
         ...(current.key === key ? current : emptyPage(key)),
-        loading: !after,
-        loadingMore: !!after,
-        failed: false,
+        isLoading: !after,
+        isLoadingMore: !!after,
+        isFailed: false,
       }));
       try {
         const result = await listSystemLogs({ query, type, sortOrder, after });
@@ -65,18 +65,18 @@ export const useSystemLogsList = (
                 ...result.logs.filter((log) => !ids.has(log.id)),
               ],
               next: result.next,
-              loading: false,
-              loadingMore: false,
-              failed: false,
+              isLoading: false,
+              isLoadingMore: false,
+              isFailed: false,
             };
           });
         } else {
           setPage((current) => ({
             ...(current.key === key ? current : emptyPage(key)),
             ...(result.code === "forbidden" ? { logs: [], next: null } : {}),
-            loading: false,
-            loadingMore: false,
-            failed: true,
+            isLoading: false,
+            isLoadingMore: false,
+            isFailed: true,
           }));
           onFailure(result);
         }
@@ -84,9 +84,9 @@ export const useSystemLogsList = (
         if (request !== sequence.current) return;
         setPage((current) => ({
           ...(current.key === key ? current : emptyPage(key)),
-          loading: false,
-          loadingMore: false,
-          failed: true,
+          isLoading: false,
+          isLoadingMore: false,
+          isFailed: true,
         }));
         onFailure({
           ok: false,
@@ -94,7 +94,7 @@ export const useSystemLogsList = (
           error: "Unable to load system logs. Refocus the page to try again.",
         });
       } finally {
-        if (request === sequence.current) busy.current = false;
+        if (request === sequence.current) isBusy.current = false;
       }
     },
     [key, query, type, sortOrder, onFailure],

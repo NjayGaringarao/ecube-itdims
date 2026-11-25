@@ -12,8 +12,8 @@ export type BorrowContextValue = {
   receiver: string;
   setReceiver: (id: string) => void;
   removeDevice: (id: string) => void;
-  pending: boolean;
-  uncertain: boolean;
+  isPending: boolean;
+  isUncertain: boolean;
   error: string;
   notice: string;
   dismissError: () => void;

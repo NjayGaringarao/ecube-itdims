@@ -12,7 +12,7 @@ export function UserProfile() {
     roles,
     toggleStatus,
     openEdit: onEdit,
-    pending,
+    isPending,
     actionError,
   } = useUsers();
   if (!user) return null;
@@ -45,14 +45,14 @@ export function UserProfile() {
       <div className="flex flex-row gap-2 self-end">
         <Button
           variant="outline"
-          disabled={pending || !!actionError}
+          disabled={isPending || !!actionError}
           onClick={onEdit}
         >
           Edit user
         </Button>
         <Button
           variant={user.status === "ACTIVE" ? "destructive" : "secondary"}
-          disabled={pending}
+          disabled={isPending}
           onClick={toggleStatus}
         >
           {user.status === "ACTIVE" ? "Disable user" : "Activate user"}

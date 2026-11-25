@@ -1,6 +1,11 @@
 "use client";
 
-import { Package, Plus, RobotArm, User } from "lucide-react";
+import {
+  Package,
+  Plus,
+  RobotArm,
+  User,
+} from "lucide-react";
 import ListItemSmall from "@/components/ui/list-item-small";
 import { Button } from "@/components/ui/button";
 import { Loading } from "@/components/ui/loading";
@@ -14,10 +19,10 @@ export const BundlesList = () => {
   const {
     next,
     loadMore,
-    loading,
-    loadingMore,
+    isLoading,
+    isLoadingMore,
     error,
-    pending,
+    isPending,
     filtered,
     selectedId,
     query,
@@ -30,7 +35,7 @@ export const BundlesList = () => {
   } = useBundles();
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4">
+    <div className="relative flex h-full min-h-0 flex-col gap-4">
       <div className="flex items-center gap-2">
         <Input
           aria-label="Search bundles"
@@ -40,7 +45,7 @@ export const BundlesList = () => {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
-        <Button onClick={openCreate} disabled={pending}>
+        <Button onClick={openCreate} disabled={isPending}>
           <Plus />
           Create bundle
         </Button>
@@ -64,7 +69,7 @@ export const BundlesList = () => {
           deploymentFilter={deploymentFilter}
         />
       </div>
-      <div className="min-h-0 flex-1 flex flex-col gap-0.5 overflow-y-auto">
+      <div className="min-h-0 flex-1 flex flex-col gap-0.5 overflow-y-auto pb-4">
         {filtered.map((bundle) => (
           <ListItemSmall
             key={bundle.id}
@@ -73,23 +78,23 @@ export const BundlesList = () => {
               bundle.users.map((user) => user.name).join(", ") || "No users",
             ]}
             icon={<Package className="size-6 text-background" />}
-            isSelected={selectedId === bundle.id}
-            onClick={() => selectBundle(bundle)}
             annotations={
               <div className="flex flex-row gap-1">
-                <div className="flex flex-row items-center text-muted-foreground text-xs">
+                <div className="flex flex-row items-center text-xs text-muted-foreground">
                   <User size={12} />
                   {bundle.users.length}
                 </div>
-                <div className="flex flex-row items-center text-muted-foreground text-xs">
+                <div className="flex flex-row items-center text-xs text-muted-foreground">
                   <RobotArm size={12} />
                   {bundle.devices.length}
                 </div>
               </div>
             }
+            isSelected={selectedId === bundle.id}
+            onClick={() => selectBundle(bundle)}
           />
         ))}
-        {loading && <Loading label="Loading bundles" />}
+        {isLoading && <Loading label="Loading bundles" />}
         {error && (
           <p role="alert" className="p-4 text-sm text-destructive">
             {error}
@@ -98,12 +103,12 @@ export const BundlesList = () => {
         {next && !error && (
           <LoadMoreButton
             className="h-14"
-            loading={loadingMore}
-            disabled={loading}
+            loading={isLoadingMore}
+            disabled={isLoading}
             onClick={loadMore}
           />
         )}
-        {!loading && !loadingMore && !error && !filtered.length && (
+        {!isLoading && !isLoadingMore && !error && !filtered.length && (
           <div className="py-12 text-center">
             <p className="font-medium">No bundles found</p>
             <p className="mt-1 text-sm text-muted-foreground">

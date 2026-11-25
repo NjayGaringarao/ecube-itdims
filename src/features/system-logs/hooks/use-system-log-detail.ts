@@ -4,7 +4,7 @@ import { getSystemLog } from "../actions/get-system-log";
 import type { SystemLog } from "../lib/types";
 import type { SystemLogsFailure } from "../lib/contracts";
 
-type DetailState = { key: string; log: SystemLog | null; loading: boolean };
+type DetailState = { key: string; log: SystemLog | null; isLoading: boolean };
 
 export const useSystemLogDetail = (
   id: string | null,
@@ -16,7 +16,7 @@ export const useSystemLogDetail = (
   const [detail, setDetail] = useState<DetailState>({
     key,
     log: null,
-    loading: false,
+    isLoading: false,
   });
   // Retain the last verified record during a same-record refresh, without closing over stale state.
   const saved = useRef(detail);
@@ -28,23 +28,23 @@ export const useSystemLogDetail = (
     if (!id) return;
     const request = ++sequence.current;
     const previous = saved.current.key === key ? saved.current.log : null;
-    setDetail({ key, log: previous, loading: true });
+    setDetail({ key, log: previous, isLoading: true });
     try {
       const result = await getSystemLog(id);
       if (request !== sequence.current) return;
       if (result.ok) {
-        saved.current = { key, log: result.log, loading: false };
+        saved.current = { key, log: result.log, isLoading: false };
         setDetail(saved.current);
       } else {
         const retained = result.code === "read" ? previous : null;
-        saved.current = { key, log: retained, loading: false };
+        saved.current = { key, log: retained, isLoading: false };
         setDetail(saved.current);
         onFailure(result);
         if (!retained) onUnavailable();
       }
     } catch {
       if (request !== sequence.current) return;
-      setDetail({ key, log: previous, loading: false });
+      setDetail({ key, log: previous, isLoading: false });
       onFailure({
         ok: false,
         code: "read",
@@ -66,7 +66,7 @@ export const useSystemLogDetail = (
 
   return {
     selected: detail.key === key && id ? detail.log : null,
-    loading: !!id && (detail.key !== key || detail.loading),
+    isLoading: !!id && (detail.key !== key || detail.isLoading),
     reload: read,
     invalidate,
   };

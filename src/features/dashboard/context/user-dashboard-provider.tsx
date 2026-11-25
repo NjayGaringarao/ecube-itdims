@@ -26,7 +26,7 @@ export const UserDashboardProvider = ({
     message: string;
   } | null>(null);
   const noticeId = useRef(0);
-  const enabled = deniedOwner !== actor.auth_id;
+  const isEnabled = deniedOwner !== actor.auth_id;
   const onFailure = useCallback(
     (failure: DashboardFailure) => {
       if (failure.code === "access" || failure.code === "role-changed") {
@@ -51,7 +51,7 @@ export const UserDashboardProvider = ({
     },
     [actor.auth_id],
   );
-  const page = useDashboardPage(actor.auth_id, enabled, read, onFailure);
+  const page = useDashboardPage(actor.auth_id, isEnabled, read, onFailure);
   const { reload } = page;
   useEffect(() => {
     window.addEventListener("focus", reload);
@@ -60,11 +60,11 @@ export const UserDashboardProvider = ({
   return (
     <UserDashboardContext.Provider
       value={{
-        bundles: enabled ? page.items : [],
-        loading: enabled && page.loading,
-        loadingMore: enabled && page.loadingMore,
-        failed: !enabled || page.failed,
-        hasMore: enabled && !!page.next,
+        bundles: isEnabled ? page.items : [],
+        isLoading: isEnabled && page.loading,
+        isLoadingMore: isEnabled && page.loadingMore,
+        isFailed: !isEnabled || page.failed,
+        isMoreAvailable: isEnabled && !!page.next,
         loadMore: page.loadMore,
         notification,
         dismissNotification: (id) =>

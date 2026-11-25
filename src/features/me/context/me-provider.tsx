@@ -51,12 +51,12 @@ export const MeProvider = ({ children }: { children: ReactNode }) => {
     picture: null,
     pictureIntent: "keep",
   });
-  const [loading, setLoading] = useState(true);
-  const [pending, setPending] = useState(false);
-  const [profileNeedsReload, setProfileNeedsReload] = useState(false);
-  const [ready, setReady] = useState(false);
-  const readyRef = useRef(false);
-  const busy = useRef(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isPending, setIsPending] = useState(false);
+  const [isProfileReloadRequired, setIsProfileReloadRequired] = useState(false);
+  const [isReady, setIsReady] = useState(false);
+  const isReadyRef = useRef(false);
+  const isBusy = useRef(false);
   const request = useRef(0);
   const uploadAttempt = useRef(0);
   const uploadController = useRef<AbortController | null>(null);
@@ -74,7 +74,7 @@ export const MeProvider = ({ children }: { children: ReactNode }) => {
     [],
   );
   const adopt = useCallback((data: MeSnapshot, remainingUsername?: string) => {
-    setProfileNeedsReload(false);
+    setIsProfileReloadRequired(false);
     saved.current = data;
     setSnapshot(data);
     setDraft((current) => ({
@@ -84,21 +84,21 @@ export const MeProvider = ({ children }: { children: ReactNode }) => {
       picture: null,
       pictureIntent: "keep",
     }));
-    readyRef.current = true;
-    setReady(true);
+    isReadyRef.current = true;
+    setIsReady(true);
   }, []);
-  const dirty =
+  const isDirty =
     draft.name !== snapshot.profile.name ||
     draft.username !== snapshot.username ||
     draft.pictureIntent !== "keep";
-  const dirtyRef = useRef(dirty);
+  const isDirtyRef = useRef(isDirty);
   useEffect(() => {
-    dirtyRef.current = dirty;
-  }, [dirty]);
+    isDirtyRef.current = isDirty;
+  }, [isDirty]);
   const load = useCallback(
-    async (renewOnly = false) => {
+    async (isRenewalOnly = false) => {
       const sequence = ++request.current;
-      if (!renewOnly) setLoading(true);
+      if (!isRenewalOnly) setIsLoading(true);
       try {
         const result = await getMe();
         if (sequence !== request.current) return;
@@ -106,7 +106,7 @@ export const MeProvider = ({ children }: { children: ReactNode }) => {
           notify(result.error);
           return;
         }
-        if (readyRef.current && saved.current.authId !== result.data.authId) {
+        if (isReadyRef.current && saved.current.authId !== result.data.authId) {
           uploadAttempt.current++;
           uploadController.current?.abort();
           uploadController.current = null;
@@ -125,8 +125,8 @@ export const MeProvider = ({ children }: { children: ReactNode }) => {
           router.refresh();
           return;
         }
-        if (renewOnly && readyRef.current && dirtyRef.current) {
-          const samePicture =
+        if (isRenewalOnly && isReadyRef.current && isDirtyRef.current) {
+          const isSamePicture =
             saved.current.profile.picture_file_id ===
             result.data.profile.picture_file_id;
           saved.current = {
@@ -135,12 +135,14 @@ export const MeProvider = ({ children }: { children: ReactNode }) => {
               ...saved.current.profile,
               role: result.data.profile.role,
             },
-            picture: samePicture ? result.data.picture : saved.current.picture,
+            picture: isSamePicture
+              ? result.data.picture
+              : saved.current.picture,
           };
           setSnapshot((current) => ({
             ...current,
             profile: { ...current.profile, role: result.data.profile.role },
-            picture: samePicture ? result.data.picture : current.picture,
+            picture: isSamePicture ? result.data.picture : current.picture,
           }));
         } else adopt(result.data);
         if (result.data.pictureError) notify(result.data.pictureError);
@@ -148,16 +150,16 @@ export const MeProvider = ({ children }: { children: ReactNode }) => {
         if (sequence === request.current)
           notify("Unable to load your profile. Refocus the page to try again.");
       } finally {
-        if (sequence === request.current) setLoading(false);
+        if (sequence === request.current) setIsLoading(false);
       }
     },
     [adopt, notify, router],
   );
   useEffect(() => {
     const requests = request;
-    const timer = setTimeout(() => void load(readyRef.current), 0);
+    const timer = setTimeout(() => void load(isReadyRef.current), 0);
     const focus = () => {
-      if (!busy.current) void load(readyRef.current);
+      if (!isBusy.current) void load(isReadyRef.current);
     };
     window.addEventListener("focus", focus);
     return () => {
@@ -175,18 +177,18 @@ export const MeProvider = ({ children }: { children: ReactNode }) => {
     };
   }, []);
   const updateDraft = (value: Partial<MeDraft>) => {
-    if (busy.current) return;
+    if (isBusy.current) return;
     if (
       ["name", "username", "picture", "pictureIntent"].some(
         (key) => key in value,
       )
     ) {
-      dirtyRef.current = true;
+      isDirtyRef.current = true;
     }
     setDraft((current) => ({ ...current, ...value }));
   };
   const choosePicture = (file: File) => {
-    if (busy.current) return;
+    if (isBusy.current) return;
     if (
       !pictureMimeTypes.includes(
         file.type as (typeof pictureMimeTypes)[number],
@@ -197,18 +199,18 @@ export const MeProvider = ({ children }: { children: ReactNode }) => {
       return notify("Choose a JPEG, PNG, or WebP image up to 20 MiB.");
     updateDraft({ picture: file, pictureIntent: "replace" });
   };
-  const passwordDirty = !!draft.password || !!draft.repeatPassword;
-  const passwordValid =
+  const isPasswordDirty = !!draft.password || !!draft.repeatPassword;
+  const isPasswordValid =
     draft.password.length <= 4096 &&
     passwordPattern.test(draft.password) &&
     draft.password === draft.repeatPassword;
   const save = async () => {
     if (
-      busy.current ||
-      !ready ||
-      !dirty ||
+      isBusy.current ||
+      !isReady ||
+      !isDirty ||
       profileRecovery ||
-      profileNeedsReload
+      isProfileReloadRequired
     )
       return;
     if (passwordRecovery && draft.username !== snapshot.username)
@@ -222,8 +224,8 @@ export const MeProvider = ({ children }: { children: ReactNode }) => {
       !usernamePattern.test(draft.username.trim().toLowerCase())
     )
       return notify("Enter a valid name and username.");
-    busy.current = true;
-    setPending(true);
+    isBusy.current = true;
+    setIsPending(true);
     request.current++;
     const operation = createId();
     const attempt = ++uploadAttempt.current;
@@ -241,7 +243,7 @@ export const MeProvider = ({ children }: { children: ReactNode }) => {
           expectedAuthId: snapshot.authId,
         });
         if (!prepared.ok) {
-          if (prepared.reloadRequired) setProfileNeedsReload(true);
+          if (prepared.reloadRequired) setIsProfileReloadRequired(true);
           notify(prepared.error);
           return;
         }
@@ -287,7 +289,7 @@ export const MeProvider = ({ children }: { children: ReactNode }) => {
           result.warning ? "error" : "success",
         );
       } else {
-        if (result.reloadRequired) setProfileNeedsReload(true);
+        if (result.reloadRequired) setIsProfileReloadRequired(true);
         if (result.snapshot)
           adopt(
             result.snapshot,
@@ -301,7 +303,7 @@ export const MeProvider = ({ children }: { children: ReactNode }) => {
       }
       router.refresh();
     } catch {
-      setProfileNeedsReload(true);
+      setIsProfileReloadRequired(true);
       notify(
         "The result could not be confirmed. Reset to reload the saved profile before another attempt.",
       );
@@ -310,24 +312,25 @@ export const MeProvider = ({ children }: { children: ReactNode }) => {
         uploadController.current = null;
         setPictureSaveProgress(null);
       }
-      busy.current = false;
-      setPending(false);
+      isBusy.current = false;
+      setIsPending(false);
     }
   };
   const resetPassword = () => {
-    if (!busy.current)
+    if (!isBusy.current)
       setDraft((current) => ({ ...current, password: "", repeatPassword: "" }));
   };
   const savePassword = async () => {
-    if (busy.current || !ready || !passwordDirty || passwordRecovery) return;
+    if (isBusy.current || !isReady || !isPasswordDirty || passwordRecovery)
+      return;
     if (profileRecovery)
       return notify(
         "Finish saving your profile before changing your password.",
       );
-    if (!passwordValid)
+    if (!isPasswordValid)
       return notify("Both passwords must match and meet the password rule.");
-    busy.current = true;
-    setPending(true);
+    isBusy.current = true;
+    setIsPending(true);
     const operation = createId();
     try {
       const result = await persistPassword({
@@ -349,15 +352,15 @@ export const MeProvider = ({ children }: { children: ReactNode }) => {
       );
     } finally {
       setDraft((current) => ({ ...current, password: "", repeatPassword: "" }));
-      busy.current = false;
-      setPending(false);
+      isBusy.current = false;
+      setIsPending(false);
     }
   };
   const recoverAudit = async (kind: "profile" | "password") => {
     const recovery = kind === "profile" ? profileRecovery : passwordRecovery;
-    if (!recovery || busy.current) return;
-    busy.current = true;
-    setPending(true);
+    if (!recovery || isBusy.current) return;
+    isBusy.current = true;
+    setIsPending(true);
     try {
       const result = await recoverCredentialAudit(recovery);
       if (!result.ok) return notify(result.error);
@@ -369,11 +372,11 @@ export const MeProvider = ({ children }: { children: ReactNode }) => {
         "Unable to finish saving the confirmation. You can try Finish saving again.",
       );
     } finally {
-      busy.current = false;
-      setPending(false);
+      isBusy.current = false;
+      setIsPending(false);
     }
   };
-  const pictureExists =
+  const isPicturePresent =
     draft.pictureIntent === "replace"
       ? !!draft.picture
       : draft.pictureIntent === "keep" && !!snapshot.profile.picture_file_id;
@@ -382,11 +385,11 @@ export const MeProvider = ({ children }: { children: ReactNode }) => {
       value={{
         profile: snapshot.profile,
         draft,
-        dirty,
-        pending,
-        loading,
-        ready,
-        profileNeedsReload,
+        isDirty,
+        isPending,
+        isLoading,
+        isReady,
+        isProfileReloadRequired,
         pictureSource:
           draft.pictureIntent === "replace"
             ? draft.picture
@@ -397,10 +400,10 @@ export const MeProvider = ({ children }: { children: ReactNode }) => {
           draft.picture?.name ??
           snapshot.picture?.originalName ??
           "Profile picture",
-        pictureExists,
+        isPicturePresent,
         pictureSaveProgress,
-        passwordDirty,
-        passwordValid,
+        isPasswordDirty,
+        isPasswordValid,
         profileRecovery,
         passwordRecovery,
         notification,
@@ -414,7 +417,7 @@ export const MeProvider = ({ children }: { children: ReactNode }) => {
             pictureIntent: snapshot.profile.picture_file_id ? "remove" : "keep",
           }),
         reset: () => {
-          if (!busy.current) void load();
+          if (!isBusy.current) void load();
         },
         save,
         resetPassword,

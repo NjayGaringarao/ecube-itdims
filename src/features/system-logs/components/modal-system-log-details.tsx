@@ -9,7 +9,7 @@ import { formatLogDate, logTypeLabel } from "@/features/system-logs/lib/format";
 import { interpretSystemLog } from "@/features/system-logs/lib/interpret";
 
 export const ModalSystemLogDetails = () => {
-  const { selectedId, selected, detailLoading, close } = useSystemLogs();
+  const { selectedId, selected, isDetailLoading, close } = useSystemLogs();
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const interpreted = selected ? interpretSystemLog(selected) : null;
 
@@ -36,7 +36,7 @@ export const ModalSystemLogDetails = () => {
         returnFocus.focus();
       }}
     >
-      {detailLoading ? (
+      {isDetailLoading ? (
         <Loading label="Loading system log details" className="min-h-24" />
       ) : selected && interpreted ? (
         <div className="space-y-5">

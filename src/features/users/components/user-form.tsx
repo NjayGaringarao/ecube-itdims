@@ -14,7 +14,7 @@ import { useUsers } from "@/features/users/context/use-users";
 export function UserForm() {
   const {
     roles,
-    pending,
+    isPending,
     selected,
     mode,
     save: onSave,
@@ -32,12 +32,12 @@ export function UserForm() {
     password,
     repeatPassword,
     operationId,
-    visible,
+    isVisible,
     error,
     fieldErrors,
   } = draft;
   const setError = (error: string) => updateDraft({ error });
-  const dirty =
+  const isDirty =
     !user ||
     name.trim() !== user.name ||
     username.trim().toLowerCase() !== user.username ||
@@ -75,7 +75,7 @@ export function UserForm() {
   return (
     <form onSubmit={submit} className="space-y-5">
       <fieldset
-        disabled={pending}
+        disabled={isPending}
         className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3"
       >
         <div className="space-y-2">
@@ -161,7 +161,7 @@ export function UserForm() {
             <Input
               id="new-password"
               aria-invalid={!!fieldErrors.password}
-              type={visible ? "text" : "password"}
+              type={isVisible ? "text" : "password"}
               className="pr-10"
               autoComplete="new-password"
               aria-label={user ? "Update password" : "Password"}
@@ -176,7 +176,7 @@ export function UserForm() {
             />
             <Input
               id="repeat-password"
-              type={visible ? "text" : "password"}
+              type={isVisible ? "text" : "password"}
               className="pr-10"
               autoComplete="new-password"
               aria-label="Repeat password"
@@ -194,11 +194,11 @@ export function UserForm() {
               variant="ghost"
               size="icon-sm"
               className="absolute top-0.5 right-1"
-              aria-label={visible ? "Hide password" : "Show password"}
-              aria-pressed={visible}
-              onClick={() => updateDraft({ visible: !visible })}
+              aria-label={isVisible ? "Hide password" : "Show password"}
+              aria-pressed={isVisible}
+              onClick={() => updateDraft({ isVisible: !isVisible })}
             >
-              {visible ? <EyeOff /> : <Eye />}
+              {isVisible ? <EyeOff /> : <Eye />}
             </Button>
           </div>
           <p id="password-hint" className="text-xs text-muted-foreground">
@@ -217,13 +217,13 @@ export function UserForm() {
         <Button
           type="button"
           variant="outline"
-          disabled={pending}
+          disabled={isPending}
           onClick={onCancel}
         >
           Cancel
         </Button>
-        <Button type="submit" disabled={!dirty || pending}>
-          {pending ? "Saving..." : user ? "Save changes" : "Create user"}
+        <Button type="submit" disabled={!isDirty || isPending}>
+          {isPending ? "Saving..." : user ? "Save changes" : "Create user"}
         </Button>
       </div>
     </form>

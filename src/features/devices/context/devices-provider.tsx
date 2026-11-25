@@ -37,12 +37,12 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
     "all" | "available" | "in-use"
   >("all");
   const [mode, setMode] = useState<"view" | "edit" | "create" | null>(null);
-  const [deleting, setDeleting] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [detailError, setDetailError] = useState("");
   const [loadingPage, setLoadingPage] = useState<"first" | "more" | null>("first");
-  const [detailLoading, setDetailLoading] = useState(false);
+  const [isDetailLoading, setIsDetailLoading] = useState(false);
   const [next, setNext] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
   const listRequest = useRef(0);
@@ -115,16 +115,16 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
     [],
   );
 
-  const readDetail = async (id: string, refresh = false) => {
+  const readDetail = async (id: string, isRefresh = false) => {
     const request = ++detailRequest.current;
-    setDetailLoading(true);
+    setIsDetailLoading(true);
     setDetailError("");
     try {
       const result = await getDevice(id);
       if (request !== detailRequest.current) return;
       if (result.ok && result.device) {
         setSelected(result.device);
-        if (refresh) {
+        if (isRefresh) {
           setDraft({
             ...result.device,
             brand: result.device.brand ?? "",
@@ -133,7 +133,7 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
             error: "",
           });
           resetActions();
-          setDeleting(false);
+          setIsDeleting(false);
           if (mode === "create") {
             setSelectedId(result.device.id);
             setMode("view");
@@ -144,7 +144,7 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
         if (!result.ok && result.code === "not-found") {
           setSelected(null);
           resetActions();
-          setDeleting(false);
+          setIsDeleting(false);
           if (mode === "create")
             setDraft((current) => ({
               ...current,
@@ -156,7 +156,7 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
       if (request === detailRequest.current)
         setDetailError("Unable to load device details. Retry.");
     } finally {
-      if (request === detailRequest.current) setDetailLoading(false);
+      if (request === detailRequest.current) setIsDetailLoading(false);
     }
   };
 
@@ -173,27 +173,27 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
     if (isBusy()) return;
     detailRequest.current++;
     setSelectedId(null);
-    setDetailLoading(false);
+    setIsDetailLoading(false);
     setMode(null);
-    setDeleting(false);
+    setIsDeleting(false);
     setDraft(emptyDraft());
     resetActions();
     setDetailError("");
   };
 
-  const saveAction = useSaveDevice((device, creating) => {
+  const saveAction = useSaveDevice((device, isCreating) => {
     setSelected(device);
     setSelectedId(device.id);
     setDraft(emptyDraft());
     setMode("view");
-    if (creating) clearFilters();
-    setNotice(creating ? "Device created." : "Device updated.");
+    if (isCreating) clearFilters();
+    setNotice(isCreating ? "Device created." : "Device updated.");
     setDetailError("");
     reload();
   });
 
   const deleteAction = useDeleteDevice(() => {
-    setDeleting(false);
+    setIsDeleting(false);
     setMode(null);
     setSelected(null);
     setSelectedId(null);
@@ -202,10 +202,10 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
     reload();
   });
 
-  const pending = saveAction.pending || deleteAction.pending;
+  const isPending = saveAction.isPending || deleteAction.isPending;
 
-  const recoveryRequired =
-    saveAction.recoveryRequired || deleteAction.recoveryRequired;
+  const isRecoveryRequired =
+    saveAction.isRecoveryRequired || deleteAction.isRecoveryRequired;
 
   const isBusy = () => saveAction.isBusy() || deleteAction.isBusy();
 
@@ -217,8 +217,8 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
   const save = (values: Device) => {
     if (
       isBusy() ||
-      recoveryRequired ||
-      detailLoading ||
+      isRecoveryRequired ||
+      isDetailLoading ||
       (mode !== "create" && (mode !== "edit" || !selected))
     )
       return;
@@ -230,7 +230,7 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const deleteDevice = () => {
-    if (isBusy() || recoveryRequired || !selected || detailLoading) return;
+    if (isBusy() || isRecoveryRequired || !selected || isDetailLoading) return;
     setDetailError("");
     deleteAction.submit(selected);
   };
@@ -256,12 +256,12 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
         detailError: detailError || deleteAction.error?.error || "",
         saveError: saveAction.error?.error ?? "",
         fields: saveAction.error?.fields ?? {},
-        loading: loadingPage === "first",
-        loadingMore: loadingPage === "more",
-        detailLoading,
-        pending,
-        recoveryRequired,
-        hasMore: next !== null,
+        isLoading: loadingPage === "first",
+        isLoadingMore: loadingPage === "more",
+        isDetailLoading,
+        isPending,
+        isRecoveryRequired,
+        isMoreAvailable: next !== null,
         reload,
         loadMore: () => {
           if (!loadingPage && next) void readPage(next);
@@ -273,9 +273,9 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
             if (id) void readDetail(id, true);
           }
         },
-        deleting,
-        setDeleting: (value) => {
-          if (!isBusy()) setDeleting(value);
+        isDeleting,
+        setIsDeleting: (value) => {
+          if (!isBusy()) setIsDeleting(value);
         },
         draft,
         updateDraft: (values) => {
@@ -286,7 +286,7 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
           setSelectedId(device.id);
           setSelected(null);
           setMode("view");
-          setDeleting(false);
+          setIsDeleting(false);
           setDraft(emptyDraft());
           resetActions();
           setNotice("");
@@ -296,7 +296,7 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
           if (isBusy()) return;
           detailRequest.current++;
           setSelectedId(null);
-          setDetailLoading(false);
+          setIsDetailLoading(false);
           setDetailError("");
           resetActions();
           setDraft(emptyDraft());
@@ -304,7 +304,7 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
           setNotice("");
         },
         openEdit: () => {
-          if (!isBusy() && !detailLoading && !detailError && selected) {
+          if (!isBusy() && !isDetailLoading && !detailError && selected) {
             setDraft({
               ...selected,
               brand: selected.brand ?? "",
@@ -317,8 +317,8 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
           }
         },
         requestDelete: () => {
-          if (!isBusy() && !detailLoading && !detailError && selected)
-            setDeleting(true);
+          if (!isBusy() && !isDetailLoading && !detailError && selected)
+            setIsDeleting(true);
         },
         cancelForm: () => {
           if (!isBusy()) {

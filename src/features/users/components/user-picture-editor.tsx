@@ -8,7 +8,7 @@ import { useUsers } from "../context/use-users";
 export function UserPictureEditor() {
   const {
     selected,
-    pending,
+    isPending,
     pictureDraft,
     pictureProgress,
     choosePicture,
@@ -19,7 +19,9 @@ export function UserPictureEditor() {
   if (!selected) return null;
   const fileId = selected.picture_file_id;
   const saved = fileId ? profilePictureUrl(fileId) : null;
-  const preview = pictureDraft?.reloadRequired ? saved : pictureDraft?.file ?? saved;
+  const preview = pictureDraft?.isReloadRequired
+    ? saved
+    : pictureDraft?.file ?? saved;
 
   return (
     <form
@@ -37,7 +39,7 @@ export function UserPictureEditor() {
         editor={{
           label: fileId ? "Change picture" : "Add picture",
           inputLabel: "Choose profile picture",
-          disabled: pending || pictureDraft?.reloadRequired,
+          disabled: isPending || pictureDraft?.isReloadRequired,
           choosePicture,
         }}
       />
@@ -47,17 +49,17 @@ export function UserPictureEditor() {
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2 justify-end w-full border-t border-border pt-4 ">
-        {pictureDraft?.reloadRequired ? (
-          <Button type="button" size="sm" disabled={pending} onClick={() => void reloadPicture()}>
+        {pictureDraft?.isReloadRequired ? (
+          <Button type="button" size="sm" disabled={isPending} onClick={() => void reloadPicture()}>
             Reload picture
           </Button>
         ) : (
-          <Button type="submit" size="sm" disabled={pending || !pictureDraft?.file}>
+          <Button type="submit" size="sm" disabled={isPending || !pictureDraft?.file}>
             Save picture
           </Button>
         )}
-        {pictureDraft && (!pictureDraft.reloadRequired || pictureDraft.file) && (
-          <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={cancelPicture}>
+        {pictureDraft && (!pictureDraft.isReloadRequired || pictureDraft.file) && (
+          <Button type="button" size="sm" variant="ghost" disabled={isPending} onClick={cancelPicture}>
             Cancel
           </Button>
         )}

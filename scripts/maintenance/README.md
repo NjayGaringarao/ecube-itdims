@@ -22,7 +22,7 @@ The output path is the parent directory; the command creates the timestamped ZIP
 
 Each ZIP contains `manifest.json`, `users.json`, `devices.json`, `bundles.json`, and `deployment.json`. The four payload files retain the established restoration structures. The manifest records checksums, source information, rooms, record counts, and omitted data counts.
 
-The backup preserves users, devices, official bundle assignments, memberships, and deployment placements. It does not preserve original passwords, Auth sessions, historical system logs, active or resolved borrow records, file metadata, profile pictures, Storage objects, generated bundle/deployment UUIDs, or original timestamps. Active borrowing does not block a backup; the manifest records active and resolved borrow counts as omitted data, and those temporary borrowing relationships will not exist after restoration.
+The backup preserves users, devices, official bundle assignments, memberships, and deployment placements. It does not preserve original passwords, Auth sessions, historical system logs, active or resolved borrow records, pending Sticker Printing queue items or print claims, file metadata, profile pictures, Storage objects, generated bundle/deployment UUIDs, or original timestamps. Active borrowing and pending sticker work do not block a backup; those operational drafts are not modified by backup and will not exist after restoration.
 
 Restoration credentials are role defaults and affect only accounts created during a future restore:
 
@@ -56,7 +56,7 @@ npx.cmd supabase db reset
 node scripts/maintenance/restore.mjs --input "<backup.zip>"
 ```
 
-The target must contain only the seeded rooms on the first run. A retry may contain only records matching the same package and system logs produced by initial provisioning or application restoration. Missing records continue; differing, extra, unlinked, or ambiguous records stop the command.
+The target must contain only the seeded rooms on the first run. It must not contain pending Sticker Printing queue items or active print claims. A retry may contain only records matching the same package and system logs produced by initial provisioning or application restoration. Missing records continue; differing, extra, unlinked, or ambiguous records stop the command.
 
 Users and Auth accounts restore first, followed by devices, bundles/assignments, and deployments. Each record is independently transactional, while Auth and PostgreSQL cannot share one transaction. The matching-record rules make a deliberate retry safe after an interruption. Final verification compares the reconstructed state with the package while ignoring regenerated identifiers, timestamps, and audit-log IDs.
 

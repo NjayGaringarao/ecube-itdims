@@ -18,6 +18,7 @@ import {
   UserRound,
   LogOut,
   Menu,
+  Printer,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import AppBrand from "./app-brand";
@@ -29,6 +30,7 @@ const navigationItems = [
   { href: "/devices", label: "Devices", icon: Monitor },
   { href: "/bundles", label: "Bundles", icon: Boxes },
   { href: "/borrows", label: "Borrow", icon: ArrowLeftRight },
+  { href: "/sticker-printing", label: "Sticker printing", icon: Printer },
   { href: "/me", label: "My profile", icon: UserRound },
   { href: "/system-logs", label: "System logs", icon: ScrollText },
 ];

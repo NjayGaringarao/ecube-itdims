@@ -23,7 +23,7 @@ const emptyDraft = (): UserDraft => ({
   password: "",
   repeatPassword: "",
   operationId: "",
-  visible: false,
+  isVisible: false,
   error: "",
   fieldErrors: {},
 });
@@ -60,21 +60,21 @@ export function UsersProvider({ children }: { children: ReactNode }) {
   const [selected, setSelected] = useState<UserProfileRecord | null>(null);
   const [mode, setMode] = useState<"view" | "edit" | "create" | null>(null);
   const [loadingPage, setLoadingPage] = useState<"first" | "more" | null>("first");
-  const [pending, setPending] = useState(false);
+  const [isPending, setIsPending] = useState(false);
   const [listError, setListError] = useState("");
   const [actionError, setActionError] = useState("");
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
   const request = useRef(0);
   const selection = useRef(0);
-  const busy = useRef(false);
+  const isBusy = useRef(false);
   const pictureVersion = useRef(0);
   const pictureChanges = useRef(new Map<string, PictureChange>());
 
   const { resetPicture, ...picture } = useUserPicture({
     target: mode === "edit" ? selected : null,
-    busyRef: busy,
-    setPending,
+    isBusyRef: isBusy,
+    setIsPending,
     onPictureChange: updatePictureReference,
   });
 
@@ -139,7 +139,7 @@ export function UsersProvider({ children }: { children: ReactNode }) {
     }
   }
   function close() {
-    if (busy.current) return;
+    if (isBusy.current) return;
     ++selection.current;
     setDraft(emptyDraft());
     resetPicture();
@@ -147,7 +147,7 @@ export function UsersProvider({ children }: { children: ReactNode }) {
     setActionError("");
   }
   async function selectUser(user: UserProfileRecord) {
-    if (busy.current) return;
+    if (isBusy.current) return;
     const generation = ++selection.current;
     setSelected(user);
     setMode("view");
@@ -166,12 +166,12 @@ export function UsersProvider({ children }: { children: ReactNode }) {
   }
   async function mutate(
     operation: () => Promise<UserResult>,
-    creating = false,
+    isCreating = false,
   ) {
-    if (busy.current) return;
-    busy.current = true;
+    if (isBusy.current) return;
+    isBusy.current = true;
     ++selection.current;
-    setPending(true);
+    setIsPending(true);
     setActionError("");
     try {
       const result = await operation();
@@ -193,7 +193,7 @@ export function UsersProvider({ children }: { children: ReactNode }) {
       setDraft(emptyDraft());
       resetPicture();
       setMode("view");
-      if (creating) {
+      if (isCreating) {
         setQuery("");
         setRole("all");
         setStatusFilter("all");
@@ -201,14 +201,14 @@ export function UsersProvider({ children }: { children: ReactNode }) {
       setRevision((value) => value + 1);
       if (result.selfChanged) router.refresh();
     } catch {
-      const message = creating
+      const message = isCreating
         ? "The result could not be confirmed. Keep this form open and retry to reconcile the account."
         : "The result could not be confirmed. Reload the profile before retrying.";
       setDraft((current) => ({ ...current, error: message }));
       setActionError(message);
     } finally {
-      busy.current = false;
-      setPending(false);
+      isBusy.current = false;
+      setIsPending(false);
     }
   }
   function save(input: UserInput) {
@@ -244,9 +244,9 @@ export function UsersProvider({ children }: { children: ReactNode }) {
         mode,
         draft,
         ...picture,
-        pending,
-        loading: loadingPage === "first",
-        loadingMore: loadingPage === "more",
+        isPending,
+        isLoading: loadingPage === "first",
+        isLoadingMore: loadingPage === "more",
         listError,
         actionError,
         nextCursor,
@@ -271,7 +271,7 @@ export function UsersProvider({ children }: { children: ReactNode }) {
               )
             : Promise.resolve(),
         openCreate: () => {
-          if (busy.current) return;
+          if (isBusy.current) return;
           ++selection.current;
           setActionError("");
           setDraft({ ...emptyDraft(), operationId: createId() });
@@ -279,7 +279,7 @@ export function UsersProvider({ children }: { children: ReactNode }) {
           setMode("create");
         },
         openEdit: () => {
-          if (busy.current || !selected || actionError) return;
+          if (isBusy.current || !selected || actionError) return;
           ++selection.current;
           setDraft({
             ...emptyDraft(),
@@ -290,7 +290,7 @@ export function UsersProvider({ children }: { children: ReactNode }) {
           setMode("edit");
         },
         cancelForm: () => {
-          if (busy.current) return;
+          if (isBusy.current) return;
           setDraft(emptyDraft());
           resetPicture();
           setActionError("");

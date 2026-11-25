@@ -36,15 +36,15 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
   const [pageIds, setPageIds] = useState<string[]>([]);
   const selectedRef = useRef<string | null>(null);
   const [draft, setDraft] = useState<BundleDraft>(emptyDraft);
-  const [choosingUser, setChoosingUser] = useState(false);
-  const [choosingDevice, setChoosingDevice] = useState(false);
+  const [isChoosingUser, setIsChoosingUser] = useState(false);
+  const [isChoosingDevice, setIsChoosingDevice] = useState(false);
   const [userQuery, setUserQuery] = useState("");
   const [deviceQuery, setDeviceQuery] = useState("");
   const [deviceType, setDeviceType] = useState("all");
   const resetDraft = () => {
     setDraft(emptyDraft());
-    setChoosingUser(false);
-    setChoosingDevice(false);
+    setIsChoosingUser(false);
+    setIsChoosingDevice(false);
     setUserQuery("");
     setDeviceQuery("");
     setDeviceType("all");
@@ -56,9 +56,9 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
   const [userBundles, setUserBundles] = useState<UserBundle[]>([]);
   const [loadingPage, setLoadingPage] = useState<"first" | "more" | null>("first");
   const [error, setError] = useState("");
-  const [pending, setPending] = useState(false);
-  const busy = useRef(false);
-  const reconcile = useRef(false);
+  const [isPending, setIsPending] = useState(false);
+  const isBusy = useRef(false);
+  const isReconciliationRequired = useRef(false);
   const expected = useRef<string | null>(null);
   const request = useRef(0);
   const reload = useCallback(
@@ -117,7 +117,7 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
     const requests = request;
     const timer = setTimeout(() => void reload(), 250);
     const focus = () => {
-      if (!busy.current) void reload();
+      if (!isBusy.current) void reload();
     };
     window.addEventListener("focus", focus);
     return () => {
@@ -141,7 +141,7 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
   const [userFilter, setUserFilter] = useState("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mode, setMode] = useState<"view" | "edit" | "create" | null>(null);
-  const [deleting, setDeleting] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [notice, setNotice] = useState("");
   const selected =
     bundlesWithRelations.find((bundle) => bundle.id === selectedId) ?? null;
@@ -170,20 +170,20 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
     );
   });
   const persist = async (values: BundleDraft) => {
-    if (busy.current || reconcile.current) return;
-    busy.current = true;
-    setPending(true);
+    if (isBusy.current || isReconciliationRequired.current) return;
+    isBusy.current = true;
+    setIsPending(true);
     try {
       const result = await saveBundle(values, expected.current);
       if (!result.ok) {
-        reconcile.current = !!result.uncertain;
+        isReconciliationRequired.current = !!result.uncertain;
         setDraft((d) => ({ ...d, error: result.error }));
         return;
       }
       selectedRef.current = result.id;
-      const refreshed = await reload();
-      if (!refreshed) {
-        reconcile.current = true;
+      const isRefreshed = await reload();
+      if (!isRefreshed) {
+        isReconciliationRequired.current = true;
         setDraft((d) => ({
           ...d,
           error:
@@ -203,28 +203,28 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
         setUserFilter("all");
       }
     } catch {
-      reconcile.current = true;
+      isReconciliationRequired.current = true;
       setDraft((d) => ({
         ...d,
         error:
           "Result could not be confirmed. Close and refresh before retrying.",
       }));
     } finally {
-      busy.current = false;
-      setPending(false);
+      isBusy.current = false;
+      setIsPending(false);
     }
   };
   const deleteBundle = async () => {
-    if (!selected || busy.current || !expected.current) return;
-    busy.current = true;
-    setPending(true);
+    if (!selected || isBusy.current || !expected.current) return;
+    isBusy.current = true;
+    setIsPending(true);
     try {
       const result = await removeBundle(selected.id, expected.current);
       if (!result.ok) {
         setError(result.error);
         return;
       }
-      setDeleting(false);
+      setIsDeleting(false);
       setMode(null);
       setSelectedId(null);
       selectedRef.current = null;
@@ -234,8 +234,8 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
     } catch {
       setError("Result could not be confirmed. Refresh before retrying.");
     } finally {
-      busy.current = false;
-      setPending(false);
+      isBusy.current = false;
+      setIsPending(false);
     }
   };
   const linkedUsers = users.filter((user) => draft.user_ids.includes(user.id));
@@ -254,7 +254,7 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
   );
   const originalUsers = selected?.users ?? [];
   const originalDevices = selected?.devices ?? [];
-  const dirty =
+  const isDirty =
     mode === "create" ||
     (!!selected &&
       (draft.name.trim() !== selected.name ||
@@ -268,7 +268,7 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
           (id) => !originalDevices.some((device) => device.id === id),
         )));
   const close = () => {
-    if (busy.current) return;
+    if (isBusy.current) return;
     resetDraft();
     setMode(null);
     setSelectedId(null);
@@ -285,10 +285,10 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
   return (
     <BundlesContext.Provider
       value={{
-        loading: loadingPage === "first",
-        loadingMore: loadingPage === "more",
+        isLoading: loadingPage === "first",
+        isLoadingMore: loadingPage === "more",
         error,
-        pending,
+        isPending,
         reload: () => reload(),
         next,
         loadMore: () => {
@@ -303,24 +303,24 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
         deploymentFilter,
         setDeploymentFilter,
         notice,
-        deleting,
+        isDeleting,
         draft,
-        dirty,
+        isDirty,
         selectedId: mode !== null && mode !== "create" ? selectedId : null,
         linkedUsers,
         linkedDevices,
         availableUsers,
         availableDevices,
         deviceTypes: [...deviceTypes],
-        choosingUser,
-        choosingDevice,
+        isChoosingUser,
+        isChoosingDevice,
         userQuery,
         deviceQuery,
         deviceType,
         setQuery,
-        setDeleting,
-        setChoosingUser,
-        setChoosingDevice,
+        setIsDeleting,
+        setIsChoosingUser,
+        setIsChoosingDevice,
         setUserQuery,
         setDeviceQuery,
         setDeviceType,
@@ -328,7 +328,7 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
           setDraft((current) => ({ ...current, deployment_id })),
         setName: (name) => setDraft((current) => ({ ...current, name })),
         selectBundle: (bundle) => {
-          if (busy.current) return;
+          if (isBusy.current) return;
           resetDraft();
           selectedRef.current = bundle.id;
           setSelectedId(bundle.id);
@@ -336,17 +336,17 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
           setNotice("");
         },
         openCreate: () => {
-          if (busy.current) return;
+          if (isBusy.current) return;
           resetDraft();
-          reconcile.current = false;
+          isReconciliationRequired.current = false;
           expected.current = null;
           setDraft(emptyDraft());
           setMode("create");
           setNotice("");
         },
         openEdit: () => {
-          if (selected && !busy.current) {
-            reconcile.current = false;
+          if (selected && !isBusy.current) {
+            isReconciliationRequired.current = false;
             expected.current = selected.updated_at;
             resetDraft();
             setDraft({
@@ -363,13 +363,13 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
         openUserPicker: () => {
           void reload();
           setUserQuery("");
-          setChoosingUser(true);
+          setIsChoosingUser(true);
         },
         openDevicePicker: () => {
           void reload();
           setDeviceQuery("");
           setDeviceType("all");
-          setChoosingDevice(true);
+          setIsChoosingDevice(true);
         },
         addUser: (user) => {
           setDraft((current) => ({
@@ -377,7 +377,7 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
             user_ids: Array.from(new Set([...current.user_ids, user.id])),
             error: "",
           }));
-          setChoosingUser(false);
+          setIsChoosingUser(false);
         },
         removeUser: (id) =>
           setDraft((current) => ({
@@ -391,7 +391,7 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
             device_ids: Array.from(new Set([...current.device_ids, device.id])),
             error: "",
           }));
-          setChoosingDevice(false);
+          setIsChoosingDevice(false);
         },
         removeDevice: (id) => {
           if (devices.some((device) => device.id === id && device.active_borrow)) return;
@@ -406,9 +406,9 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
           setUserFilter("all");
         },
         requestDelete: () => {
-          if (selected && !busy.current) {
+          if (selected && !isBusy.current) {
             expected.current = selected.updated_at;
-            setDeleting(true);
+            setIsDeleting(true);
           }
         },
         cancelForm: () => {

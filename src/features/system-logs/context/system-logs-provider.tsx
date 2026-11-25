@@ -34,9 +34,9 @@ export const SystemLogsProvider = ({ children }: { children: ReactNode }) => {
     message: string;
   } | null>(null);
   const noticeId = useRef(0);
-  const allowed = canManage(actor.role) && deniedOwner !== actor.auth_id;
+  const isAllowed = canManage(actor.role) && deniedOwner !== actor.auth_id;
   const selectedId =
-    allowed && selection?.owner === actor.auth_id ? selection.id : null;
+    isAllowed && selection?.owner === actor.auth_id ? selection.id : null;
   const onFailure = useCallback(
     (failure: SystemLogsFailure) => {
       setNotification({ id: ++noticeId.current, message: failure.error });
@@ -88,15 +88,15 @@ export const SystemLogsProvider = ({ children }: { children: ReactNode }) => {
   return (
     <SystemLogsContext.Provider
       value={{
-        systemLogs: allowed ? list.logs : [],
-        loading: allowed && list.loading,
-        loadingMore: allowed && list.loadingMore,
-        failed: !allowed || list.failed,
-        hasMore: allowed && !!list.next,
+        systemLogs: isAllowed ? list.logs : [],
+        isLoading: isAllowed && list.isLoading,
+        isLoadingMore: isAllowed && list.isLoadingMore,
+        isFailed: !isAllowed || list.isFailed,
+        isMoreAvailable: isAllowed && !!list.next,
         loadMore: list.loadMore,
-        detailLoading: allowed && detail.loading,
+        isDetailLoading: isAllowed && detail.isLoading,
         selectedId,
-        selected: allowed ? detail.selected : null,
+        selected: isAllowed ? detail.selected : null,
         types: systemLogTypes,
         ...filters,
         setQuery: (query) => updateFilters({ query }),
@@ -109,7 +109,7 @@ export const SystemLogsProvider = ({ children }: { children: ReactNode }) => {
         },
         setSortOrder: (sortOrder) => updateFilters({ sortOrder }),
         selectSystemLog: (log) => {
-          if (!allowed) return;
+          if (!isAllowed) return;
           if (selectedId === log.id) {
             void detail.reload();
             return;

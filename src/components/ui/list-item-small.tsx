@@ -8,14 +8,11 @@ type ListItemSmallProps = {
   title: string;
   subtitle: string[] | React.ReactNode;
   onClick?: () => void;
-  onPointerDown?: React.PointerEventHandler<HTMLButtonElement>;
-  onPointerUp?: React.PointerEventHandler<HTMLButtonElement>;
-  onPointerLeave?: React.PointerEventHandler<HTMLButtonElement>;
-  onPointerCancel?: React.PointerEventHandler<HTMLButtonElement>;
   isSelected?: boolean;
+  isDisabled?: boolean;
+  ariaPressed?: boolean;
   icon?: React.ReactNode;
   annotations?: React.ReactNode;
-  indicator?: React.ReactNode;
   className?: string;
   listType?: "layout" | "modal";
 };
@@ -24,14 +21,11 @@ const ListItemSmall = ({
   title,
   subtitle,
   onClick,
-  onPointerDown,
-  onPointerUp,
-  onPointerLeave,
-  onPointerCancel,
   isSelected,
+  isDisabled,
+  ariaPressed,
   icon,
   annotations,
-  indicator,
   className,
   listType = "layout",
 }: ListItemSmallProps) => {
@@ -49,11 +43,9 @@ const ListItemSmall = ({
     >
       <button
         type="button"
+        disabled={isDisabled}
         onClick={onClick}
-        onPointerDown={onPointerDown}
-        onPointerUp={onPointerUp}
-        onPointerLeave={onPointerLeave}
-        onPointerCancel={onPointerCancel}
+        aria-pressed={ariaPressed}
         className="flex-1 flex flex-row items-center"
       >
 
@@ -97,13 +89,12 @@ const ListItemSmall = ({
       </button>
       <div className="h-full flex flex-col items-center p-2">
         {annotations && annotations}
-        {indicator ??
-          (isSelected &&
+        {isSelected &&
             (listType === "layout" ? (
               <ArrowRight className="h-6 w-6 text-foreground/70" />
             ) : (
               <div className="h-3 w-3 bg-foreground/50 mt-1 rounded-full" />
-            )))}
+            ))}
       </div>
     </div>
   );

@@ -37,9 +37,9 @@ export const DashboardProvider = ({ children }: { children: ReactNode }) => {
     message: string;
   } | null>(null);
   const noticeId = useRef(0);
-  const enabled = canManage(actor.role) && deniedOwner !== actor.auth_id;
+  const isEnabled = canManage(actor.role) && deniedOwner !== actor.auth_id;
   const selectedType =
-    enabled && selection?.owner === actor.auth_id ? selection.type : null;
+    isEnabled && selection?.owner === actor.auth_id ? selection.type : null;
   const onFailure = useCallback(
     (failure: DashboardFailure) => {
       if (failure.code === "access" || failure.code === "role-changed") {
@@ -52,7 +52,7 @@ export const DashboardProvider = ({ children }: { children: ReactNode }) => {
     },
     [actor.auth_id, router],
   );
-  const counts = useAvailableDeviceCounts(actor.auth_id, enabled, onFailure);
+  const counts = useAvailableDeviceCounts(actor.auth_id, isEnabled, onFailure);
   const read = useCallback(
     async (
       after?: string,
@@ -99,7 +99,7 @@ export const DashboardProvider = ({ children }: { children: ReactNode }) => {
     <DashboardContext.Provider
       value={{
         counts: counts.counts,
-        countsLoading: counts.loading,
+        isCountsLoading: counts.loading,
         selectedType,
         selectedDevices: devices.items,
         deviceSearch,
@@ -109,10 +109,10 @@ export const DashboardProvider = ({ children }: { children: ReactNode }) => {
             setSearch(value);
           }
         },
-        devicesLoading: devices.loading,
-        devicesLoadingMore: devices.loadingMore,
-        devicesFailed: devices.failed,
-        devicesHaveMore: !!devices.next,
+        isDevicesLoading: devices.loading,
+        isDevicesLoadingMore: devices.loadingMore,
+        isDevicesFailed: devices.failed,
+        isMoreDevicesAvailable: !!devices.next,
         loadMoreDevices: devices.loadMore,
         selectType: (type) => {
           triggerRef.current =

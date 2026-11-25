@@ -47,11 +47,11 @@ export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
   const [state, setState] = useState(initialState);
   const current = useRef(state);
   const [roomId, setRoomId] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
-  const [pending, setPending] = useState(false);
-  const busy = useRef(false);
-  const reconcile = useRef(false);
+  const [isPending, setIsPending] = useState(false);
+  const isBusy = useRef(false);
+  const isReconciliationRequired = useRef(false);
   const expected = useRef<string | null>(null);
   const request = useRef(0);
 
@@ -67,7 +67,7 @@ export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
 
   const reload = useCallback(async () => {
     const sequence = ++request.current;
-    setLoading(true);
+    setIsLoading(true);
     try {
       const result = await loadDeployment();
       if (sequence !== request.current) return false;
@@ -83,7 +83,7 @@ export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
           ? id
           : (result.state.rooms[0]?.id ?? ""),
       );
-      reconcile.current = false;
+      isReconciliationRequired.current = false;
       setError("");
       return true;
     } catch {
@@ -93,7 +93,7 @@ export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
       }
       return false;
     } finally {
-      if (sequence === request.current) setLoading(false);
+      if (sequence === request.current) setIsLoading(false);
     }
   }, [notify]);
 
@@ -101,7 +101,7 @@ export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
     const requests = request;
     const timer = setTimeout(() => void reload(), 0);
     const focus = () => {
-      if (!busy.current) void reload();
+      if (!isBusy.current) void reload();
     };
     window.addEventListener("focus", focus);
     return () => {
@@ -112,10 +112,10 @@ export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
   }, [reload]);
 
   const commit = async (action: DeploymentAction) => {
-    if (busy.current || reconcile.current)
+    if (isBusy.current || isReconciliationRequired.current)
       return "Refresh the map before retrying.";
-    busy.current = true;
-    setPending(true);
+    isBusy.current = true;
+    setIsPending(true);
     try {
       applyDeploymentAction(current.current, action);
       const data = current.current;
@@ -178,20 +178,20 @@ export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
           });
       } else return "Unsupported operation.";
       if (!result.ok) {
-        reconcile.current = !!result.uncertain;
+        isReconciliationRequired.current = !!result.uncertain;
         return result.error;
       }
       if (!(await reload())) {
-        reconcile.current = true;
+        isReconciliationRequired.current = true;
         return "Saved, but the map could not be refreshed. Close and refresh before retrying.";
       }
       return null;
     } catch {
-      reconcile.current = true;
+      isReconciliationRequired.current = true;
       return "Result could not be confirmed. Refresh before retrying.";
     } finally {
-      busy.current = false;
-      setPending(false);
+      isBusy.current = false;
+      setIsPending(false);
     }
   };
 
@@ -218,7 +218,7 @@ export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
     )
       return;
     const timer = setTimeout(() => {
-      if (!busy.current) void reload();
+      if (!isBusy.current) void reload();
     }, 0);
     return () => clearTimeout(timer);
   }, [
@@ -230,7 +230,7 @@ export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
   const editing =
     state.deployments.find((item) => item.id === editingId) ?? null;
   const close = () => {
-    if (busy.current) return;
+    if (isBusy.current) return;
     setCell(null);
     setEditingId(null);
     setDraft(emptyDraft());
@@ -247,7 +247,7 @@ export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
     const bundle = state.bundles.find(
       (item) => item.id === id && item.deployment_id === null,
     );
-    if (!bundle || busy.current) return;
+    if (!bundle || isBusy.current) return;
     expected.current = bundle.updated_at;
     setDraft((current) => ({
       ...current,
@@ -264,7 +264,7 @@ export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const openCell = (target: Cell) => {
-    if (busy.current || loading || error) return;
+    if (isBusy.current || isLoading || error) return;
     if (
       !containsCell(
         gridBounds(state.deployments.filter((item) => item.room_id === roomId)),
@@ -370,7 +370,7 @@ export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const move = async (deploymentId: string, target: Cell) => {
-    if (busy.current || loading || error) return;
+    if (isBusy.current || isLoading || error) return;
     const source = state.deployments.find((item) => item.id === deploymentId);
     if (source?.coordinate_x === target.x && source.coordinate_y === target.y)
       return;
@@ -414,14 +414,14 @@ export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
   return (
     <DeploymentContext.Provider
       value={{
-        loading,
+        isLoading,
         error,
-        pending,
+        isPending,
         reload,
         state,
         roomId,
         setRoom: (id) => {
-          if (busy.current) return;
+          if (isBusy.current) return;
           close();
           setNotification(null);
           setRoomId(id);
