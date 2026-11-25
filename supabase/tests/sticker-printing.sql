@@ -217,4 +217,29 @@ begin
   end if;
 end $$;
 
+insert into public.device (id, type, brand, model, serial_no, condition, status)
+select 'STICKER-BULK-' || i, 'MOUSE', 'Test', 'Mouse', 'SB' || i, 'GOOD', 'INVENTORY'
+from generate_series(1, 30) as i;
+
+do $$
+declare
+  workspace jsonb;
+begin
+  perform public.add_print_candidates(
+    'STICKER-IT',
+    array(select id from public.device where id like 'STICKER-BULK-%')
+  );
+  workspace := public.list_print_candidates('STICKER-IT');
+  if jsonb_array_length(workspace -> 'items') is distinct from (workspace ->> 'total')::integer
+    or workspace -> 'next' is distinct from 'null'::jsonb then
+    raise exception 'initial candidate list was truncated';
+  end if;
+
+  workspace := public.list_print_candidates('STICKER-IT', 'sticker-bulk');
+  if jsonb_array_length(workspace -> 'items') is distinct from 30
+    or workspace -> 'next' is distinct from 'null'::jsonb then
+    raise exception 'candidate search results were truncated';
+  end if;
+end $$;
+
 rollback;

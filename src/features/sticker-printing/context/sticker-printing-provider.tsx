@@ -28,7 +28,6 @@ export function StickerPrintingProvider({
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(initial);
   const [isLoading, setIsLoading] = useState(false);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -39,36 +38,19 @@ export function StickerPrintingProvider({
   const request = useRef(0);
 
   const fetchPage = useCallback(
-    (offset = 0) => {
+    () => {
       const id = ++request.current;
-      if (offset) setIsLoadingMore(true);
-      else setIsLoading(true);
+      setIsLoading(true);
       setError("");
       startTransition(async () => {
-        const result = await loadPrintCandidates(query, offset);
+        const result = await loadPrintCandidates(query);
         if (id !== request.current) return;
-        if (offset) setIsLoadingMore(false);
-        else setIsLoading(false);
+        setIsLoading(false);
         if (!result.ok) {
           setError(result.error);
           return;
         }
-        setPage((current) =>
-          offset
-            ? {
-                ...result.data,
-                items: [
-                  ...current.items,
-                  ...result.data.items.filter(
-                    (item) =>
-                      !current.items.some(
-                        (existing) => existing.device_id === item.device_id,
-                      ),
-                  ),
-                ],
-              }
-            : result.data,
-        );
+        setPage(result.data);
       });
     },
     [query],
@@ -195,12 +177,9 @@ export function StickerPrintingProvider({
     <StickerPrintingContext.Provider
       value={{
         items: page.items,
-        matching: page.matching,
         total: page.total,
-        next: page.next,
         query,
         isLoading,
-        isLoadingMore,
         isPending,
         removingId,
         error: operationError || error,
@@ -213,9 +192,6 @@ export function StickerPrintingProvider({
         reload: () => {
           setOperationError("");
           fetchPage();
-        },
-        loadMore: () => {
-          if (page.next !== null && !isLoadingMore) fetchPage(page.next);
         },
         select: (item) => setSelectedId(item.device_id),
         closeSelected: () => setSelectedId(null),

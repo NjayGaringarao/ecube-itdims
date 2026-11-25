@@ -6,7 +6,6 @@ import ListItem from "@/components/ui/list-item";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loading } from "@/components/ui/loading";
-import { LoadMoreButton } from "@/components/ui/load-more-button";
 import { loadBundles } from "@/features/bundles/actions/load-bundles";
 import { listDevices } from "@/features/devices/actions/list-devices";
 import {
@@ -67,9 +66,7 @@ export function PrintCandidateGrid() {
   const {
     items,
     isLoading,
-    isLoadingMore,
     isPending,
-    next,
     query,
     total,
     removingId,
@@ -77,7 +74,6 @@ export function PrintCandidateGrid() {
     select,
     remove,
     updateCopies,
-    loadMore,
     reload,
     setQuery,
   } = useStickerPrinting();
@@ -214,13 +210,6 @@ export function PrintCandidateGrid() {
             Clear search
           </Button>
         </div>
-      )}
-      {!isLoading && next !== null && !error && (
-        <LoadMoreButton
-          className="mx-auto mb-4 w-1/2"
-          loading={isLoadingMore}
-          onClick={loadMore}
-        />
       )}
     </>
   );

@@ -5,12 +5,9 @@ import type { PrintCandidate } from "../lib/types";
 
 export type StickerPrintingContextValue = {
   items: PrintCandidate[];
-  matching: number;
   total: number;
-  next: number | null;
   query: string;
   isLoading: boolean;
-  isLoadingMore: boolean;
   isPending: boolean;
   removingId: string | null;
   error: string;
@@ -18,7 +15,6 @@ export type StickerPrintingContextValue = {
   selected: PrintCandidate | null;
   setQuery: (value: string) => void;
   reload: () => void;
-  loadMore: () => void;
   select: (item: PrintCandidate) => void;
   closeSelected: () => void;
   remove: (deviceId: string) => void;

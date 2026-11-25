@@ -13,7 +13,6 @@ export function StickerPrintingFeed() {
   const [isClearConfirmationOpen, setIsClearConfirmationOpen] = useState(false);
   const {
     query,
-    matching,
     total,
     isPending,
     removingId,

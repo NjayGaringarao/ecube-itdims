@@ -1,9 +1,9 @@
--- Read all print candidates with search and stable newest-first pagination.
+-- Return all matching print candidates by default, in stable newest-first order.
 create function public.list_print_candidates(
   p_actor text,
   p_query text default '',
   p_offset integer default 0,
-  p_limit integer default 26
+  p_limit integer default null
 ) returns jsonb language plpgsql security definer
 set search_path = '' as $$
 begin
@@ -11,7 +11,7 @@ begin
 
   if p_query is null or length(p_query) > 120
     or p_offset is null or p_offset < 0
-    or p_limit is null or p_limit not between 1 and 101 then
+    or (p_limit is not null and p_limit not between 1 and 101) then
     raise exception 'Invalid print candidate search' using errcode = '22023';
   end if;
 
