@@ -1,6 +1,5 @@
 "use client";
 import { deviceLabel } from "@/features/shared/utils/device-label";
-import { Button } from "@/components/ui/button";
 import { Loading } from "@/components/ui/loading";
 import { Monitor } from "lucide-react";
 import { ManagementContainer } from "@/components/layout/management-container";
@@ -16,9 +15,6 @@ const DevicesManagement = () => {
     close,
     isDetailLoading,
     detailError,
-    refreshDetail,
-    isPending,
-    isRecoveryRequired,
   } = useDevices();
 
   return (
@@ -59,15 +55,6 @@ const DevicesManagement = () => {
                 <p role="alert" className="text-sm text-destructive">
                   {detailError}
                 </p>
-              )}
-              {(mode !== "create" || isRecoveryRequired) && (
-                <Button
-                  variant="outline"
-                  disabled={isPending || isDetailLoading}
-                  onClick={refreshDetail}
-                >
-                  Reload details
-                </Button>
               )}
               {mode === "view" && selected ? (
                 <DeviceProfile />

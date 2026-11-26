@@ -1,6 +1,7 @@
 "use client";
+import { useState } from "react";
 import { deviceLabel } from "@/features/shared/utils/device-label";
-import { MapPin, Plus } from "lucide-react";
+import { Download, Ellipsis, MapPin, Plus } from "lucide-react";
 import { DeviceIcon } from "@/features/shared/utils/device-icon";
 import ListItemSmall from "@/components/ui/list-item-small";
 import { Select } from "@/components/ui/select";
@@ -12,8 +13,13 @@ import { deviceTypes } from "@/features/devices/lib/types";
 import { deviceStatuses } from "@/features/devices/constant/devices";
 import { enumLabel } from "@/features/shared/utils/enum-label";
 import { useDevices } from "@/features/devices/context/use-devices";
-import { DevicesExportButton } from "./devices-export-button";
+import { cn } from "@/utils/style";
+import { Popover } from "radix-ui";
+import { Toast } from "@/components/ui/toast";
+import { downloadResponse } from "@/features/shared/utils/download-response";
 export const DevicesList = () => {
+  const [exportPending, setExportPending] = useState(false);
+  const [exportError, setExportError] = useState("");
   const {
     isLoading,
     isLoadingMore,
@@ -38,9 +44,48 @@ export const DevicesList = () => {
     openCreate,
     clearFilters,
   } = useDevices();
+
+  const exportDevices = async () => {
+    if (exportPending) return;
+    setExportPending(true);
+    setExportError("");
+    try {
+      const response = await fetch("/api/devices/export", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          query,
+          type,
+          status: statusFilter,
+          availability: availabilityFilter,
+        }),
+      });
+      if (!response.ok) {
+        const failure = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        setExportError(failure?.error ?? "Unable to export devices.");
+        return;
+      }
+
+      await downloadResponse(response, "devices.csv");
+    } catch {
+      setExportError("Unable to export devices. Please retry.");
+    } finally {
+      setExportPending(false);
+    }
+  };
+
   return (
-    <div className="relative flex h-full min-h-0 flex-col">
-      <div className="w-full shrink-0 p-4">
+    <div className="relative flex h-full min-h-0 flex-col border-r border-foreground/10">
+      {/** Header */}
+      <div
+        className={cn(
+          "absolute inset-x-0 top-0 z-10 p-4",
+          "flex flex-col gap-2",
+          "border-b border-foreground/10 bg-background/30 backdrop-blur-sm",
+        )}
+      >
         <div className="flex items-center gap-2">
           <Input
             aria-label="Search devices"
@@ -50,12 +95,37 @@ export const DevicesList = () => {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
-          <Button className="shrink-0" disabled={isPending} onClick={openCreate}>
+
+          <Button
+            className="shrink-0"
+            disabled={isPending}
+            onClick={openCreate}
+            title="Create device"
+          >
             <Plus />
-            Create device
           </Button>
+          <Button
+            type="button"
+            variant="outline"
+            aria-busy={exportPending}
+            title="Export devices into csv"
+            disabled={exportPending}
+            onClick={() => void exportDevices()}
+          >
+            <Download
+              aria-hidden
+              className={exportPending ? "motion-safe:bounce" : undefined}
+            />
+          </Button>
+          {exportError && (
+            <Toast
+              variant="error"
+              message={exportError}
+              onDismiss={() => setExportError("")}
+            />
+          )}
         </div>
-        <div className="flex flex-wrap items-center gap-2 mt-1">
+        <div className="flex flex-wrap items-center gap-2">
           <Select
             size="xs"
             className="w-auto"
@@ -99,15 +169,16 @@ export const DevicesList = () => {
             <option value="available">Available</option>
             <option value="in-use">On Use</option>
           </Select>
-          <DevicesExportButton
-            query={query}
-            type={type}
-            status={statusFilter}
-            availability={availabilityFilter}
-          />
         </div>
       </div>
-      <div className="grid min-h-0 flex-1 grid-cols-1 content-start gap-0.5 overflow-y-auto p-4 sm:grid-cols-2 lg:grid-cols-1">
+
+      {/** List */}
+      <div
+        className={cn(
+          "flex-1 min-h-0 overflow-y-auto px-4 pt-30 pb-4",
+          "grid grid-cols-1 content-start gap-0.5 sm:grid-cols-2 lg:grid-cols-1",
+        )}
+      >
         {filtered.map((device) => (
           <ListItemSmall
             key={device.id}
@@ -128,9 +199,14 @@ export const DevicesList = () => {
             onClick={() => selectDevice(device)}
           />
         ))}
-        {isLoading && <Loading label="Loading devices" className="col-span-full" />}
+        {isLoading && (
+          <Loading label="Loading devices" className="col-span-full" />
+        )}
         {error && (
-          <div role="alert" className="col-span-full p-4 text-sm text-destructive">
+          <div
+            role="alert"
+            className="col-span-full p-4 text-sm text-destructive"
+          >
             {error}{" "}
             <Button variant="outline" onClick={reload}>
               Retry

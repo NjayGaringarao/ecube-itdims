@@ -1,16 +1,21 @@
 "use client";
 
-import { Package, Plus, RobotArm, User } from "lucide-react";
+import { useState } from "react";
+import { Download, Package, Plus, RobotArm, User } from "lucide-react";
 import ListItemSmall from "@/components/ui/list-item-small";
 import { Button } from "@/components/ui/button";
 import { Loading } from "@/components/ui/loading";
 import { LoadMoreButton } from "@/components/ui/load-more-button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { Toast } from "@/components/ui/toast";
 import { useBundles } from "@/features/bundles/context/use-bundles";
-import { BundlesExportButton } from "./bundles-export-button";
+import { cn } from "@/utils/style";
+import { downloadResponse } from "@/features/shared/utils/download-response";
 
 export const BundlesList = () => {
+  const [exportPending, setExportPending] = useState(false);
+  const [exportError, setExportError] = useState("");
   const {
     next,
     loadMore,
@@ -29,9 +34,41 @@ export const BundlesList = () => {
     clearSearch,
   } = useBundles();
 
+  const exportBundles = async () => {
+    if (exportPending) return;
+    setExportPending(true);
+    setExportError("");
+    try {
+      const response = await fetch("/api/bundles/export", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query, deploymentFilter }),
+      });
+      if (!response.ok) {
+        const failure = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        setExportError(failure?.error ?? "Unable to export bundles.");
+        return;
+      }
+
+      await downloadResponse(response, "bundles.csv");
+    } catch {
+      setExportError("Unable to export bundles. Please retry.");
+    } finally {
+      setExportPending(false);
+    }
+  };
+
   return (
-    <div className="relative flex h-full min-h-0 flex-col">
-      <div className="p-4 w-full">
+    <div className="relative flex h-full min-h-0 flex-col border-r border-foreground/10">
+      <div
+        className={cn(
+          "absolute inset-x-0 top-0 z-10 p-4",
+          "flex flex-col gap-2",
+          "border-b border-foreground/10 bg-background/30 backdrop-blur-sm",
+        )}
+      >
         <div className="flex items-center gap-2">
           <Input
             aria-label="Search bundles"
@@ -41,12 +78,36 @@ export const BundlesList = () => {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
-          <Button onClick={openCreate} disabled={isPending}>
+          <Button
+            onClick={openCreate}
+            disabled={isPending}
+            title="Create bundle"
+            aria-label="Create bundle"
+          >
             <Plus />
-            Create bundle
           </Button>
+          <Button
+            type="button"
+            variant="outline"
+            aria-busy={exportPending}
+            title="Export bundles into csv"
+            disabled={exportPending}
+            onClick={() => void exportBundles()}
+          >
+            <Download
+              aria-hidden
+              className={exportPending ? "motion-safe:bounce" : undefined}
+            />
+          </Button>
+          {exportError && (
+            <Toast
+              variant="error"
+              message={exportError}
+              onDismiss={() => setExportError("")}
+            />
+          )}
         </div>
-        <div className="flex flex-wrap items-center gap-2 mt-1">
+        <div className="flex flex-wrap items-center gap-2">
           <Select
             size="xs"
             className="w-auto"
@@ -60,13 +121,14 @@ export const BundlesList = () => {
             <option value="deployed">Deployed</option>
             <option value="undeployed">Undeployed</option>
           </Select>
-          <BundlesExportButton
-            query={query}
-            deploymentFilter={deploymentFilter}
-          />
         </div>
       </div>
-      <div className="min-h-0 sm:grid grid-cols-2 lg:grid-cols-1 gap-0.5 overflow-y-auto p-4">
+      <div
+        className={cn(
+          "flex-1 min-h-0 overflow-y-auto px-4 pt-30 pb-4",
+          "grid grid-cols-1 content-start gap-0.5 sm:grid-cols-2 lg:grid-cols-1",
+        )}
+      >
         {filtered.map((bundle) => (
           <ListItemSmall
             key={bundle.id}

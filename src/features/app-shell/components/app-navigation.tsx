@@ -37,7 +37,9 @@ const navigationItems = [
 
 export function AppNavigation() {
   const actor = useActor();
-  const [logoutState, logoutAction, logoutPending] = useActionState(signOut, { error: "" });
+  const [logoutState, logoutAction, logoutPending] = useActionState(signOut, {
+    error: "",
+  });
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const visibleItems = navigationItems.filter(({ href }) =>
@@ -49,10 +51,13 @@ export function AppNavigation() {
 
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
-      <header className="flex min-h-16 shrink-0 items-center gap-4 bg-surface px-4 py-3 shadow sm:px-6">
+      <header className="flex min-h-16 shrink-0 items-center gap-4 bg-surface px-4 py-3">
         {activePage && (
           <p className="flex min-w-0 items-center gap-2 text-xl font-semibold">
-            <activePage.icon aria-hidden className="size-6 shrink-0 text-primary" />
+            <activePage.icon
+              aria-hidden
+              className="size-6 shrink-0 text-primary"
+            />
             <span className="truncate">{activePage.label}</span>
           </p>
         )}
@@ -111,7 +116,9 @@ export function AppNavigation() {
                   {logoutPending ? "Signing out…" : "Logout"}
                 </Button>
                 {logoutState.error && (
-                  <p role="alert" className="text-sm text-destructive">{logoutState.error}</p>
+                  <p role="alert" className="text-sm text-destructive">
+                    {logoutState.error}
+                  </p>
                 )}
               </form>
             </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { UserPlus } from "lucide-react";
+import { Plus } from "lucide-react";
 import ListItemSmall from "@/components/ui/list-item-small";
 import { Button } from "@/components/ui/button";
 import { Loading } from "@/components/ui/loading";
@@ -11,6 +11,7 @@ import { enumLabel } from "@/features/shared/utils/enum-label";
 import { Input } from "@/components/ui/input";
 import { useUsers } from "@/features/users/context/use-users";
 import { UserPictureThumbnail } from "./user-picture-thumbnail";
+import { cn } from "@/utils/style";
 
 export function UsersList() {
   const {
@@ -35,8 +36,14 @@ export function UsersList() {
     clearFilters: onClearFilters,
   } = useUsers();
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="w-full shrink-0 p-4">
+    <div className="relative flex h-full min-h-0 flex-col border-r border-foreground/10">
+      <div
+        className={cn(
+          "absolute inset-x-0 top-0 z-10 p-4",
+          "flex flex-col gap-2",
+          "border-b border-foreground/10 bg-background/30 backdrop-blur-sm",
+        )}
+      >
         <div className="flex items-center gap-2">
           <Input
             aria-label="Search users"
@@ -45,12 +52,17 @@ export function UsersList() {
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
           />
-          <Button className="shrink-0" disabled={isPending} onClick={onCreate}>
-            <UserPlus />
-            Create user
+          <Button
+            className="shrink-0"
+            disabled={isPending}
+            onClick={onCreate}
+            title="Create user"
+            aria-label="Create user"
+          >
+            <Plus />
           </Button>
         </div>
-        <div className="flex flex-wrap items-center gap-2 mt-1">
+        <div className="flex flex-wrap items-center gap-2">
           <Select
             size="xs"
             className="w-auto"
@@ -81,7 +93,12 @@ export function UsersList() {
           </Select>
         </div>
       </div>
-      <div className="grid min-h-0 flex-1 grid-cols-1 content-start gap-0.5 overflow-y-auto p-4 sm:grid-cols-2 lg:grid-cols-1">
+      <div
+        className={cn(
+          "flex-1 min-h-0 overflow-y-auto px-4 pt-30 pb-4",
+          "grid grid-cols-1 content-start gap-0.5 sm:grid-cols-2 lg:grid-cols-1",
+        )}
+      >
         {filtered.map((user) => (
           <ListItemSmall
             key={user.id}
@@ -90,16 +107,26 @@ export function UsersList() {
               roles.find((role) => role.id === user.role)?.type ??
               "Unknown role"
             } | ${enumLabel(user.status)}`}
-            icon={<UserPictureThumbnail key={user.picture_file_id} fileId={user.picture_file_id} />}
+            icon={
+              <UserPictureThumbnail
+                key={user.picture_file_id}
+                fileId={user.picture_file_id}
+              />
+            }
             isSelected={selectedId === user.id}
             onClick={() => {
               onSelect(user);
             }}
           />
         ))}
-        {isLoading && <Loading label="Loading users" className="col-span-full" />}
+        {isLoading && (
+          <Loading label="Loading users" className="col-span-full" />
+        )}
         {listError && (
-          <div role="alert" className="col-span-full p-4 text-sm text-destructive">
+          <div
+            role="alert"
+            className="col-span-full p-4 text-sm text-destructive"
+          >
             <p>{listError}</p>
             <Button variant="outline" onClick={retry}>
               Retry
