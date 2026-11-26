@@ -1,13 +1,4 @@
--- Allow absent date bounds for export audit records while preserving named arguments.
-drop function public.record_system_logs_export(
-  text,
-  text,
-  timestamptz,
-  timestamptz,
-  integer,
-  boolean
-);
-
+-- Append an export audit event after a filtered System Logs CSV is generated.
 create function public.record_system_logs_export(
   p_category text,
   p_sort text,
@@ -67,18 +58,8 @@ begin
 end $$;
 
 revoke all on function public.record_system_logs_export(
-  text,
-  text,
-  integer,
-  boolean,
-  timestamptz,
-  timestamptz
+  text, text, integer, boolean, timestamptz, timestamptz
 ) from public, anon, service_role;
 grant execute on function public.record_system_logs_export(
-  text,
-  text,
-  integer,
-  boolean,
-  timestamptz,
-  timestamptz
+  text, text, integer, boolean, timestamptz, timestamptz
 ) to authenticated;
