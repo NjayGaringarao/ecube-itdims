@@ -125,7 +125,7 @@ export const DevicesList = () => {
             />
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-3 md:grid-cols-4 items-center gap-2">
           <Select
             size="xs"
             className="w-auto"
