@@ -177,8 +177,8 @@ begin
       from jsonb_array_elements(p_bundles) bundle,
         lateral jsonb_array_elements_text(bundle.value->'user_ids') user_id(value)
       where not exists (
-        select 1 from jsonb_array_elements(p_users) as user_row(value)
-        where user_row.value->>'id' = user_id.value
+        select 1 from jsonb_array_elements(p_users) as payload_user(value)
+        where payload_user.value->>'id' = user_id.value
       )
     )
     or exists (
@@ -186,8 +186,8 @@ begin
       from jsonb_array_elements(p_bundles) bundle,
         lateral jsonb_array_elements_text(bundle.value->'device_ids') device_id(value)
       where not exists (
-        select 1 from jsonb_array_elements(p_devices) as device_row(value)
-        where device_row.value->>'id' = device_id.value
+        select 1 from jsonb_array_elements(p_devices) as payload_device(value)
+        where payload_device.value->>'id' = device_id.value
       )
     ) then
     raise exception 'Invalid or duplicate bundle references' using errcode = '22023';

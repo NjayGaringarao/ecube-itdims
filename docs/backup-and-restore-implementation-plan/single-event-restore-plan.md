@@ -16,7 +16,7 @@ already-matched Auth account.
 
 This plan supersedes the per-record database RPC and per-entity restore audit
 decision in the [original backup and restore plan](./backup-and-restore-implementation-plan.md).
-The implementation uses migrations 969–974, the maintenance restore command,
+The implementation uses migrations 969–972, the maintenance restore command,
 and System Logs interpretation/export.
 
 ## Goals
