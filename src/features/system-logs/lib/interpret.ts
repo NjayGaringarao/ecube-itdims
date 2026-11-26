@@ -1,4 +1,5 @@
 import { enumLabel } from "@/features/shared/utils/enum-label";
+import { systemLogCategoryLabel } from "../constant/system-logs";
 import type { LogMetadataValue, SystemLog } from "./types";
 
 type Metadata = Record<string, LogMetadataValue>;
@@ -22,6 +23,9 @@ const sourceLabels: Record<string, string> = {
   "bundles-management": "Bundles management",
   "borrow-management": "Borrow management",
   "deployment-management": "Deployment management",
+  "system-logs-export": "System Logs export",
+  "devices-export": "Devices export",
+  "bundles-export": "Bundles export",
   "sticker-printing": "Sticker printing",
   "initial-provisioning": "Initial provisioning process",
   "application-restore": "Application restore process",
@@ -402,6 +406,53 @@ export function interpretSystemLog(log: SystemLog): InterpretedSystemLog {
     if (wireCount !== null)
       details.push(`${wireCount} Wire ${wireCount === 1 ? "sticker" : "stickers"}.`);
     if (targetId) details.push(`Batch ID: ${targetId}.`);
+  } else if (log.type === "SYSTEM_LOGS_EXPORTED") {
+    const count =
+      typeof metadata.record_count === "number" &&
+      Number.isInteger(metadata.record_count) &&
+      metadata.record_count >= 0
+        ? metadata.record_count
+        : null;
+    const category = text(metadata.category);
+    const categoryLabel = category ? systemLogCategoryLabel(category) : null;
+    const searchApplied = metadata.search_applied === true;
+    complete = count !== null && !!categoryLabel;
+    summary = `${actor} exported ${count ?? "an unknown number of"} system ${count === 1 ? "log" : "logs"}${categoryLabel ? ` matching ${categoryLabel}` : ""}.`;
+    if (categoryLabel) details.push(`Activity filter: ${categoryLabel}.`);
+    if (count !== null) details.push(`${count} ${count === 1 ? "record" : "records"} exported.`);
+    if (searchApplied) details.push("A search filter was applied.");
+  } else if (
+    log.type === "DEVICES_EXPORTED" ||
+    log.type === "BUNDLES_EXPORTED"
+  ) {
+    const isDevices = log.type === "DEVICES_EXPORTED";
+    const count =
+      typeof metadata.record_count === "number" &&
+      Number.isInteger(metadata.record_count) &&
+      metadata.record_count >= 0
+        ? metadata.record_count
+        : null;
+    const filters = record(metadata.filters);
+    const searchApplied = metadata.search_applied === true;
+    const entity = isDevices ? "devices" : "bundles";
+    complete =
+      count !== null &&
+      filters !== null &&
+      typeof metadata.search_applied === "boolean";
+    summary = `${actor} exported ${count ?? "an unknown number of"} ${entity}.`;
+    if (count !== null)
+      details.push(`${count} ${count === 1 ? "record" : "records"} exported.`);
+    const filterDetails = isDevices
+      ? [
+          ["Type", text(filters?.type)],
+          ["Status", text(filters?.status)],
+          ["Availability", text(filters?.availability)],
+        ]
+      : [["Deployment", text(filters?.deploymentFilter)]];
+    filterDetails.forEach(([label, value]) => {
+      if (value) details.push(`${label} filter: ${readable(value)}.`);
+    });
+    if (searchApplied) details.push("A search filter was applied.");
   } else if (log.type.startsWith("DEPLOYMENT_")) {
     targetId = text(metadata.deployment_id);
     const oldValue = snapshot(metadata.old);

@@ -4,6 +4,7 @@ import { parseDeviceExportRecords } from "@/features/devices/lib/export-contract
 import { devicesCsv } from "@/features/devices/lib/csv";
 import type { DeviceStatus, DeviceType } from "@/features/devices/lib/types";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 
 const privateHeaders = {
   "Cache-Control": "private, no-store",
@@ -52,15 +53,15 @@ export async function POST(request: Request) {
     )
       return invalidFilters();
 
+    const typeFilter = values.type as "all" | DeviceType;
+    const statusFilter = values.status as "all" | DeviceStatus;
+    const availability = values.availability as "all" | "available" | "in-use";
     const result = await createAdminClient().rpc("export_devices", {
       p_actor: actor.id,
       p_query: values.query.trim(),
-      p_type: values.type === "all" ? undefined : (values.type as DeviceType),
-      p_status:
-        values.status === "all"
-          ? undefined
-          : (values.status as DeviceStatus),
-      p_availability: values.availability,
+      p_type: typeFilter === "all" ? undefined : typeFilter,
+      p_status: statusFilter === "all" ? undefined : statusFilter,
+      p_availability: availability,
       p_limit: 10001,
     });
     if (result.error) {
@@ -90,7 +91,28 @@ export async function POST(request: Request) {
     const date = new Intl.DateTimeFormat("en-CA", {
       timeZone: "Asia/Manila",
     }).format(new Date());
-    return new Response(devicesCsv(records), {
+    const csv = devicesCsv(records);
+    const auditClient = await createClient();
+    const { error: auditError } = await auditClient.rpc(
+      "record_inventory_export",
+      {
+        p_entity: "devices",
+        p_record_count: records.length,
+        p_search_applied: values.query.trim().length > 0,
+        p_filters: {
+          type: typeFilter,
+          status: statusFilter,
+          availability,
+        },
+      },
+    );
+    if (auditError)
+      return Response.json(
+        { error: "Unable to record the export. Please retry." },
+        { status: 500, headers: privateHeaders },
+      );
+
+    return new Response(csv, {
       headers: {
         ...privateHeaders,
         "Content-Type": "text/csv; charset=utf-8",

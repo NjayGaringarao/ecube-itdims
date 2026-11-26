@@ -30,8 +30,8 @@ export const useSystemLogsList = (
   owner: string,
   onFailure: (failure: SystemLogsFailure) => void,
 ) => {
-  const { query, type, sortOrder } = filters;
-  const key = JSON.stringify([owner, query, type, sortOrder]);
+  const { query, category, sortOrder } = filters;
+  const key = JSON.stringify([owner, query, category, sortOrder]);
   const [page, setPage] = useState<PageState>(() => emptyPage(key));
   const sequence = useRef(0);
   const isBusy = useRef(false);
@@ -52,7 +52,12 @@ export const useSystemLogsList = (
         isFailed: false,
       }));
       try {
-        const result = await listSystemLogs({ query, type, sortOrder, after });
+        const result = await listSystemLogs({
+          query,
+          category,
+          sortOrder,
+          after,
+        });
         if (request !== sequence.current) return;
         if (result.ok) {
           setPage((current) => {
@@ -97,7 +102,7 @@ export const useSystemLogsList = (
         if (request === sequence.current) isBusy.current = false;
       }
     },
-    [key, query, type, sortOrder, onFailure],
+    [key, query, category, sortOrder, onFailure],
   );
 
   useEffect(() => {

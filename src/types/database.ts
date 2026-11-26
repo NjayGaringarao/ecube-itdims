@@ -1,12 +1,26 @@
-export type Json =
-  | string
-  | number
-  | boolean
-  | null
-  | { [key: string]: Json | undefined }
-  | Json[];
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
+  graphql_public: {
+    Tables: {
+      [_ in never]: never;
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      graphql: {
+        Args: { extensions?: Json; operationName?: string; query?: string; variables?: Json };
+        Returns: Json;
+      };
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
   public: {
     Tables: {
       borrow: {
@@ -197,46 +211,6 @@ export type Database = {
           },
         ];
       };
-      sticker_print_candidate: {
-        Row: {
-          added_by: string;
-          copies: number;
-          created_at: string;
-          device_id: string;
-          updated_at: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          added_by: string;
-          copies?: number;
-          created_at?: string;
-          device_id: string;
-          updated_at?: string;
-        };
-        Update: {
-          added_by?: string;
-          copies?: number;
-          created_at?: string;
-          device_id?: string;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "sticker_print_candidate_added_by_fk";
-            columns: ["added_by"];
-            isOneToOne: false;
-            referencedRelation: "user";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "sticker_print_candidate_device_fk";
-            columns: ["device_id"];
-            isOneToOne: true;
-            referencedRelation: "device";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       file: {
         Row: {
           bucket: string;
@@ -294,6 +268,46 @@ export type Database = {
           name?: string;
         };
         Relationships: [];
+      };
+      sticker_print_candidate: {
+        Row: {
+          added_by: string;
+          copies: number;
+          created_at: string;
+          device_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          added_by: string;
+          copies?: number;
+          created_at?: string;
+          device_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          added_by?: string;
+          copies?: number;
+          created_at?: string;
+          device_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sticker_print_candidate_added_by_fk";
+            columns: ["added_by"];
+            isOneToOne: false;
+            referencedRelation: "user";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sticker_print_candidate_device_fk";
+            columns: ["device_id"];
+            isOneToOne: true;
+            referencedRelation: "device";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       system_log: {
         Row: {
@@ -398,17 +412,64 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      add_print_candidates: {
-        Args: { p_actor: string; p_devices: string[] };
-        Returns: Json;
+      add_print_candidates: { Args: { p_actor: string; p_devices: string[] }; Returns: Json };
+      available_device_counts: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          count: number;
+          type: Database["public"]["Enums"]["device_type_enum"];
+        }[];
       };
-      export_bundles: {
+      begin_me_credentials: {
         Args: {
           p_actor: string;
+          p_auth: string;
+          p_email?: string;
+          p_kind: string;
+          p_operation: string;
+        };
+        Returns: string;
+      };
+      bundle_workspace: {
+        Args: {
+          p_actor: string;
+          p_after?: string;
           p_filter?: string;
           p_limit?: number;
           p_query?: string;
+          p_selected?: string;
         };
+        Returns: Json;
+      };
+      claim_file_cleanup: { Args: { p_owner?: string }; Returns: Json };
+      clear_print_candidates: { Args: { p_actor: string }; Returns: number };
+      confirm_sticker_print: {
+        Args: { p_actor: string; p_batch: string; p_items: Json };
+        Returns: undefined;
+      };
+      create_borrow: {
+        Args: {
+          p_actor: string;
+          p_devices: string[];
+          p_id: string;
+          p_receiving: string;
+          p_source: string;
+        };
+        Returns: string;
+      };
+      create_device: { Args: { p_actor: string; p_values: Json }; Returns: undefined };
+      create_profile: {
+        Args: { p_actor: string; p_auth: string; p_operation: string; p_values: Json };
+        Returns: undefined;
+      };
+      delete_bundle: { Args: { p_actor: string; p_values: Json }; Returns: string };
+      delete_device: {
+        Args: { p_actor: string; p_id: string; p_original: Json };
+        Returns: undefined;
+      };
+      edit_placement: { Args: { p_actor: string; p_values: Json }; Returns: string };
+      export_bundles: {
+        Args: { p_actor: string; p_filter?: string; p_limit?: number; p_query?: string };
         Returns: Json;
       };
       export_devices: {
@@ -429,134 +490,24 @@ export type Database = {
           p_query?: string;
           p_sort?: string;
           p_start?: string;
-          p_type?: Database["public"]["Enums"]["system_log_type_enum"];
+          p_types?: Database["public"]["Enums"]["system_log_type_enum"][];
         };
         Returns: Json;
-      };
-      available_device_counts: {
-        Args: Record<PropertyKey, never>;
-        Returns: {
-          count: number;
-          type: Database["public"]["Enums"]["device_type_enum"];
-        }[];
-      };
-      begin_me_credentials: {
-        Args: {
-          p_actor: string;
-          p_auth: string;
-          p_email?: string;
-          p_kind: string;
-          p_operation: string;
-        };
-        Returns: string;
-      };
-      provision_user: {
-        Args: { p_auth: string; p_source: string; p_values: Json };
-        Returns: undefined;
-      };
-      restore_application: {
-        Args: {
-          p_bundles: Json;
-          p_deployments: Json;
-          p_devices: Json;
-          p_package_fingerprint: string;
-          p_rooms: Json;
-          p_users: Json;
-        };
-        Returns: Json;
-      };
-      search_active_borrow: {
-        Args: Record<PropertyKey, never>;
-        Returns: Json;
-      };
-      list_borrowable_devices: {
-        Args: { p_source: string | null };
-        Returns: Json;
-      };
-      search_bundles: {
-        Args: {
-          p_query: string;
-          p_include_unallocated: boolean;
-          p_require_eligible_devices: boolean;
-        };
-        Returns: Json;
-      };
-      bundle_workspace: {
-        Args: {
-          p_actor: string;
-          p_after?: string;
-          p_filter?: string;
-          p_limit?: number;
-          p_query?: string;
-          p_selected?: string;
-        };
-        Returns: Json;
-      };
-      claim_file_cleanup: { Args: { p_owner?: string }; Returns: Json };
-      clear_print_candidates: {
-        Args: { p_actor: string };
-        Returns: number;
-      };
-      confirm_sticker_print: {
-        Args: { p_actor: string; p_batch: string; p_items: Json };
-        Returns: undefined;
-      };
-      create_borrow: {
-        Args: {
-          p_actor: string;
-          p_devices: string[];
-          p_id: string;
-          p_receiving: string;
-          p_source: string | null;
-        };
-        Returns: string;
-      };
-      create_device: {
-        Args: { p_actor: string; p_values: Json };
-        Returns: undefined;
-      };
-      create_profile: {
-        Args: {
-          p_actor: string;
-          p_auth: string;
-          p_operation: string;
-          p_values: Json;
-        };
-        Returns: undefined;
-      };
-      delete_bundle: {
-        Args: { p_actor: string; p_values: Json };
-        Returns: string;
-      };
-      delete_device: {
-        Args: { p_actor: string; p_id: string; p_original: Json };
-        Returns: undefined;
-      };
-      edit_placement: {
-        Args: { p_actor: string; p_values: Json };
-        Returns: string;
       };
       finish_file_cleanup: {
         Args: { p_deleted: boolean; p_id: string; p_token: string };
         Returns: undefined;
       };
       finish_me_credentials: {
-        Args: {
-          p_actor: string;
-          p_auth: string;
-          p_operation: string;
-          p_state: string;
-        };
+        Args: { p_actor: string; p_auth: string; p_operation: string; p_state: string };
         Returns: undefined;
       };
       get_file_upload: {
         Args: { p_actor: string; p_auth: string; p_id: string; p_managed?: boolean };
         Returns: Json;
       };
-      get_my_bundle_room_map: {
-        Args: { p_bundle_id: string };
-        Returns: Json;
-      };
+      get_my_bundle_room_map: { Args: { p_bundle_id: string }; Returns: Json };
+      list_borrowable_devices: { Args: { p_source: string }; Returns: Json };
       list_devices: {
         Args: {
           p_after?: string;
@@ -578,15 +529,6 @@ export type Database = {
           type: Database["public"]["Enums"]["device_type_enum"];
         }[];
       };
-      list_print_candidates: {
-        Args: {
-          p_actor: string;
-          p_limit?: number;
-          p_offset?: number;
-          p_query?: string;
-        };
-        Returns: Json;
-      };
       list_my_bundles: {
         Args: { p_after?: string; p_limit?: number };
         Returns: {
@@ -598,6 +540,10 @@ export type Database = {
           name: string;
         }[];
       };
+      list_print_candidates: {
+        Args: { p_actor: string; p_limit?: number; p_offset?: number; p_query?: string };
+        Returns: Json;
+      };
       list_system_logs: {
         Args: {
           p_after_at?: string;
@@ -605,7 +551,7 @@ export type Database = {
           p_limit?: number;
           p_query?: string;
           p_sort?: string;
-          p_type?: Database["public"]["Enums"]["system_log_type_enum"];
+          p_types?: Database["public"]["Enums"]["system_log_type_enum"][];
         };
         Returns: {
           created_at: string;
@@ -633,29 +579,18 @@ export type Database = {
         Returns: {
           id: string;
           name: string;
-          picture_file_id: string | null;
+          picture_file_id: string;
           role: Database["public"]["Enums"]["role_enum"];
           status: Database["public"]["Enums"]["user_status_enum"];
           username: string;
         }[];
       };
       log_credentials: {
-        Args: {
-          p_actor: string;
-          p_id: string;
-          p_kind: string;
-          p_operation: string;
-        };
+        Args: { p_actor: string; p_id: string; p_kind: string; p_operation: string };
         Returns: undefined;
       };
-      move_deployment: {
-        Args: { p_actor: string; p_values: Json };
-        Returns: string;
-      };
-      place_bundle: {
-        Args: { p_actor: string; p_values: Json };
-        Returns: string;
-      };
+      move_deployment: { Args: { p_actor: string; p_values: Json }; Returns: string };
+      place_bundle: { Args: { p_actor: string; p_values: Json }; Returns: string };
       prepare_file_upload: {
         Args: {
           p_actor: string;
@@ -669,14 +604,32 @@ export type Database = {
         };
         Returns: Json;
       };
-      recover_user_provision: {
-        Args: { p_actor: string; p_operation: string };
-        Returns: string;
+      provision_user: {
+        Args: { p_auth: string; p_source: string; p_values: Json };
+        Returns: undefined;
       };
-      remove_bundle_deployment: {
-        Args: { p_actor: string; p_values: Json };
-        Returns: string;
+      record_inventory_export: {
+        Args: {
+          p_entity: string;
+          p_filters: Json;
+          p_record_count: number;
+          p_search_applied: boolean;
+        };
+        Returns: undefined;
       };
+      record_system_logs_export: {
+        Args: {
+          p_category: string;
+          p_end?: string;
+          p_record_count: number;
+          p_search_applied: boolean;
+          p_sort: string;
+          p_start?: string;
+        };
+        Returns: undefined;
+      };
+      recover_user_provision: { Args: { p_actor: string; p_operation: string }; Returns: string };
+      remove_bundle_deployment: { Args: { p_actor: string; p_values: Json }; Returns: string };
       remove_print_candidates: {
         Args: { p_actor: string; p_devices: string[] };
         Returns: string[];
@@ -686,24 +639,26 @@ export type Database = {
           p_actor: string;
           p_auth: string;
           p_operation: string;
-          p_original: string | null;
+          p_original: string;
           p_target: string;
           p_upload: string;
           p_verified: Json;
         };
         Returns: string;
       };
-      resolve_borrow: {
+      resolve_borrow: { Args: { p_actor: string; p_id: string }; Returns: string };
+      restore_application: {
         Args: {
-          p_actor: string;
-          p_id: string;
+          p_bundles: Json;
+          p_deployments: Json;
+          p_devices: Json;
+          p_package_fingerprint: string;
+          p_rooms: Json;
+          p_users: Json;
         };
-        Returns: string;
+        Returns: Json;
       };
-      save_bundle: {
-        Args: { p_actor: string; p_values: Json };
-        Returns: string;
-      };
+      save_bundle: { Args: { p_actor: string; p_values: Json }; Returns: string };
       save_me_profile: {
         Args: {
           p_actor: string;
@@ -717,6 +672,15 @@ export type Database = {
         };
         Returns: undefined;
       };
+      search_active_borrow: { Args: Record<PropertyKey, never>; Returns: Json };
+      search_bundles: {
+        Args: {
+          p_include_unallocated: boolean;
+          p_query: string;
+          p_require_eligible_devices: boolean;
+        };
+        Returns: Json;
+      };
       set_file_upload_expiry: {
         Args: {
           p_actor: string;
@@ -727,17 +691,9 @@ export type Database = {
         };
         Returns: undefined;
       };
-      swap_deployments: {
-        Args: { p_actor: string; p_values: Json };
-        Returns: string;
-      };
+      swap_deployments: { Args: { p_actor: string; p_values: Json }; Returns: string };
       update_device: {
-        Args: {
-          p_actor: string;
-          p_id: string;
-          p_original: Json;
-          p_values: Json;
-        };
+        Args: { p_actor: string; p_id: string; p_original: Json; p_values: Json };
         Returns: undefined;
       };
       update_print_candidate_copies: {
@@ -789,8 +745,11 @@ export type Database = {
         | "DEPLOYMENT_CREATED"
         | "DEPLOYMENT_UPDATED"
         | "DEPLOYMENT_DELETED"
+        | "STICKER_BATCH_PRINTED"
         | "SYSTEM_RESTORED"
-        | "STICKER_BATCH_PRINTED";
+        | "SYSTEM_LOGS_EXPORTED"
+        | "DEVICES_EXPORTED"
+        | "BUNDLES_EXPORTED";
       user_status_enum: "ACTIVE" | "INACTIVE";
     };
     CompositeTypes: {
@@ -801,34 +760,27 @@ export type Database = {
 
 type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<
-  keyof Database,
-  "public"
->];
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
       Row: infer R;
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
         Row: infer R;
       }
       ? R
@@ -839,14 +791,12 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Insert: infer I;
     }
@@ -864,14 +814,12 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Update: infer U;
     }
@@ -889,14 +837,12 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
-> = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
@@ -906,20 +852,21 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
-> = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
     ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
     : never;
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {
       deployment_type_enum: ["WORKSTATION", "NETWORK"],
@@ -956,8 +903,11 @@ export const Constants = {
         "DEPLOYMENT_CREATED",
         "DEPLOYMENT_UPDATED",
         "DEPLOYMENT_DELETED",
-        "SYSTEM_RESTORED",
         "STICKER_BATCH_PRINTED",
+        "SYSTEM_RESTORED",
+        "SYSTEM_LOGS_EXPORTED",
+        "DEVICES_EXPORTED",
+        "BUNDLES_EXPORTED",
       ],
       user_status_enum: ["ACTIVE", "INACTIVE"],
     },

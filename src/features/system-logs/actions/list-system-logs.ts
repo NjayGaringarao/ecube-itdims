@@ -1,7 +1,11 @@
 "use server";
 import { createClient } from "@/lib/supabase/server";
 import { systemLogsManager, systemLogsFailure } from "../lib/server/access";
-import { systemLogFromRow, validSystemLogsQuery } from "../lib/contracts";
+import {
+  systemLogFromRow,
+  systemLogTypesForQuery,
+  validSystemLogsQuery,
+} from "../lib/contracts";
 import type { SystemLogsPage, SystemLogsQuery } from "../lib/contracts";
 
 export const listSystemLogs = async (
@@ -13,7 +17,7 @@ export const listSystemLogs = async (
     const client = await createClient();
     const { data, error } = await client.rpc("list_system_logs", {
       p_query: input.query.trim(),
-      p_type: input.type === "all" ? undefined : input.type,
+      p_types: systemLogTypesForQuery(input.category),
       p_sort: input.sortOrder,
       p_after_at: input.after?.createdAt,
       p_after_id: input.after?.id,

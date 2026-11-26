@@ -12,11 +12,13 @@ import type { SystemLogsQuery } from "../lib/contracts";
 type Props = Omit<SystemLogsQuery, "after"> & {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onSuccess: () => void;
 };
 
 export function SystemLogsExportDialog({
   open,
   onOpenChange,
+  onSuccess,
   ...filters
 }: Props) {
   const [startDate, setStartDate] = useState("");
@@ -42,6 +44,7 @@ export function SystemLogsExportDialog({
         setError(failure?.error ?? "Unable to export system logs.");
         return;
       }
+      onSuccess();
       await downloadResponse(response, "system-logs.csv");
       setError("");
       onOpenChange(false);
@@ -101,7 +104,7 @@ export function SystemLogsExportDialog({
           </div>
         </div>
         <p className="text-xs text-muted-foreground">
-          Leave both dates empty to export all records matching the current search and event filter.
+          Leave both dates empty to export all records matching the current search and activity filter.
         </p>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <div className="flex justify-end gap-2">

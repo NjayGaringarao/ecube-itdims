@@ -10,7 +10,10 @@ import {
 import { useRouter } from "next/navigation";
 import { useActor } from "@/features/app-shell/context/use-actor";
 import { canManage } from "@/features/app-shell/lib/access";
-import { systemLogTypes } from "../constant/system-logs";
+import {
+  isSystemLogCategory,
+  systemLogCategories,
+} from "../constant/system-logs";
 import { useSystemLogsList } from "../hooks/use-system-logs-list";
 import { useSystemLogDetail } from "../hooks/use-system-log-detail";
 import type { SystemLogsFailure, SystemLogsQuery } from "../lib/contracts";
@@ -21,7 +24,7 @@ export const SystemLogsProvider = ({ children }: { children: ReactNode }) => {
   const router = useRouter();
   const [filters, setFilters] = useState<Omit<SystemLogsQuery, "after">>({
     query: "",
-    type: "all",
+    category: "all",
     sortOrder: "date-desc",
   });
   const [selection, setSelection] = useState<{
@@ -94,18 +97,16 @@ export const SystemLogsProvider = ({ children }: { children: ReactNode }) => {
         isFailed: !isAllowed || list.isFailed,
         isMoreAvailable: isAllowed && !!list.next,
         loadMore: list.loadMore,
+        refreshSystemLogs: list.reload,
         isDetailLoading: isAllowed && detail.isLoading,
         selectedId,
         selected: isAllowed ? detail.selected : null,
-        types: systemLogTypes,
+        categories: systemLogCategories,
         ...filters,
         setQuery: (query) => updateFilters({ query }),
-        setType: (value) => {
-          const type =
-            value === "all"
-              ? "all"
-              : systemLogTypes.find((item) => item === value);
-          if (type) updateFilters({ type });
+        setCategory: (value) => {
+          if (value === "all" || isSystemLogCategory(value))
+            updateFilters({ category: value });
         },
         setSortOrder: (sortOrder) => updateFilters({ sortOrder }),
         selectSystemLog: (log) => {
@@ -118,7 +119,11 @@ export const SystemLogsProvider = ({ children }: { children: ReactNode }) => {
           setSelection({ owner: actor.auth_id, id: log.id });
         },
         clearFilters: () =>
-          updateFilters({ query: "", type: "all", sortOrder: "date-desc" }),
+          updateFilters({
+            query: "",
+            category: "all",
+            sortOrder: "date-desc",
+          }),
         close,
         notification,
         dismissNotification: (id) =>

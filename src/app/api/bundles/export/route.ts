@@ -1,5 +1,6 @@
 import { inventoryManager } from "@/features/shared/lib/server/inventory";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import { parseBundleExportRecords } from "@/features/bundles/lib/export-contract";
 import { bundlesCsv } from "@/features/bundles/lib/csv";
 
@@ -44,10 +45,14 @@ export async function POST(request: Request) {
     )
       return invalidFilters();
 
+    const deploymentFilter = values.deploymentFilter as
+      | "all"
+      | "deployed"
+      | "undeployed";
     const result = await createAdminClient().rpc("export_bundles", {
       p_actor: actor.id,
       p_query: values.query.trim(),
-      p_filter: values.deploymentFilter,
+      p_filter: deploymentFilter,
       p_limit: 10001,
     });
     if (result.error) {
@@ -77,7 +82,24 @@ export async function POST(request: Request) {
     const date = new Intl.DateTimeFormat("en-CA", {
       timeZone: "Asia/Manila",
     }).format(new Date());
-    return new Response(bundlesCsv(records), {
+    const csv = bundlesCsv(records);
+    const auditClient = await createClient();
+    const { error: auditError } = await auditClient.rpc(
+      "record_inventory_export",
+      {
+        p_entity: "bundles",
+        p_record_count: records.length,
+        p_search_applied: values.query.trim().length > 0,
+        p_filters: { deploymentFilter },
+      },
+    );
+    if (auditError)
+      return Response.json(
+        { error: "Unable to record the export. Please retry." },
+        { status: 500, headers: privateHeaders },
+      );
+
+    return new Response(csv, {
       headers: {
         ...privateHeaders,
         "Content-Type": "text/csv; charset=utf-8",

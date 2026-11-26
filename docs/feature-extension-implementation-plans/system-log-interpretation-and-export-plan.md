@@ -2,6 +2,8 @@
 
 Status — Implemented.
 
+The approved activity-filter and export-audit follow-up adds grouped filters and records successful System Logs CSV exports as `SYSTEM_LOGS_EXPORTED`, plus Devices and Bundles CSV exports as `DEVICES_EXPORTED` and `BUNDLES_EXPORTED`. Search text is not retained in event metadata.
+
 Turn persisted system-log metadata into stable, readable English for the System Logs workspace and for manager-only exports. Preserve the structured metadata as the audit source of truth, enrich future audit events with historical display labels, and keep interpretation in application code rather than embedding prose in database triggers.
 
 ## Goals
@@ -29,6 +31,7 @@ The System Logs feature reads persisted `public.system_log` records with manager
 - `BORROW_CREATED` and `BORROW_RESOLVED`
 - `BUNDLE_CREATED`, `BUNDLE_UPDATED`, and `BUNDLE_DELETED`
 - `DEPLOYMENT_CREATED`, `DEPLOYMENT_UPDATED`, and `DEPLOYMENT_DELETED`
+- `SYSTEM_RESTORED`, `STICKER_BATCH_PRINTED`, `SYSTEM_LOGS_EXPORTED`, `DEVICES_EXPORTED`, and `BUNDLES_EXPORTED`
 
 Existing producers preserve identifiers and before/after values, but attribution normally contains only `actor_id`. Deployment snapshots contain `room_id` without the room name. Borrow events contain source and receiving bundle IDs without names or member snapshots. Bundle membership snapshots contain user IDs without names.
 
@@ -448,7 +451,7 @@ Set an explicit initial maximum of 10,000 records. If more records match, reject
 - Set `Cache-Control: private, no-store` and `X-Content-Type-Options: nosniff`.
 - Do not include raw metadata, secrets, or credential material.
 
-Exporting logs does not create a new audit event in this scope. Add export auditing only through a separately approved event type and retention policy.
+Successful System Logs, Devices, and Bundles CSV responses are preceded by one authenticated, manager-checked event (`SYSTEM_LOGS_EXPORTED`, `DEVICES_EXPORTED`, or `BUNDLES_EXPORTED`). Failed or over-limit exports are not recorded as successful exports. Event metadata contains the row count, relevant category or filters, and whether search was applied, but not the search text or exported row contents.
 
 ## Database implementation
 
@@ -488,7 +491,7 @@ Do not couple shared UI primitives to the System Logs context. The export dialog
 
 ### Interpreter tests
 
-- Cover all 15 event types.
+- Cover all supported event types.
 - Cover human actors, every system source, null actors, and unknown sources.
 - Cover one, multiple, and zero members on both sides of a borrow.
 - Cover unallocated inventory and malformed borrow records without bundle names.
@@ -515,7 +518,7 @@ Do not couple shared UI primitives to the System Logs context. The export dialog
 
 - Deny anonymous, inactive, Team Leader, and Agent requests.
 - Allow active IT and Executive users.
-- Verify search, event type, sort, Manila date boundaries, and the 10,000-record limit.
+- Verify search, activity category, sort, Manila date boundaries, and the 10,000-record limit.
 - Verify export includes records beyond the first UI page.
 - Verify headers, filename, encoding, quoting, line breaks, and formula-injection protection.
 - Verify malformed historical metadata produces a safe fallback row instead of aborting the file.

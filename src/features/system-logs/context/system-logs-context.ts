@@ -2,6 +2,7 @@
 
 import { createContext } from "react";
 import type { SystemLog } from "@/features/system-logs/lib/types";
+import type { SystemLogCategory } from "@/features/system-logs/constant/system-logs";
 import type { SystemLogsQuery } from "../lib/contracts";
 
 export type SystemLogsContextValue = {
@@ -11,16 +12,17 @@ export type SystemLogsContextValue = {
   isFailed: boolean;
   isMoreAvailable: boolean;
   loadMore: () => void;
+  refreshSystemLogs: () => void;
   isDetailLoading: boolean;
-  types: readonly string[];
+  categories: readonly { value: SystemLogCategory; label: string }[];
   query: string;
-  type: SystemLogsQuery["type"];
+  category: SystemLogsQuery["category"];
   sortOrder: SystemLogsQuery["sortOrder"];
   setSortOrder: (value: SystemLogsQuery["sortOrder"]) => void;
   selectedId: string | null;
   selected: SystemLog | null;
   setQuery: (value: string) => void;
-  setType: (value: string) => void;
+  setCategory: (value: string) => void;
   selectSystemLog: (log: SystemLog) => void;
   clearFilters: () => void;
   close: () => void;

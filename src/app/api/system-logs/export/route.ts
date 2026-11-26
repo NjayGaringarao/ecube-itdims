@@ -1,10 +1,12 @@
 import type { Tables } from "@/types/database";
 import { systemLogsManager } from "@/features/system-logs/lib/server/access";
 import { createClient } from "@/lib/supabase/server";
-import { systemLogTypes } from "@/features/system-logs/constant/system-logs";
+import {
+  isSystemLogCategory,
+  systemLogCategoryTypes,
+} from "@/features/system-logs/constant/system-logs";
 import { systemLogFromRow } from "@/features/system-logs/lib/contracts";
 import { systemLogsCsv } from "@/features/system-logs/lib/csv";
-import type { SystemLogType } from "@/features/system-logs/lib/types";
 
 const privateHeaders = {
   "Cache-Control": "private, no-store",
@@ -44,13 +46,15 @@ export async function POST(request: Request) {
     const values = input as Record<string, unknown>;
     if (
       Object.keys(values).some(
-        (key) => !["query", "type", "sortOrder", "startDate", "endDate"].includes(key),
+        (key) =>
+          !["query", "category", "sortOrder", "startDate", "endDate"].includes(
+            key,
+          ),
       ) ||
       typeof values.query !== "string" ||
       values.query.length > 120 ||
-      typeof values.type !== "string" ||
-      (values.type !== "all" &&
-        !systemLogTypes.includes(values.type as SystemLogType)) ||
+      (values.category !== "all" &&
+        !isSystemLogCategory(values.category)) ||
       !["date-desc", "date-asc"].includes(String(values.sortOrder))
     )
       return Response.json(
@@ -58,6 +62,7 @@ export async function POST(request: Request) {
         { status: 400, headers: privateHeaders },
       );
 
+    const category = values.category === "all" ? "all" : values.category;
     const start = dateBoundary(values.startDate);
     const end = dateBoundary(values.endDate, true);
     if (
@@ -73,8 +78,8 @@ export async function POST(request: Request) {
     const client = await createClient();
     const result = await client.rpc("export_system_logs", {
       p_query: values.query.trim(),
-      p_type:
-        values.type === "all" ? undefined : (values.type as SystemLogType),
+      p_types:
+        category === "all" ? undefined : [...systemLogCategoryTypes[category]],
       p_sort: String(values.sortOrder),
       p_start: start ?? undefined,
       p_end: end ?? undefined,
@@ -94,10 +99,28 @@ export async function POST(request: Request) {
     const logs = result.data.map((row) =>
       systemLogFromRow(row as Tables<"system_log">),
     );
+    const csv = systemLogsCsv(logs);
+    const { error: auditError } = await client.rpc(
+      "record_system_logs_export",
+      {
+        p_category: category,
+        p_sort: String(values.sortOrder),
+        p_start: start ?? undefined,
+        p_end: end ?? undefined,
+        p_record_count: logs.length,
+        p_search_applied: values.query.trim().length > 0,
+      },
+    );
+    if (auditError)
+      return Response.json(
+        { error: "Unable to record the export. Please retry." },
+        { status: 500, headers: privateHeaders },
+      );
+
     const date = new Intl.DateTimeFormat("en-CA", {
       timeZone: "Asia/Manila",
     }).format(new Date());
-    return new Response(systemLogsCsv(logs), {
+    return new Response(csv, {
       headers: {
         ...privateHeaders,
         "Content-Type": "text/csv; charset=utf-8",

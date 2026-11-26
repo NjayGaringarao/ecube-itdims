@@ -1,13 +1,21 @@
 import { uuidPattern } from "@/constants/regex";
-import { systemLogTypes } from "../constant/system-logs";
+import {
+  isSystemLogCategory,
+  systemLogCategoryTypes,
+} from "../constant/system-logs";
 import type { Tables } from "@/types/database";
-import type { LogMetadataValue, SystemLog, SystemLogType } from "./types";
+import type {
+  LogMetadataValue,
+  SystemLog,
+  SystemLogCategory,
+  SystemLogType,
+} from "./types";
 
 export type SystemLogsSort = "date-desc" | "date-asc";
 export type SystemLogsCursor = { createdAt: string; id: string };
 export type SystemLogsQuery = {
   query: string;
-  type: "all" | SystemLogType;
+  category: "all" | SystemLogCategory;
   sortOrder: SystemLogsSort;
   after?: SystemLogsCursor;
 };
@@ -25,12 +33,12 @@ export const validSystemLogsQuery = (input: SystemLogsQuery) => {
   if (!input || typeof input !== "object" || Array.isArray(input)) return false;
   if (
     Object.keys(input).some(
-      (key) => !["query", "type", "sortOrder", "after"].includes(key),
+      (key) => !["query", "category", "sortOrder", "after"].includes(key),
     )
   )
     return false;
   if (typeof input.query !== "string" || input.query.length > 120) return false;
-  if (input.type !== "all" && !systemLogTypes.includes(input.type))
+  if (input.category !== "all" && !isSystemLogCategory(input.category))
     return false;
   if (!["date-desc", "date-asc"].includes(input.sortOrder)) return false;
   if (input.after !== undefined) {
@@ -50,6 +58,11 @@ export const validSystemLogsQuery = (input: SystemLogsQuery) => {
   }
   return true;
 };
+
+export const systemLogTypesForQuery = (
+  category: SystemLogsQuery["category"],
+): SystemLogType[] | undefined =>
+  category === "all" ? undefined : [...systemLogCategoryTypes[category]];
 
 const isMetadataValue = (value: unknown): value is LogMetadataValue =>
   value === null ||

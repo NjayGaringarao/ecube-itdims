@@ -26,18 +26,19 @@ export const SystemLogsFeed = () => {
     isFailed,
     isMoreAvailable,
     loadMore,
-    types,
+    refreshSystemLogs,
+    categories,
     query,
-    type,
+    category,
     sortOrder,
     setSortOrder,
     selectedId,
     setQuery,
-    setType,
+    setCategory,
     selectSystemLog,
     clearFilters,
   } = useSystemLogs();
-  const hasActiveFilters = query.trim().length > 0 || type !== "all";
+  const hasActiveFilters = query.trim().length > 0 || category !== "all";
 
   return (
     <section
@@ -72,17 +73,17 @@ export const SystemLogsFeed = () => {
 
         <div className="-mt-2 flex flex-wrap items-center gap-2 lg:contents">
           <Select
-            id="log-type"
-            aria-label="Filter by event type"
+            id="log-category"
+            aria-label="Filter by activity"
             size="xs"
             className="w-auto lg:col-start-2 lg:row-start-1 lg:h-9 lg:px-3 lg:py-1 lg:text-sm"
-            value={type}
-            onChange={(event) => setType(event.target.value)}
+            value={category}
+            onChange={(event) => setCategory(event.target.value)}
           >
-            <option value="all">All events</option>
-            {types.map((value) => (
+            <option value="all">All activities</option>
+            {categories.map(({ value, label }) => (
               <option key={value} value={value}>
-                {logTypeLabel(value)}
+                {label}
               </option>
             ))}
           </Select>
@@ -107,8 +108,9 @@ export const SystemLogsFeed = () => {
         open={exportOpen}
         onOpenChange={setExportOpen}
         query={query}
-        type={type}
+        category={category}
         sortOrder={sortOrder}
+        onSuccess={refreshSystemLogs}
       />
 
       {systemLogs.length > 0 && (
@@ -181,7 +183,7 @@ export const SystemLogsFeed = () => {
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
             {hasActiveFilters
-              ? "Try another search or event type."
+              ? "Try another search or activity."
               : "Recorded system activity will appear here."}
           </p>
           {hasActiveFilters && (
