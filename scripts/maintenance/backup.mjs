@@ -160,6 +160,20 @@ try {
   throw error;
 }
 
+const { error: auditError } = await client.rpc("record_application_backup", {
+  p_counts: {
+    users: manifest.files["users.json"].records,
+    devices: manifest.files["devices.json"].records,
+    bundles: manifest.files["bundles.json"].records,
+    deployments: manifest.files["deployment.json"].records,
+  },
+  p_omitted: manifest.omitted,
+});
+if (auditError)
+  throw new Error(
+    `Backup created at ${target}, but its audit event could not be recorded. Verify the System Logs before retrying.`,
+  );
+
 console.log(`Backup created: ${target}`);
 console.log(
   `Records: ${manifest.files["users.json"].records} users, ${manifest.files["devices.json"].records} devices, ${manifest.files["bundles.json"].records} bundles, ${manifest.files["deployment.json"].records} deployments.`,

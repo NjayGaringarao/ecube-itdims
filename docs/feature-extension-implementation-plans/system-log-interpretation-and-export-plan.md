@@ -2,7 +2,7 @@
 
 Status — Implemented.
 
-The approved activity-filter and export-audit follow-up adds grouped filters and records successful System Logs CSV exports as `SYSTEM_LOGS_EXPORTED`, plus Devices and Bundles CSV exports as `DEVICES_EXPORTED` and `BUNDLES_EXPORTED`. Search text is not retained in event metadata.
+The approved activity-filter and export-audit follow-up adds grouped filters and records successful System Logs CSV exports as `SYSTEM_LOGS_EXPORTED`, Devices and Bundles CSV exports as `DEVICES_EXPORTED` and `BUNDLES_EXPORTED`, and successful local reconstruction backups as `APPLICATION_BACKED_UP`. Search text and backup paths are not retained in event metadata.
 
 Turn persisted system-log metadata into stable, readable English for the System Logs workspace and for manager-only exports. Preserve the structured metadata as the audit source of truth, enrich future audit events with historical display labels, and keep interpretation in application code rather than embedding prose in database triggers.
 
@@ -31,7 +31,7 @@ The System Logs feature reads persisted `public.system_log` records with manager
 - `BORROW_CREATED` and `BORROW_RESOLVED`
 - `BUNDLE_CREATED`, `BUNDLE_UPDATED`, and `BUNDLE_DELETED`
 - `DEPLOYMENT_CREATED`, `DEPLOYMENT_UPDATED`, and `DEPLOYMENT_DELETED`
-- `SYSTEM_RESTORED`, `STICKER_BATCH_PRINTED`, `SYSTEM_LOGS_EXPORTED`, `DEVICES_EXPORTED`, and `BUNDLES_EXPORTED`
+- `SYSTEM_RESTORED`, `STICKER_BATCH_PRINTED`, `SYSTEM_LOGS_EXPORTED`, `DEVICES_EXPORTED`, `BUNDLES_EXPORTED`, and `APPLICATION_BACKED_UP`
 
 Existing producers preserve identifiers and before/after values, but attribution normally contains only `actor_id`. Deployment snapshots contain `room_id` without the room name. Borrow events contain source and receiving bundle IDs without names or member snapshots. Bundle membership snapshots contain user IDs without names.
 
@@ -451,7 +451,7 @@ Set an explicit initial maximum of 10,000 records. If more records match, reject
 - Set `Cache-Control: private, no-store` and `X-Content-Type-Options: nosniff`.
 - Do not include raw metadata, secrets, or credential material.
 
-Successful System Logs, Devices, and Bundles CSV responses are preceded by one authenticated, manager-checked event (`SYSTEM_LOGS_EXPORTED`, `DEVICES_EXPORTED`, or `BUNDLES_EXPORTED`). Failed or over-limit exports are not recorded as successful exports. Event metadata contains the row count, relevant category or filters, and whether search was applied, but not the search text or exported row contents.
+Successful System Logs, Devices, and Bundles CSV responses are preceded by one authenticated, manager-checked event (`SYSTEM_LOGS_EXPORTED`, `DEVICES_EXPORTED`, or `BUNDLES_EXPORTED`). The local reconstruction backup script records one system-attributed `APPLICATION_BACKED_UP` event only after the archive has been written. Failed or over-limit exports are not recorded as successful exports. Event metadata contains result counts and relevant categories/filters, but not search text, backup paths, or exported contents.
 
 ## Database implementation
 

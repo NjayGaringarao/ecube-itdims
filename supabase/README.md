@@ -135,12 +135,13 @@ npx.cmd supabase migration up
 
 The local database was advanced from 932 to 933 during the original integration, without a reset. Remote/shared targets require their normal authorized migration workflow. The viewer searches stored IDs, titles, type labels, and metadata literally; sorting uses exact timestamp/UUID cursors. Metadata substring searches may scan history; the existing indexes support chronological ordering and type filtering, not arbitrary substring matches.
 
-The filter groups event types into User, Device, Borrow, Bundling, Deployment, Maintenance, and Exports activities. Exports includes sticker-batch events and successful Devices, Bundles, and System Logs CSV exports. Export events record the actor, result count, relevant category or filters, and whether a search was used; they do not persist search text or exported contents. Failed or over-limit exports do not create an event. Migrations 976-977 add the inventory export event types and manager-checked audit RPC.
+The filter groups event types into User, Device, Borrow, Bundling, Deployment, Maintenance, and Exports activities. Exports includes sticker-batch events, successful Devices/Bundles/System Logs CSV exports, and successful local application backups. Export events record the actor or system source, result/count details, relevant category or filters, and whether a search was used; they do not persist search text, backup paths, or exported contents. Failed or over-limit exports do not create an event. Migrations 976-977 add the inventory export audit RPC; migrations 978-979 add the system-attributed application backup event.
 
-The rollback-only `system-log-activity-filters.sql` check verifies activity-group filtering, export event metadata, and the authenticated-only audit boundaries:
+The rollback-only `system-log-activity-filters.sql` check verifies activity-group filtering and authenticated export-event audit boundaries. `application-backup-audit.sql` checks the system-attributed backup event and service-role-only RPC:
 
 ```powershell
 Get-Content supabase/tests/system-log-activity-filters.sql -Raw | docker exec -i supabase_db_ecube-itdims psql -U postgres -d postgres -v ON_ERROR_STOP=1
+Get-Content supabase/tests/application-backup-audit.sql -Raw | docker exec -i supabase_db_ecube-itdims psql -U postgres -d postgres -v ON_ERROR_STOP=1
 ```
 
 The provider reloads the first page on entry/focus and retains selection independently of loaded pages. Load more reads bounded pages; the footer reports loaded records rather than an aggregate total. Errors use the shared Toast. Browsing does not create events, historical names are not resolved from current records, and no Realtime/polling is installed.

@@ -26,6 +26,7 @@ const sourceLabels: Record<string, string> = {
   "system-logs-export": "System Logs export",
   "devices-export": "Devices export",
   "bundles-export": "Bundles export",
+  "application-backup": "Application backup process",
   "sticker-printing": "Sticker printing",
   "initial-provisioning": "Initial provisioning process",
   "application-restore": "Application restore process",
@@ -453,6 +454,47 @@ export function interpretSystemLog(log: SystemLog): InterpretedSystemLog {
       if (value) details.push(`${label} filter: ${readable(value)}.`);
     });
     if (searchApplied) details.push("A search filter was applied.");
+  } else if (log.type === "APPLICATION_BACKED_UP") {
+    const counts = record(metadata.counts);
+    const omitted = record(metadata.omitted);
+    const entityCounts = [
+      ["users", "user", "users"],
+      ["devices", "device", "devices"],
+      ["bundles", "bundle", "bundles"],
+      ["deployments", "deployment", "deployments"],
+    ] as const;
+    const parsedCounts = entityCounts.map(([key, singular, plural]) => {
+      const count = counts?.[key];
+      return [
+        singular,
+        plural,
+        typeof count === "number" && Number.isInteger(count) && count >= 0
+          ? count
+          : null,
+      ] as const;
+    });
+    complete =
+      parsedCounts.every(([, , count]) => count !== null) &&
+      !!omitted &&
+      Object.values(omitted).every(
+        (value) => typeof value === "number" && Number.isInteger(value) && value >= 0,
+      );
+    summary = "An application reconstruction backup was created.";
+    details = parsedCounts
+      .filter(([, , count]) => count !== null)
+      .map(([singular, plural, count]) => `${count} ${count === 1 ? singular : plural}.`);
+    const omittedLabels: Record<string, string> = {
+      system_logs: "system logs",
+      active_device_borrows: "active borrows",
+      resolved_device_borrows: "resolved borrows",
+      profile_pictures: "profile pictures",
+      file_records: "file records",
+    };
+    Object.entries(omittedLabels).forEach(([key, label]) => {
+      const count = omitted?.[key];
+      if (typeof count === "number" && Number.isInteger(count) && count >= 0)
+        details.push(`${count} ${label} omitted.`);
+    });
   } else if (log.type.startsWith("DEPLOYMENT_")) {
     targetId = text(metadata.deployment_id);
     const oldValue = snapshot(metadata.old);

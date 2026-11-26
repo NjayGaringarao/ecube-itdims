@@ -20,6 +20,7 @@ export const systemLogTypes = [
   "SYSTEM_LOGS_EXPORTED",
   "DEVICES_EXPORTED",
   "BUNDLES_EXPORTED",
+  "APPLICATION_BACKED_UP",
 ] as const;
 
 export type SystemLogType = (typeof systemLogTypes)[number];
@@ -60,6 +61,7 @@ export const systemLogCategoryTypes: Record<
     "SYSTEM_LOGS_EXPORTED",
     "DEVICES_EXPORTED",
     "BUNDLES_EXPORTED",
+    "APPLICATION_BACKED_UP",
   ],
 };
 

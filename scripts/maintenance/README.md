@@ -24,6 +24,8 @@ Each ZIP contains `manifest.json`, `users.json`, `devices.json`, `bundles.json`,
 
 The backup preserves users, devices, official bundle assignments, memberships, and deployment placements. It does not preserve original passwords, Auth sessions, historical system logs, active or resolved borrow records, pending Sticker Printing queue items or print claims, file metadata, profile pictures, Storage objects, generated bundle/deployment UUIDs, or original timestamps. Active borrowing and pending sticker work do not block a backup; those operational drafts are not modified by backup and will not exist after restoration.
 
+After writing the archive, the command records one system-attributed `APPLICATION_BACKED_UP` event with entity and omitted-record counts. The event is written to the source System Logs after archive creation, so it is not included in the backup itself. If audit recording fails, the completed archive is retained and the command reports the audit failure; verify System Logs before retrying.
+
 Restoration credentials are role defaults and affect only accounts created during a future restore:
 
 - IT and Executive: `admin1.2`

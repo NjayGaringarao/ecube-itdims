@@ -608,6 +608,7 @@ export type Database = {
         Args: { p_auth: string; p_source: string; p_values: Json };
         Returns: undefined;
       };
+      record_application_backup: { Args: { p_counts: Json; p_omitted: Json }; Returns: undefined };
       record_inventory_export: {
         Args: {
           p_entity: string;
@@ -749,7 +750,8 @@ export type Database = {
         | "SYSTEM_RESTORED"
         | "SYSTEM_LOGS_EXPORTED"
         | "DEVICES_EXPORTED"
-        | "BUNDLES_EXPORTED";
+        | "BUNDLES_EXPORTED"
+        | "APPLICATION_BACKED_UP";
       user_status_enum: "ACTIVE" | "INACTIVE";
     };
     CompositeTypes: {
@@ -908,6 +910,7 @@ export const Constants = {
         "SYSTEM_LOGS_EXPORTED",
         "DEVICES_EXPORTED",
         "BUNDLES_EXPORTED",
+        "APPLICATION_BACKED_UP",
       ],
       user_status_enum: ["ACTIVE", "INACTIVE"],
     },

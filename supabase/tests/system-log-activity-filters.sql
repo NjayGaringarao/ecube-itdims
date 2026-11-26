@@ -36,6 +36,7 @@ begin
     (marker, 'STICKER_BATCH_PRINTED', jsonb_build_object('marker', marker)),
     (marker, 'DEVICES_EXPORTED', jsonb_build_object('marker', marker)),
     (marker, 'BUNDLES_EXPORTED', jsonb_build_object('marker', marker)),
+    (marker, 'APPLICATION_BACKED_UP', jsonb_build_object('marker', marker)),
     (marker, 'SYSTEM_RESTORED', jsonb_build_object('marker', marker));
 
   select count(*) into user_count
@@ -52,7 +53,8 @@ begin
       'STICKER_BATCH_PRINTED',
       'SYSTEM_LOGS_EXPORTED',
       'DEVICES_EXPORTED',
-      'BUNDLES_EXPORTED'
+      'BUNDLES_EXPORTED',
+      'APPLICATION_BACKED_UP'
     ]::public.system_log_type_enum[],
     p_sort => 'date-desc',
     p_limit => 26
@@ -65,7 +67,7 @@ begin
     p_limit => 26
   );
 
-  if user_count <> 1 or export_count <> 3 or all_count <> 6 then
+  if user_count <> 1 or export_count <> 4 or all_count <> 7 then
     raise exception 'Activity-group list filters returned unexpected counts: %, %, %',
       user_count, export_count, all_count;
   end if;
