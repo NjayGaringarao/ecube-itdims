@@ -1,4 +1,9 @@
 import type { DeviceType } from "@/features/devices/lib/types";
+import type {
+  MapFocusCell,
+  MapPlacement,
+  Room,
+} from "@/features/deployment/lib/types";
 
 export type BorrowDevice = {
   id: string;
@@ -15,11 +20,29 @@ export type ActiveBorrowDevice = Omit<BorrowDevice, "bundle_id" | "bundle_name">
   created_at: string;
 };
 
-export type ActiveBorrow = {
+export type ActiveBorrowRecord = {
   id: string;
+  source_bundle_id: string | null;
+  receiving_bundle_id: string;
   source: string | null;
   receiver: string;
   devices: ActiveBorrowDevice[];
+};
+
+export type BorrowRoomMap = {
+  room: Room;
+  placements: MapPlacement[];
+  focusCells: BorrowMapFocus[];
+};
+
+export type BorrowMapFocus = MapFocusCell & {
+  color: string;
+  label: string;
+};
+
+export type ActiveBorrow = ActiveBorrowRecord & {
+  maps: BorrowRoomMap[];
+  mapError: string | null;
 };
 
 export type BorrowBundle = { id: string; name: string; users: { name: string }[] };

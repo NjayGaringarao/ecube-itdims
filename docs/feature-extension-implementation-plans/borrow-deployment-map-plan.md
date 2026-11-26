@@ -1,6 +1,6 @@
 # Borrow Deployment Maps Plan
 
-Status — Planned.
+Status — Implemented. Migration 973 is added; apply it through the authorized database workflow before deployment.
 
 Show read-only deployment maps for active borrow groups in the Borrows workspace so managers can locate the bundles involved in each borrow.
 
@@ -27,7 +27,7 @@ Show read-only deployment maps for active borrow groups in the Borrows workspace
 - If they are deployed in different rooms, render one map per room, highlighting the relevant bundle on each.
 - If a bundle is undeployed, show its name and existing borrow context without inventing a map location.
 - For an unallocated origin, show the existing “Unallocated Inventory” label and highlight only the receiving bundle if it is deployed.
-- Use distinct origin and receiving colors, plus a textual legend so meaning does not depend on color alone.
+- Use distinct origin and receiving colors and expose each target's label and coordinates to assistive technology.
 - Keep the maps read-only, responsive, and consistent with `RoomMapPreview` behavior on narrow screens.
 
 ## Shared map API
@@ -35,9 +35,10 @@ Show read-only deployment maps for active borrow groups in the Borrows workspace
 - Add an optional `focusCells` view prop, typed as a readonly list of `{ cell: Cell; color?: string; label?: string }` entries. Use the existing `Cell` type rather than passing deployment records or relying on placement IDs. The optional label supplies accessible context for each marker.
 - Pass the prop through `RoomMapPreview` to `DeploymentMap` and `DeploymentCanvas`.
 - Render a colored ring for every matching cell. A missing color uses the existing highlight color.
-- Keep the existing single `highlight` behavior for Dashboard and Bundles, including its initial centering and accessible coordinate text.
-- Allow a view map without a single `highlight`; in that case, fit the room as usual. This lets a borrow map show both targets instead of centering on one and potentially cropping the other.
-- Extend the map’s accessible description/legend to identify each labelled focus target (origin or receiving) and its coordinates. Keep existing map descriptions unchanged when there are no `focusCells`.
+- Deprecate `highlight` while preserving it as a compatibility fallback for existing Dashboard and Bundles callers.
+- When `focusCells` is present, fit the initial viewport to the padded bounding box of all focused cells. A single focused cell remains centered; multiple cells stay visible together, zooming out as needed.
+- If there are no `focusCells`, preserve the deprecated `highlight` centering behavior; without either, fit the full room.
+- Describe each labelled focus target (origin or receiving) and its coordinates accessibly. Keep the existing map description when there are no `focusCells`.
 - Do not add `focusCells` behavior to control mode.
 
 ## Borrow map data and authorization
@@ -54,7 +55,7 @@ Show read-only deployment maps for active borrow groups in the Borrows workspace
 ## Ownership and UI composition
 
 - Keep the active-borrow list, map read state, and refresh lifecycle owned by the Borrows feature.
-- Compose each map in the borrow list item (or a small feature-local map component if separation is useful); do not add map-specific state to the shared Deployment provider.
+- Render `RoomMapPreview` directly in the borrow list item; do not add map-specific state to the shared Deployment provider.
 - Reuse `RoomMapPreview` for view rendering and mobile expansion. Keep the map data passed as props and avoid threading borrow context into shared map components.
 - Retain the current loading, error, and retry conventions used by the Borrows workspace.
 
@@ -64,7 +65,7 @@ Show read-only deployment maps for active borrow groups in the Borrows workspace
 - `src/features/deployment/components/deployment-canvas.tsx` — draw per-cell focus rings.
 - `src/features/deployment/components/room-map-preview.tsx` — forward focus cells through the reusable preview.
 - `src/features/borrows/lib/types.ts` and the active-borrow action/contract — include validated bundle identifiers and map models.
-- `src/features/borrows/components/borrow-list-item.tsx` and related components — render the room map(s), textual legend, and scoped map errors.
+- `src/features/borrows/components/borrow-list-item.tsx` and related components — render the room map(s) and scoped map errors.
 - `src/features/borrows/actions/` — batch-load manager-authorized room maps for active borrow pairs.
 - `supabase/migrations/` — replace or amend the active-borrow projection to include bundle IDs, using the next unique migration version if the existing definition is deployed.
 - `src/features/borrows/README.md` — document the completed map behavior after implementation.
@@ -74,8 +75,8 @@ Show read-only deployment maps for active borrow groups in the Borrows workspace
 1. Define the borrow-map DTO: room identity, placements, and focus targets labelled as origin or receiving.
 2. Extend the active-borrow projection with source and receiving bundle IDs; add runtime validation for its returned JSON.
 3. Implement a manager-authorized batched map read that groups deployed targets by room and omits undeployed targets.
-4. Add `focusCells` to the read-only map path and render multiple colored cell rings, preserving existing single-highlight behavior.
-5. Add accessible target labels/legend and map rendering to each active borrow group, with scoped loading and failure states.
+4. Add `focusCells` to the read-only map path, render multiple colored rings, and fit the initial viewport to all focus cells.
+5. Add accessible target labels and direct room previews to each active borrow group, with scoped loading and failure states.
 6. Update the Borrows feature guide and this plan's status after implementation.
 
 ## Verification
@@ -84,8 +85,9 @@ Show read-only deployment maps for active borrow groups in the Borrows workspace
 
 - A view map renders multiple focus rings at their matching coordinates with the requested colors.
 - A focus cell without a color uses the documented default.
-- A map without a single `highlight` fits the room; existing Dashboard and Bundles highlights still center and render as before.
-- Map focus descriptions and the legend identify origin/receiving targets without relying on color alone.
+- A map with one focus cell centers it; multiple focus cells remain visible within the initial viewport.
+- The deprecated `highlight` continues to work for existing Dashboard and Bundles callers when `focusCells` is absent.
+- Map focus descriptions identify origin/receiving targets and coordinates without relying on color alone.
 - Control mode retains its current selection, movement, room switching, and refresh behavior; focus rings do not enable editing.
 - Mobile map expansion and desktop preview remain usable.
 
@@ -123,3 +125,9 @@ Show read-only deployment maps for active borrow groups in the Borrows workspace
 - Shared map behavior remains reusable and existing Dashboard/Bundles maps are unchanged.
 - Map loading or failure does not block borrow search or device returns.
 - Authorization remains enforced server-side, with no change to Dashboard's membership boundary.
+
+## Implementation verification
+
+- Focused room-grouping tests cover same-room pairs, different rooms, an unallocated origin, and undeployed targets; focus-bounds tests cover empty, single-cell, and multi-cell framing.
+- `npm test`, focused ESLint, `npx tsc --noEmit`, and `npm run build` passed.
+- Migration 973 was not applied or replayed against a database in this implementation session. Browser checks against persisted borrow fixtures were also not run; verify these through the authorized local database and browser workflow before release.

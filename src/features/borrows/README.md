@@ -7,19 +7,20 @@ Tracks temporary device use by a receiving bundle while preserving each deviceâ€
 ## Capabilities
 
 - Search active borrows grouped by origin and receiving bundle.
+- Locate deployed origin and receiving bundles in read-only room maps for each active borrow.
 - Create a borrow for one or more devices from the same origin bundle or unallocated inventory.
 - Confirm individual device returns and retain borrowing history.
 
 ## Decomposition Rules
 
-- Management composes the searchable list and create dialog. The list owns return confirmation, and each list item renders the devices for one bundle pair.
+- Management composes the searchable list and create dialog. The list owns return confirmation, and each list item renders devices and maps for one bundle pair.
 - The provider owns the active-borrow list, creation draft, and mutation state. Feature components consume them through the feature hook.
 - Loading, creation, and return each have a dedicated server action.
 - Shared pickers receive eligible records and selection callbacks.
 
 ## Data Flow
 
-The page loads active borrows through `search_active_borrow`. Both bundle pickers use `search_bundles` on open and when the query changes. The form uses `list_borrowable_devices` after an origin is selected. Create and return actions call transactional RPCs, then refresh the active-borrow list. The Dashboard reads active incoming and outgoing loans through its membership-scoped bundle projection.
+The page loads active borrows through `search_active_borrow`, including bundle IDs. A manager-scoped inventory read resolves deployed endpoints and same-room occupancy in a batch; endpoints in one room share a map, while endpoints in different rooms have separate maps. Each map frames all focused bundles together. Both bundle pickers use `search_bundles` on open and when the query changes. The form uses `list_borrowable_devices` after an origin is selected. Create and return actions call transactional RPCs, then refresh the active-borrow list and maps. The Dashboard reads active incoming and outgoing loans through its membership-scoped bundle projection.
 
 ## Constraints
 
@@ -28,4 +29,4 @@ The page loads active borrows through `search_active_borrow`. Both bundle picker
 - Returning a device resolves its loan independently. The group stays visible while it has active devices.
 - Database triggers audit creation and return. Records referenced by borrow history are protected from hard deletion.
 
-See the [Borrow Deployment Maps plan](../../../docs/feature-extension-implementation-plans/borrow-deployment-map-plan.md) for the planned read-only map behavior and implementation scope.
+See the [Borrow Deployment Maps plan](../../../docs/feature-extension-implementation-plans/borrow-deployment-map-plan.md) for implementation details and verification criteria.

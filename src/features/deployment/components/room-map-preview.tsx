@@ -2,17 +2,28 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import { useMediaQuery } from "@/features/shared/hooks/use-media-query";
-import type { Cell, MapPlacement, Room } from "../lib/types";
+import type { Cell, MapFocusCell, MapPlacement, Room } from "../lib/types";
 import { DeploymentMap } from "./deployment-map";
 import { FullScreenMapDialog } from "./full-screen-map-dialog";
 
 type RoomMapPreviewProps = {
   title: string;
-  map: { room: Room; highlight: Cell; placements: MapPlacement[] } | null;
+  map: {
+    room: Room;
+    /** @deprecated Use the `focusCells` prop instead. */
+    highlight?: Cell;
+    placements: MapPlacement[];
+  } | null;
+  focusCells?: readonly MapFocusCell[];
   fallback?: ReactNode;
 };
 
-export function RoomMapPreview({ title, map, fallback }: RoomMapPreviewProps) {
+export function RoomMapPreview({
+  title,
+  map,
+  focusCells,
+  fallback,
+}: RoomMapPreviewProps) {
   const isMobile = useMediaQuery("(width < 48rem)");
   const [portalContainer, setPortalContainer] = useState<HTMLElement>();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -24,6 +35,7 @@ export function RoomMapPreview({ title, map, fallback }: RoomMapPreviewProps) {
       roomId={map.room.id}
       roomName={map.room.name}
       highlight={map.highlight}
+      focusCells={focusCells}
       placements={map.placements}
     />
   ) : fallback;
