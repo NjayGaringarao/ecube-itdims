@@ -1,7 +1,10 @@
 // Restore or safely resume a local application reconstruction backup.
 import { stat } from "node:fs/promises";
 import { basename, isAbsolute, join, resolve } from "node:path";
-import { readBackupArchive } from "./lib/backup-contract.mjs";
+import {
+  readBackupArchive,
+  restoreFingerprint,
+} from "./lib/backup-contract.mjs";
 import {
   getLocalSupabaseConfig,
   loadRootEnvironment,
@@ -67,6 +70,7 @@ if (validateOnly) {
 loadRootEnvironment();
 const config = getLocalSupabaseConfig();
 const client = createMaintenanceClient(config);
+const fingerprint = restoreFingerprint(backup);
 
 console.log(`Restore target: ${config.url}`);
 console.log(`Backup source: ${backup.manifest.source.project_url}`);
@@ -81,138 +85,155 @@ console.log(
   "Original passwords and files are not restored. IT/Executive accounts use admin1.2; TL/Agent accounts use p@ssw0rd1234.",
 );
 
-const target = await assertRestorableTarget(client, backup);
+const target = await assertRestorableTarget(client, backup, fingerprint);
 console.log(target.empty ? "Target is empty; starting restore." : "Matching partial restore found; resuming.");
 
-let usersCreated = 0;
-let usersSkipped = 0;
+const authUsers = await readAuthUsers(client);
+const accountByEmail = new Map(
+  authUsers.map((account) => [account.email?.toLowerCase(), account]),
+);
+const authIdByUserId = new Map();
+const createdAuthIds = [];
 for (const user of backup.payloads.users.users) {
   if (target.existingUserIds.has(user.id)) {
-    usersSkipped++;
+    authIdByUserId.set(user.id, target.authIdByUserId.get(user.id));
     continue;
   }
   const email = `${user.username}@gmail.com`;
-  const before = await readAuthUsers(client);
-  if (before.some((account) => account.email?.toLowerCase() === email))
-    throw new Error(`Auth account ${user.username} appeared after preflight; restore stopped.`);
-  const created = await client.auth.admin.createUser({
-    email,
-    password: user.password,
-    email_confirm: true,
-  });
-  let account = created.data.user ?? null;
-  if (created.error || !account) {
-    const after = await readAuthUsers(client);
-    account = after.find((candidate) => candidate.email?.toLowerCase() === email) ?? null;
-    if (!account)
-      throw new Error(`Auth creation failed for ${user.id}; no account was confirmed.`);
-  }
-  const values = {
-    id: user.id,
-    name: user.name,
-    username: user.username,
-    role: user.role,
-    status: user.status,
-  };
-  const saved = await client.rpc("provision_user", {
-    p_auth: account.id,
-    p_values: values,
-    p_source: "application-restore",
-  });
-  if (saved.error) {
-    const check = await client
-      .from("user")
-      .select("id,auth_id")
-      .eq("auth_id", account.id)
-      .maybeSingle();
-    if (!check.error && check.data?.id === user.id) {
-      usersCreated++;
-      continue;
-    }
-    if (!check.error && !check.data) {
-      const cleanup = await client.auth.admin.deleteUser(account.id);
-      if (cleanup.error)
-        throw new Error(`Profile restore failed for ${user.id}; Auth cleanup needs review.`);
-    }
-    throw new Error(`Profile restore failed for ${user.id}; restore stopped.`);
-  }
-  usersCreated++;
-}
-
-let devicesCreated = 0;
-let devicesSkipped = 0;
-for (const device of backup.payloads.devices.devices) {
-  if (target.existingDeviceIds.has(device.id)) {
-    devicesSkipped++;
-    continue;
-  }
-  const result = await client.rpc("restore_device", { p_values: device });
-  if (result.error) {
-    const check = await client
-      .from("device")
-      .select("id,type,brand,model,serial_no,condition,status")
-      .eq("id", device.id)
-      .maybeSingle();
-    if (!check.error && JSON.stringify(check.data) === JSON.stringify(device)) {
-      devicesCreated++;
-      continue;
-    }
-    throw new Error(`Device restore failed for ${device.id}; restore stopped.`);
-  }
-  devicesCreated++;
-}
-
-let bundlesCreated = 0;
-let bundlesSkipped = 0;
-for (const bundle of backup.payloads.bundles.bundles) {
-  if (target.existingBundleNames.has(bundle.name.toLowerCase())) {
-    bundlesSkipped++;
-    continue;
-  }
-  const result = await client.rpc("restore_bundle", { p_values: bundle });
-  if (result.error) {
-    const reconciled = await assertRestorableTarget(client, backup);
-    if (reconciled.existingBundleNames.has(bundle.name.toLowerCase())) {
-      bundlesCreated++;
-      continue;
-    }
-    throw new Error(`Bundle restore failed for ${bundle.name}; restore stopped.`);
-  }
-  if (result.data?.created === false) bundlesSkipped++;
-  else bundlesCreated++;
-}
-
-let deploymentsCreated = 0;
-let deploymentsSkipped = 0;
-for (const deployment of backup.payloads.deployment.deployments) {
-  if (target.existingDeploymentBundles.has(deployment.bundle_name.toLowerCase())) {
-    deploymentsSkipped++;
-    continue;
-  }
-  const result = await client.rpc("restore_deployment", { p_values: deployment });
-  if (result.error) {
-    const reconciled = await assertRestorableTarget(client, backup);
-    if (
-      reconciled.existingDeploymentBundles.has(
-        deployment.bundle_name.toLowerCase(),
+  let account = accountByEmail.get(email);
+  if (account) {
+    if (account.app_metadata?.restore_operation !== fingerprint)
+      throw new Error(
+        `Unlinked Auth account for ${user.id} is not attributable to this restore.`,
+      );
+  } else {
+    const created = await client.auth.admin.createUser({
+      email,
+      password: user.password,
+      email_confirm: true,
+      app_metadata: { restore_operation: fingerprint },
+    });
+    account = created.data.user ?? null;
+    if (created.error || !account) {
+      const after = await readAuthUsers(client);
+      account = after.find(
+        (candidate) => candidate.email?.toLowerCase() === email,
+      ) ?? null;
+      if (
+        !account ||
+        account.app_metadata?.restore_operation !== fingerprint
       )
-    ) {
-      deploymentsCreated++;
-      continue;
+        throw new Error(`Auth creation failed for ${user.id}; no attributable account was confirmed.`);
+      accountByEmail.set(email, account);
+    } else {
+      createdAuthIds.push(account.id);
+      accountByEmail.set(email, account);
+    }
+  }
+  authIdByUserId.set(user.id, account.id);
+}
+
+const rpcUsers = backup.payloads.users.users.map((user) => ({
+  id: user.id,
+  auth_id: authIdByUserId.get(user.id),
+  name: user.name,
+  username: user.username,
+  role: user.role,
+  status: user.status,
+}));
+const rpcResult = await client.rpc("restore_application", {
+  p_rooms: backup.manifest.rooms,
+  p_users: rpcUsers,
+  p_devices: backup.payloads.devices.devices,
+  p_bundles: backup.payloads.bundles.bundles,
+  p_deployments: backup.payloads.deployment.deployments,
+  p_package_fingerprint: fingerprint,
+});
+
+const countFields = [
+  "users",
+  "devices",
+  "bundles",
+  "memberships",
+  "device_assignments",
+  "deployments",
+];
+const rpcCounts = rpcResult.data?.counts;
+const validRpcCounts =
+  rpcCounts &&
+  countFields.every(
+    (field) =>
+      Number.isInteger(rpcCounts[field]) && rpcCounts[field] >= 0,
+  );
+const validRpcResult =
+  !rpcResult.error &&
+  typeof rpcResult.data?.created === "boolean" &&
+  validRpcCounts &&
+  rpcResult.data.created ===
+    (rpcCounts.users +
+      rpcCounts.devices +
+      rpcCounts.bundles +
+      rpcCounts.deployments >
+      0);
+
+let uncertainRpcOutcome = false;
+if (!validRpcResult) {
+  const rpcErrorMessage = rpcResult.error?.message
+    ? `: ${rpcResult.error.message}`
+    : "";
+  try {
+    await assertRestorableTarget(client, backup, fingerprint);
+    await verifyRestoredState(client, backup.payloads);
+    uncertainRpcOutcome = true;
+  } catch {
+    for (const authId of createdAuthIds) {
+      const profile = await client
+        .from("user")
+        .select("id")
+        .eq("auth_id", authId)
+        .maybeSingle();
+      if (profile.error)
+        throw new Error(
+          "Restore RPC failed and Auth cleanup safety could not be verified; retry with the same backup.",
+        );
+      if (profile.data) continue;
+      const cleanup = await client.auth.admin.deleteUser(authId);
+      if (cleanup.error)
+        throw new Error(
+          "Restore RPC failed and an Auth account created by this attempt could not be removed; retry with the same backup.",
+        );
     }
     throw new Error(
-      `Deployment restore failed for ${deployment.bundle_name}; restore stopped.`,
+      rpcResult.error
+        ? `Application restore failed${rpcErrorMessage}; no matching committed restore was verified.`
+        : "Application restore returned an invalid result; no matching committed restore was verified.",
     );
   }
-  if (result.data?.created === false) deploymentsSkipped++;
-  else deploymentsCreated++;
 }
 
 await verifyRestoredState(client, backup.payloads);
-console.log(
-  `Users: ${usersCreated} created, ${usersSkipped} matching. Devices: ${devicesCreated} created, ${devicesSkipped} matching.`,
+
+const markedAccounts = (await readAuthUsers(client)).filter(
+  (account) =>
+    account.app_metadata?.restore_operation === fingerprint,
 );
-console.log(
-  `Bundles: ${bundlesCreated} created, ${bundlesSkipped} matching. Deployments: ${deploymentsCreated} created, ${deploymentsSkipped} matching.`,
-);
+for (const account of markedAccounts) {
+  const appMetadata = { ...account.app_metadata };
+  delete appMetadata.restore_operation;
+  const updated = await client.auth.admin.updateUserById(account.id, {
+    app_metadata: appMetadata,
+  });
+  if (updated.error)
+    throw new Error(
+      "Application restore is committed and verified, but a temporary Auth restore marker could not be cleared; rerun the same restore to retry cleanup.",
+    );
+}
+
+if (uncertainRpcOutcome) {
+  console.log("The RPC response was uncertain; the matching restored state was verified.");
+} else {
+  console.log(
+    `New records: ${rpcCounts.users} users, ${rpcCounts.devices} devices, ${rpcCounts.bundles} bundles, ${rpcCounts.deployments} deployments.`,
+  );
+}
 console.log("Restore verified successfully.");

@@ -89,6 +89,16 @@ export const serializeJson = (value) => `${JSON.stringify(value, null, 2)}\n`;
 export const sha256 = (value) =>
   createHash("sha256").update(value).digest("hex");
 
+export const restoreFingerprint = (backup) =>
+  sha256(
+    serializeJson({
+      format: backupFormat,
+      version: backupVersion,
+      manifest: backup.manifest,
+      payloads: backup.payloads,
+    }),
+  );
+
 export function createBackupArchive(contents) {
   exactKeys(contents, archiveFiles, "Backup archive contents");
   const entries = {};

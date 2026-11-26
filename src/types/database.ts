@@ -454,9 +454,17 @@ export type Database = {
         Args: { p_auth: string; p_source: string; p_values: Json };
         Returns: undefined;
       };
-      restore_bundle: { Args: { p_values: Json }; Returns: Json };
-      restore_deployment: { Args: { p_values: Json }; Returns: Json };
-      restore_device: { Args: { p_values: Json }; Returns: undefined };
+      restore_application: {
+        Args: {
+          p_bundles: Json;
+          p_deployments: Json;
+          p_devices: Json;
+          p_package_fingerprint: string;
+          p_rooms: Json;
+          p_users: Json;
+        };
+        Returns: Json;
+      };
       search_active_borrow: {
         Args: Record<PropertyKey, never>;
         Returns: Json;
@@ -781,6 +789,7 @@ export type Database = {
         | "DEPLOYMENT_CREATED"
         | "DEPLOYMENT_UPDATED"
         | "DEPLOYMENT_DELETED"
+        | "SYSTEM_RESTORED"
         | "STICKER_BATCH_PRINTED";
       user_status_enum: "ACTIVE" | "INACTIVE";
     };
@@ -947,6 +956,7 @@ export const Constants = {
         "DEPLOYMENT_CREATED",
         "DEPLOYMENT_UPDATED",
         "DEPLOYMENT_DELETED",
+        "SYSTEM_RESTORED",
         "STICKER_BATCH_PRINTED",
       ],
       user_status_enum: ["ACTIVE", "INACTIVE"],

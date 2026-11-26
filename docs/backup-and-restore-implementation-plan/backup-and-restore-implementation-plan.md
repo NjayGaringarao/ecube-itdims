@@ -2,7 +2,9 @@
 
 ## Status and decision
 
-Replace the hand-authored bootstrap workflow with a local maintenance backup and restore workflow. Backups retain the four existing bootstrap-compatible JSON payloads so restoration can reuse the current record-level database behavior after it is renamed for its permanent responsibility.
+Replace the hand-authored bootstrap workflow with a local maintenance backup and restore workflow. Backups retain the four existing bootstrap-compatible JSON payloads; a dedicated database RPC reconstructs the public records atomically.
+
+The [single-event application restore plan](./single-event-restore-plan.md) defines the aggregate restore and single-event audit behavior.
 
 This is an application-state reconstruction feature, not a full Supabase disaster-recovery system. It restores users, devices, official bundle assignments, memberships, and deployment placements after a local database reset. It does not preserve historical logs, borrow history, files, original passwords, generated UUIDs, or original timestamps.
 
@@ -14,7 +16,7 @@ The initial implementation is local-only. It must reject hosted and otherwise no
 
 - Generate a private, versioned backup package from the current application state.
 - Preserve the exact JSON collection structures already used for users, devices, bundles, and deployment.
-- Restore a package after `supabase db reset` using service-role-only record RPCs.
+- Restore a package after `supabase db reset` using one service-role-only database RPC after Auth account preparation.
 - Support safe continuation after a partially completed restore.
 - Reject differing or unrelated records instead of merging or overwriting them.
 - Apply role-based restoration credentials without reading or exporting current passwords or password hashes.
@@ -309,57 +311,41 @@ Without `--validate-only`, a valid restore command proceeds to target preflight 
 
 ## Restore and resume sequence
 
-The consolidated restore script validates all collections first and then performs stages in dependency order:
+The consolidated restore script validates all collections first, prepares Auth accounts, then invokes one database RPC:
 
 ```text
-Auth accounts and public users
-→ devices
-→ bundles, user memberships, and device assignments
-→ deployments
+Auth accounts with a package-scoped recovery marker
+→ one atomic public-data restore transaction
+→ one SYSTEM_RESTORED event when records were inserted
 → reconstructed-state verification
 ```
 
-Each user spans an Auth Admin API call and a profile RPC. Each device, bundle, and placement uses one service-only RPC transaction. The complete restore cannot be one transaction because Auth and PostgreSQL do not share a transaction boundary.
+Auth account creation remains outside PostgreSQL's transaction boundary. The aggregate RPC validates all collections, checks exact matching records and relationships, inserts missing public records in dependency order, and writes the summary event in the same transaction. Any database failure rolls back both the public changes and the event.
 
-For each record:
+The RPC:
 
-- Create it when missing.
-- Skip it when the persisted reconstructable fields match.
-- Stop without overwriting when it differs.
-- Reconcile uncertain responses by reading the expected record before deciding whether to continue.
-- Never reset an existing Auth account's password during resume.
+- Inserts records that are missing.
+- Leaves exact matching records unchanged.
+- Rejects differing or extra records without overwriting.
+- Suppresses per-entity audit emission only under its protected batch context; integrity, authorization, foreign-key, manager-protection, and occupancy triggers remain active.
+- Writes one `SYSTEM_RESTORED` event only when at least one public record was inserted. An exact no-op rerun writes no event.
+- Never resets an existing Auth account's password.
 
 After all stages, export the same normalized reconstructable projection and compare it with the input package while ignoring regenerated UUIDs, generated timestamps, and new audit-log IDs. A mismatch fails the restore and reports only entity identifiers and field names needed for review.
 
 ### Safe resume
 
-A retry with the same package is allowed only when every existing reconstructable record is a matching subset of that package and every existing Auth account maps to the expected restored user. Extra or differing domain records stop the run.
+A retry with the same package is allowed only when every existing reconstructable record is a matching subset of that package and every existing Auth account either maps to the expected profile or carries the same server-managed restore marker. Extra, differing, unlinked, or ambiguous accounts stop the run.
 
-Audit records created with source `application-restore` are allowed during resume and are not part of comparison. Other pre-existing logs cause first-run preflight to fail. The restore does not attempt to delete append-only audit history from a failed attempt.
+Summary audit records created with source `application-restore` are allowed during resume and are not part of state comparison. Other pre-existing logs cause preflight to fail. The restore does not delete append-only events from attempts made by the older per-record implementation.
 
-The package's role-default passwords remain stable across retries because they were written during backup. Matching existing accounts are adopted only through their already-linked matching public profiles; an unlinked or ambiguously linked Auth account is never adopted automatically.
+The package's role-default passwords remain stable across retries because they were written during backup. Matching existing accounts are adopted only through their already-linked matching public profiles. An unlinked account is eligible only when its server-managed marker matches this package; the restore never changes a password on an existing account.
 
 ## RPC and migration conversion
 
-No new general-purpose bulk restore RPC is introduced. Rename the original reset-era migrations and functions because this project remains in initial schema development and the database will be reset after the change:
+`restore_application` is the only public database RPC used for backup restoration and is executable only by `service_role`. It preserves strict field allowlists, transaction locking, matching-record behavior, and no-overwrite semantics. `provision_user` remains for first-administrator provisioning and accepts only `initial-provisioning`.
 
-| Current migration/function | Replacement migration/function |
-| --- | --- |
-| `900_rpc_bootrap_user.sql` / `bootrap_user` | `900_rpc_provision_user.sql` / `provision_user` |
-| `914_rpc_bootstrap_device.sql` / `bootstrap_device` | `914_rpc_restore_device.sql` / `restore_device` |
-| `923_rpc_bootstrap_bundle.sql` / `bootstrap_bundle` | `923_rpc_restore_bundle.sql` / `restore_bundle` |
-| `924_rpc_bootstrap_deployment.sql` / `bootstrap_deployment` | `924_rpc_restore_deployment.sql` / `restore_deployment` |
-
-Update filenames, function definitions, grants, callers, generated database types, tests, and documentation together. Do not add corrective duplicate RPC migrations after the old names.
-
-The replacement RPCs remain executable only by `service_role`. They retain strict field allowlists, constraints, locking, matching-record behavior, reconciliation compatibility, and no-overwrite semantics.
-
-`provision_user` accepts only the trusted system sources `initial-provisioning` and `application-restore`. The device, bundle, and deployment restore RPCs establish `application-restore` attribution. Update `private.set_audit_context` to allow these sources and remove:
-
-- `provisioning`
-- `devices-bootstrap`
-- `bundles-bootstrap`
-- `deployment-bootstrap`
+The forward migrations add `SYSTEM_RESTORED`, establish the unique protected batch context, update only the audit-trigger paths, and define the aggregate RPC. The old restore-specific `restore_device`, `restore_bundle`, and `restore_deployment` RPCs are removed after the script no longer calls them. Do not rewrite or reset shared migration history; follow the repository's migration policy for the target's deployment state.
 
 Normal application mutations and their human actor attribution remain unchanged.
 
@@ -449,7 +435,7 @@ Use a separate disposable local Supabase stack, never the working developer data
 - Uncertain Auth/profile results are reconciled safely.
 - Bundle assignments and deployment cells are restored.
 - Disposal-status devices assigned to bundles remain restorable.
-- Audit events use `initial-provisioning` or `application-restore` as appropriate.
+- First-administrator audit events use `initial-provisioning`; a completed application restore that inserts records emits exactly one `SYSTEM_RESTORED` event with source `application-restore`.
 - Historical system logs, borrow history, and files are not claimed as restored.
 
 ### Repository checks
@@ -472,9 +458,9 @@ Database reset in verification is authorized only for the disposable test stack 
 1. Extract shared environment, validation, normalization, and hashing utilities without changing the current bootstrap behavior.
 2. Implement the backup reader and package writer, including explicit active/resolved-borrow omission counts.
 3. Add contract and backup tests.
-4. Implement the consolidated restore orchestrator using the current RPCs temporarily.
-5. Add restore/resume and first-administrator tests on a disposable local stack.
-6. Rename the RPC migrations/functions and audit sources, update all callers, and regenerate database types.
+4. Implement the aggregate restore RPC, trigger suppression context, and single-event type.
+5. Update restore/Auth reconciliation, then add restore/resume and first-administrator tests on a disposable local stack.
+6. Remove the per-entity restore RPCs, update callers, and regenerate database types.
 7. Implement and verify `provision-admin.mjs`.
 8. Remove `scripts/bootstrap/` and obsolete tests/configuration only after replacement verification passes.
 9. Update Maintenance, Supabase, authentication, root, and historical-plan references.

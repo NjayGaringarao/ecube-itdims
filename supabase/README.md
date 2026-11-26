@@ -59,7 +59,7 @@ System-attributed provisioning and maintenance writes use restricted sources wit
 Get-Content supabase/tests/user-audit.sql -Raw | docker exec -i supabase_db_ecube-itdims psql -U postgres -d postgres -v ON_ERROR_STOP=1
 ```
 
-The test is rollback-only and checks attribution, retries, context isolation, no-op handling, and atomic rollback when audit insertion fails. Apply the same pattern to other features as they integrate; their existing RPC audit writes are unchanged for now.
+The test is rollback-only and checks attribution, retries, context isolation, no-op handling, and atomic rollback when audit insertion fails. Application reconstruction uses the distinct protected batch context and a single summary event; normal management and initial-provisioning audit behavior is unchanged.
 
 ## Access boundary
 
