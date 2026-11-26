@@ -8,7 +8,7 @@ Connect the existing System Logs workspace to persisted audit events. Follow the
 
 - Active IT/Executive users can list, search, filter, sort, and inspect system logs. Enforce access at the page, server action, and database boundaries.
 - Anonymous, inactive, TL, and Agent callers cannot read log records or metadata, including through direct table/RPC requests.
-- The viewer remains read-only. Do not add create, edit, delete, purge, export, or log-seeding capabilities.
+- Browsing, searching, and detail inspection remain read-only. CSV export is covered by the separately approved [interpretation and export extension](../feature-extension-implementation-plans/system-log-interpretation-and-export-plan.md); a successful export appends one summary event.
 - Dashboard integration is a separate step covered by [BP09](BP09-dashboard-integration-plan.md). Borrowing and user-list pictures are also outside this plan.
 - Keep feature-owned context, provider, hooks, and actions. No centralized record store, cross-feature provider, Realtime subscription, or polling service is introduced.
 
@@ -23,12 +23,12 @@ Connect the existing System Logs workspace to persisted audit events. Follow the
 ## 1. Define read contracts
 
 - Add feature-local query/page/detail contracts in `lib/contracts.ts`, keeping persisted event types and presentation helpers in their existing files.
-- A list query contains a trimmed search string, event type or `all`, `date-desc`/`date-asc` ordering, and an optional cursor. Limit search to 120 characters and validate all inputs again on the server/database boundary.
+- A list query contains a trimmed search string, activity category or `all`, `date-desc`/`date-asc` ordering, and an optional cursor. Limit search to 120 characters and validate all inputs again on the server/database boundary.
 - A cursor contains the exact database `created_at` string and UUID `id`. Preserve timestamp precision; do not round-trip cursors through JavaScript `Date` or display formatting. Require both cursor fields together.
 - Return a bounded page, the next cursor or null, and a structured error when reading fails. Use 25 displayed rows plus one lookahead row, following existing list conventions.
 - Detail results distinguish an authorized record, not-found, and read/access failure. Invalid IDs do not become broad searches.
 - Keep metadata as a JSON object with nested objects, arrays, scalars, and null. Adapt generated database types at the feature boundary instead of assuming the examples' metadata shape or silently replacing invalid data with `{}`.
-- Continue using supported event values from `constant/system-logs.ts`, independent of loaded records. Verify that these values match the database enum; no new event types are needed for this integration.
+- Continue using supported event values from `constant/system-logs.ts`, independent of loaded records. Verify that these values match the database enum. The later export extension adds its own event type.
 
 ## 2. Implement authorized, bounded reads
 
@@ -86,7 +86,7 @@ The viewer consumes recorded events; it does not become a second event producer.
 - A null actor is valid for system events. Do not infer an actor from the signed-in viewer or display current entity data as a historical snapshot.
 - No-op public changes emit no new event, and failed transactions leave no success event. Keep audit insertion transactional; retain explicit logging only for confirmed external Auth operations.
 - Separate events sharing a title or operation ID must remain separate in the viewer. Do not merge profile/credential stages or suppress the additional status-transition events.
-- Reading, searching, or opening a log creates no audit event. Add no frontend listeners that manufacture events and no duplicate inserts in mutation actions/RPCs.
+- Reading, searching, or opening a log creates no audit event. A successful CSV export is recorded once by its authorized server boundary. Add no frontend listeners that manufacture events and no duplicate inserts in mutation actions/RPCs.
 - Verify that event producers exclude passwords, hashes, signed URLs, tokens, recovery receipts, and uploaded contents. Fix any confirmed producer gap at its owning trigger/helper; do not rewrite historical rows or redesign unrelated auditing during viewer integration.
 
 ## 6. Migrations, types, and documentation
@@ -106,7 +106,7 @@ The viewer consumes recorded events; it does not become a second event producer.
 - Both orders paginate correctly with identical timestamps, exact cursor precision, empty results, and the final page. Late requests cannot overwrite newer filters or append to a different query; newly committed events appear after first-page refresh.
 - Failed list/detail/page reads show the established Toast, preserve eligible state, and can be retried through the planned interactions. Selection survives resizing and closes safely when unavailable or access changes.
 - Titles, annotations, Asia/Manila dates, and one-block metadata match stored events. System/null actors and events referencing deleted entities remain readable without fabricated details.
-- Verify the audit matrix with temporary Users/Devices/Bundles/Deployment/Me operations, including no-ops, legitimate multi-event changes, rollback on audit failure, and credential-audit recovery without another credential write. The viewer itself writes nothing.
+- Verify the audit matrix with temporary Users/Devices/Bundles/Deployment/Me operations, including no-ops, legitimate multi-event changes, rollback on audit failure, and credential-audit recovery without another credential write. List, search, and detail reads write nothing; successful exports append one summary event.
 - Verify denied direct INSERT/UPDATE/DELETE for application clients and retained append-only protection for existing events. Do not alter logs to make a verification pass.
 - Use rollback-only SQL under `supabase/tests/` and targeted browser checks with isolated local fixtures. Any retained JavaScript/browser tests belong under `tests/`, not operational `scripts/`; do not restore unrelated deleted suites or document commands for files absent from the repository.
 - Run TypeScript, ESLint, and a production build. Preserve active development sessions, real configuration, existing records, and staging; use a separate build directory or disposable database where appropriate. Do not reset the application database for verification.

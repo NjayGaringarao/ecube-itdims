@@ -417,6 +417,7 @@ Against a disposable local stack, verify:
 - Auth username resolution.
 - Correct role-default restoration passwords without exposing payload contents in output.
 - Successful backup while active borrows exist, with accurate active-borrow omission counts.
+- Exactly one system-attributed `APPLICATION_BACKED_UP` event after archive creation, with entity and omitted-record counts only.
 - Accurate omitted counts.
 - Concurrent-state mismatch rejection.
 - Atomic file creation and refusal to overwrite.
@@ -435,6 +436,7 @@ Use a separate disposable local Supabase stack, never the working developer data
 - Uncertain Auth/profile results are reconciled safely.
 - Bundle assignments and deployment cells are restored.
 - Disposal-status devices assigned to bundles remain restorable.
+- A successful backup event uses source `application-backup`; the archive itself still excludes system-log history.
 - First-administrator audit events use `initial-provisioning`; a completed application restore that inserts records emits exactly one `SYSTEM_RESTORED` event with source `application-restore`.
 - Historical system logs, borrow history, and files are not claimed as restored.
 

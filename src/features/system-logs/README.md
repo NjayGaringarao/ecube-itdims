@@ -7,11 +7,13 @@ Provides active IT/Executive users with a persisted, read-only history of system
 ## Capabilities
 
 - Browse bounded pages in either chronological order.
-- Search stored identifiers, titles, types, and metadata; filter by supported event type.
+- Search stored identifiers, titles, types, and metadata; filter by User, Device, Borrow, Bundling, Deployment, Maintenance, or Exports activity.
+- Maintenance groups application restore events; Exports groups sticker-batch, successful Devices/Bundles/System Logs CSV exports, and successful local application backup events.
 - Interpret aggregate `SYSTEM_RESTORED` events with restored entity and relationship counts.
 - Read event details independently of the loaded page and inspect technical metadata when needed.
 - Interpret event metadata as readable English while retaining technical JSON in a collapsed diagnostic view.
-- Export all records matching the active search/type/sort and optional Manila date range as a manager-authorized CSV.
+- Export all records matching the active search/activity/sort and optional Manila date range as a manager-authorized CSV.
+- Record each successful CSV export and local application backup with an entity-specific event; include all of them and sticker-batch events in Exports.
 
 ## Decomposition Rules
 
@@ -20,20 +22,20 @@ Provides active IT/Executive users with a persisted, read-only history of system
 - The detail modal owns its dialog behavior and presents the independently loaded, read-only event.
 - The provider owns workspace state and notifications; feature-local hooks coordinate list and detail requests independently.
 - Components access workspace state through the feature hook.
-- Separate read actions verify the session/management role and use authenticated database access with RLS. No service credentials or client-supplied actor IDs are needed.
+- Separate read actions verify the session/management role and use authenticated database access with RLS. Export uses the same verified session and records its audit event through a manager-checked RPC. No client-supplied actor IDs are accepted.
 - Keep metadata flexible; event-specific details belong in metadata rather than new log fields.
 
 ## Data Flow
 
 Verified manager -> authorized query -> persisted page -> provider/feed -> selected ID -> independent authorized detail read -> detail dialog.
 
-Audit triggers and trusted RPCs capture historical actor, user, room, bundle, and bundle-member labels alongside their durable IDs. The feature-local interpreter turns those immutable snapshots into the detail view and CSV rows without resolving mutable current records. Export uses its own authorized bounded read and never depends on the provider's loaded pages.
+Audit triggers and trusted RPCs capture historical actor, user, room, bundle, and bundle-member labels alongside their durable IDs. The feature-local interpreter turns those immutable snapshots into the detail view and CSV rows without resolving mutable current records. Export uses its own authorized bounded read and never depends on the provider's loaded pages. System Logs export events record category, sort, date range, and result count; Devices and Bundles export events record the entity's filters and result count. All record whether search was applied without persisting the search text or exported contents. A failed or over-limit export creates no export event.
 
-Selection and filters survive responsive presentation changes and focus refreshes. New query identities invalidate older requests. Failed reads use the shared Toast; failed pagination retains its cursor. Recording events belongs at the mutation boundary, not in the log viewer.
+Selection and filters survive responsive presentation changes and focus refreshes. New query identities invalidate older requests. Failed reads use the shared Toast; failed pagination retains its cursor. Record mutation events at their owning boundaries and export events in the authorized export route.
 
 ## Constraints
 
-- The viewer does not create, edit, or delete audit records.
+- Browsing, searching, and opening details do not create audit records. A successful export records one summary event; the viewer cannot edit or delete audit records.
 - Restore summaries are written by the atomic, service-only restore RPC; per-entity restore triggers stay suppressed only inside its protected batch context.
 - Do not record passwords, authentication tokens, or other secrets in metadata.
 - Preserve event timestamps and display dates consistently in Asia/Manila.

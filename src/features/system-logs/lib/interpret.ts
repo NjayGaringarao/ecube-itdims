@@ -1,4 +1,5 @@
 import { enumLabel } from "@/features/shared/utils/enum-label";
+import { systemLogCategoryLabel } from "../constant/system-logs";
 import type { LogMetadataValue, SystemLog } from "./types";
 
 type Metadata = Record<string, LogMetadataValue>;
@@ -22,6 +23,10 @@ const sourceLabels: Record<string, string> = {
   "bundles-management": "Bundles management",
   "borrow-management": "Borrow management",
   "deployment-management": "Deployment management",
+  "system-logs-export": "System Logs export",
+  "devices-export": "Devices export",
+  "bundles-export": "Bundles export",
+  "application-backup": "Application backup process",
   "sticker-printing": "Sticker printing",
   "initial-provisioning": "Initial provisioning process",
   "application-restore": "Application restore process",
@@ -402,6 +407,94 @@ export function interpretSystemLog(log: SystemLog): InterpretedSystemLog {
     if (wireCount !== null)
       details.push(`${wireCount} Wire ${wireCount === 1 ? "sticker" : "stickers"}.`);
     if (targetId) details.push(`Batch ID: ${targetId}.`);
+  } else if (log.type === "SYSTEM_LOGS_EXPORTED") {
+    const count =
+      typeof metadata.record_count === "number" &&
+      Number.isInteger(metadata.record_count) &&
+      metadata.record_count >= 0
+        ? metadata.record_count
+        : null;
+    const category = text(metadata.category);
+    const categoryLabel = category ? systemLogCategoryLabel(category) : null;
+    const searchApplied = metadata.search_applied === true;
+    complete = count !== null && !!categoryLabel;
+    summary = `${actor} exported ${count ?? "an unknown number of"} system ${count === 1 ? "log" : "logs"}${categoryLabel ? ` matching ${categoryLabel}` : ""}.`;
+    if (categoryLabel) details.push(`Activity filter: ${categoryLabel}.`);
+    if (count !== null) details.push(`${count} ${count === 1 ? "record" : "records"} exported.`);
+    if (searchApplied) details.push("A search filter was applied.");
+  } else if (
+    log.type === "DEVICES_EXPORTED" ||
+    log.type === "BUNDLES_EXPORTED"
+  ) {
+    const isDevices = log.type === "DEVICES_EXPORTED";
+    const count =
+      typeof metadata.record_count === "number" &&
+      Number.isInteger(metadata.record_count) &&
+      metadata.record_count >= 0
+        ? metadata.record_count
+        : null;
+    const filters = record(metadata.filters);
+    const searchApplied = metadata.search_applied === true;
+    const entity = isDevices ? "devices" : "bundles";
+    complete =
+      count !== null &&
+      filters !== null &&
+      typeof metadata.search_applied === "boolean";
+    summary = `${actor} exported ${count ?? "an unknown number of"} ${entity}.`;
+    if (count !== null)
+      details.push(`${count} ${count === 1 ? "record" : "records"} exported.`);
+    const filterDetails = isDevices
+      ? [
+          ["Type", text(filters?.type)],
+          ["Status", text(filters?.status)],
+          ["Availability", text(filters?.availability)],
+        ]
+      : [["Deployment", text(filters?.deploymentFilter)]];
+    filterDetails.forEach(([label, value]) => {
+      if (value) details.push(`${label} filter: ${readable(value)}.`);
+    });
+    if (searchApplied) details.push("A search filter was applied.");
+  } else if (log.type === "APPLICATION_BACKED_UP") {
+    const counts = record(metadata.counts);
+    const omitted = record(metadata.omitted);
+    const entityCounts = [
+      ["users", "user", "users"],
+      ["devices", "device", "devices"],
+      ["bundles", "bundle", "bundles"],
+      ["deployments", "deployment", "deployments"],
+    ] as const;
+    const parsedCounts = entityCounts.map(([key, singular, plural]) => {
+      const count = counts?.[key];
+      return [
+        singular,
+        plural,
+        typeof count === "number" && Number.isInteger(count) && count >= 0
+          ? count
+          : null,
+      ] as const;
+    });
+    complete =
+      parsedCounts.every(([, , count]) => count !== null) &&
+      !!omitted &&
+      Object.values(omitted).every(
+        (value) => typeof value === "number" && Number.isInteger(value) && value >= 0,
+      );
+    summary = "An application reconstruction backup was created.";
+    details = parsedCounts
+      .filter(([, , count]) => count !== null)
+      .map(([singular, plural, count]) => `${count} ${count === 1 ? singular : plural}.`);
+    const omittedLabels: Record<string, string> = {
+      system_logs: "system logs",
+      active_device_borrows: "active borrows",
+      resolved_device_borrows: "resolved borrows",
+      profile_pictures: "profile pictures",
+      file_records: "file records",
+    };
+    Object.entries(omittedLabels).forEach(([key, label]) => {
+      const count = omitted?.[key];
+      if (typeof count === "number" && Number.isInteger(count) && count >= 0)
+        details.push(`${count} ${label} omitted.`);
+    });
   } else if (log.type.startsWith("DEPLOYMENT_")) {
     targetId = text(metadata.deployment_id);
     const oldValue = snapshot(metadata.old);

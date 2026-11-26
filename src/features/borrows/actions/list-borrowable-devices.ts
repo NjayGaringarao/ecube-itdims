@@ -15,7 +15,10 @@ export async function listBorrowableDevices(
       return { ok: false, error: "Invalid borrow origin." };
 
     const client = await createClient();
-    const { data, error } = await client.rpc("list_borrowable_devices", { p_source: source });
+    const { data, error } = await client.rpc(
+      "list_borrowable_devices",
+      source !== null ? { p_source: source } : {},
+    );
     if (!error && Array.isArray(data)) return { ok: true, data: data as BorrowDevice[] };
   } catch {
     return { ok: false, error: "Unable to load borrowable devices." };

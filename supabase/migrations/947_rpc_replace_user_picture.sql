@@ -1,7 +1,7 @@
 -- Replace one managed profile picture and finalize its metadata and audit atomically.
 create function public.replace_user_picture(
-  p_actor text, p_auth uuid, p_target text, p_original uuid, p_upload uuid,
-  p_verified jsonb, p_operation uuid
+  p_actor text, p_auth uuid, p_target text, p_upload uuid,
+  p_verified jsonb, p_operation uuid, p_original uuid default null
 ) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -29,7 +29,7 @@ begin
   return new_picture;
 end $$;
 
-revoke all on function public.replace_user_picture(text, uuid, text, uuid, uuid, jsonb, uuid)
+revoke all on function public.replace_user_picture(text, uuid, text, uuid, jsonb, uuid, uuid)
   from public, anon, authenticated;
-grant execute on function public.replace_user_picture(text, uuid, text, uuid, uuid, jsonb, uuid)
+grant execute on function public.replace_user_picture(text, uuid, text, uuid, jsonb, uuid, uuid)
   to service_role;

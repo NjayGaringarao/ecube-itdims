@@ -2,9 +2,9 @@
 create function public.create_borrow (
   p_actor text,
   p_devices text[],
-  p_source uuid,
   p_receiving uuid,
-  p_id uuid
+  p_id uuid,
+  p_source uuid default null
 ) returns uuid language plpgsql security definer
 set
   search_path = '' as $$

@@ -42,10 +42,12 @@ export const replaceUserPicture = async (
     p_actor: actor.id,
     p_auth: actor.auth_id,
     p_target: input.targetId,
-    p_original: input.originalPictureId,
     p_upload: input.uploadId,
     p_verified: verified.data,
     p_operation: input.operationId,
+    ...(input.originalPictureId !== null
+      ? { p_original: input.originalPictureId }
+      : {}),
   });
   if (!error && isUuid(data)) return { ok: true, pictureFileId: data };
   return {
