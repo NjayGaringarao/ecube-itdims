@@ -97,6 +97,6 @@ Devices uses real backend data for listing, filtering, creation, editing, and de
 
 ## Implementation status
 
-Implemented with feature-local server actions, persisted provider reads/writes, bounded inventory queries, stale-snapshot checks, and migrations 704, 800?803, and 910?914. Device auditing reuses the protected Users context without replacing credential logging. The former standalone loader is superseded by the Maintenance restore command and `restore_device` RPC. Bundles, Deployment, and Dashboard persistence remained deferred at this plan's completion point.
+Implemented with feature-local server actions, persisted provider reads/writes, bounded inventory queries, stale-snapshot checks, and migrations 704, 800?803, and 910?914. Device auditing reuses the protected Users context without replacing credential logging. The former standalone loader is superseded by the Maintenance restore command and aggregate `restore_application` RPC. Bundles, Deployment, and Dashboard persistence remained deferred at this plan's completion point.
 
 Verification lives in `supabase/tests/device-integration.sql` and the local-only `tests/devices.playwright.config.ts` browser suite. Apply the new migrations to each target before using the integrated Devices UI; no remote migrations are applied by this implementation.

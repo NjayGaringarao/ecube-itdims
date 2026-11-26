@@ -58,7 +58,7 @@ node scripts/maintenance/restore.mjs --input "<backup.zip>"
 
 The target must contain only the seeded rooms on the first run. It must not contain pending Sticker Printing queue items or active print claims. A retry may contain only records matching the same package and system logs produced by initial provisioning or application restoration. Missing records continue; differing, extra, unlinked, or ambiguous records stop the command.
 
-Users and Auth accounts restore first, followed by devices, bundles/assignments, and deployments. Each record is independently transactional, while Auth and PostgreSQL cannot share one transaction. The matching-record rules make a deliberate retry safe after an interruption. Final verification compares the reconstructed state with the package while ignoring regenerated identifiers, timestamps, and audit-log IDs.
+Auth accounts are prepared first, then one service-only `restore_application` RPC restores all public users, devices, bundles, assignments, and deployments in a single PostgreSQL transaction. A successful call that inserts records writes one `SYSTEM_RESTORED` event; matching no-op retries do not add another event. Auth account creation remains outside that transaction, so newly created accounts carry a temporary server-managed package marker until the database restore is verified. A retry may resume only with the same package and matching marker; ambiguous accounts stop the restore. Final verification compares the reconstructed state with the package while ignoring regenerated identifiers, timestamps, and audit-log IDs. See the [single-event restore plan](../../docs/backup-and-restore-implementation-plan/single-event-restore-plan.md) for the transaction and audit boundary.
 
 ## Initial administrator
 
@@ -86,11 +86,12 @@ Profile saves attempt one cleanup batch for their owner. Run or schedule this co
 
 ## Verification
 
-Run contract tests and rollback-only database checks against a local stack with current migrations and room seeds:
+Run contract tests locally:
 
 ```powershell
-node --test tests/maintenance/*.test.mjs
-Get-Content supabase/tests/maintenance-restore.sql -Raw | docker exec -i supabase_db_ecube-itdims psql -U postgres -d postgres -v ON_ERROR_STOP=1
+node --test tests/**/*.test.mjs
 ```
+
+`supabase/tests/restore-application.sql` is a rollback-only database contract test. Run it only on a fresh, disposable local stack with current migrations and room seeds; it inserts Auth fixtures inside a transaction and rolls them back.
 
 Full reset-and-restore checks belong on a separate disposable local stack. Never reset a shared or ambiguous target for verification.

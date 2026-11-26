@@ -35,6 +35,6 @@ Public USER audit events originate from database triggers, existing mutation pat
 
 ## Implementation status
 
-Implemented in migration 703, the existing profile RPCs, and the service-only `provision_user` RPC in migration 900. Protected context is keyed by transaction and backend connection, restored after RPC calls, and unavailable to authenticated clients. User triggers whitelist profile fields and ignore no-op updates. Initial setup and application reconstruction use distinct system attribution. Credential logging remains explicit in its existing RPC.
+Implemented in migration 703, the existing profile RPCs, the service-only `provision_user` RPC in migration 900, and the aggregate `restore_application` RPC. Protected context is keyed by transaction and backend connection, restored after RPC calls, and unavailable to authenticated clients. User triggers whitelist profile fields and ignore no-op updates. Initial setup and application reconstruction use distinct system attribution; the aggregate restore emits one summary event and suppresses per-entity audit events only within its protected batch context. Credential logging remains explicit in its existing RPC.
 
 Rollback-only SQL coverage in `supabase/tests/user-audit.sql` verifies direct SQL, authenticated edits, picture-reference changes, system/manager sources, self-disable/demotion, retry deduplication, context spoofing/isolation, and rollback when an audit insert fails. No application accounts or logs are retained by those tests.

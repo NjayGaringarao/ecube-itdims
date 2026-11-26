@@ -8,6 +8,7 @@ Provides active IT/Executive users with a persisted, read-only history of system
 
 - Browse bounded pages in either chronological order.
 - Search stored identifiers, titles, types, and metadata; filter by supported event type.
+- Interpret aggregate `SYSTEM_RESTORED` events with restored entity and relationship counts.
 - Read event details independently of the loaded page and inspect technical metadata when needed.
 - Interpret event metadata as readable English while retaining technical JSON in a collapsed diagnostic view.
 - Export all records matching the active search/type/sort and optional Manila date range as a manager-authorized CSV.
@@ -33,6 +34,7 @@ Selection and filters survive responsive presentation changes and focus refreshe
 ## Constraints
 
 - The viewer does not create, edit, or delete audit records.
+- Restore summaries are written by the atomic, service-only restore RPC; per-entity restore triggers stay suppressed only inside its protected batch context.
 - Do not record passwords, authentication tokens, or other secrets in metadata.
 - Preserve event timestamps and display dates consistently in Asia/Manila.
 - Page, action, RPC, and RLS boundaries enforce management access. Stored history remains append-only.

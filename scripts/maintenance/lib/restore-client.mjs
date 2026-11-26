@@ -171,8 +171,8 @@ const comparableUser = (user) => ({
   status: user.status,
 });
 
-export async function assertRestorableTarget(client, backup) {
-  const [users, authUsers, rooms, devices, bundles, memberships, deployments, borrows, loans, files, logs] =
+export async function assertRestorableTarget(client, backup, fingerprint) {
+  const [users, authUsers, rooms, devices, bundles, memberships, deployments, borrows, loans, files, printCandidates, logs] =
     await Promise.all([
       readAll(client, "user", "id,auth_id,name,role,status,picture_file_id"),
       readAuthUsers(client),
@@ -184,6 +184,7 @@ export async function assertRestorableTarget(client, backup) {
       readAll(client, "borrow", "id"),
       readAll(client, "device_borrow", "id"),
       readAll(client, "file", "id"),
+      readAll(client, "sticker_print_candidate", "device_id", "device_id"),
       readAll(client, "system_log", "id,metadata"),
     ]);
 
@@ -193,8 +194,10 @@ export async function assertRestorableTarget(client, backup) {
     rooms.some((room) => expectedRooms.get(room.id) !== room.name)
   )
     throw new Error("Target rooms do not exactly match the backup manifest.");
-  if (borrows.length || loans.length || files.length)
-    throw new Error("Target contains borrow or file records and cannot be restored.");
+  if (borrows.length || loans.length || files.length || printCandidates.length)
+    throw new Error(
+      "Target contains borrow, file, or pending print records and cannot be restored.",
+    );
   if (
     logs.some(
       (log) =>
@@ -225,8 +228,18 @@ export async function assertRestorableTarget(client, backup) {
       throw new Error(`Target user ${user.id} differs from the backup.`);
     linkedAuth.add(user.auth_id);
   }
-  if (authUsers.some((account) => !linkedAuth.has(account.id)))
-    throw new Error("Target contains an unlinked or extra Auth account.");
+  for (const account of authUsers) {
+    if (linkedAuth.has(account.id)) continue;
+    const expected = backup.payloads.users.users.find(
+      (user) =>
+        account.email?.toLowerCase() === `${user.username}@gmail.com`,
+    );
+    if (
+      !expected ||
+      account.app_metadata?.restore_operation !== fingerprint
+    )
+      throw new Error("Target contains an unlinked or extra Auth account.");
+  }
 
   const expectedDevices = new Map(
     backup.payloads.devices.devices.map((device) => [device.id, device]),
@@ -289,12 +302,18 @@ export async function assertRestorableTarget(client, backup) {
 
   return {
     existingUserIds: new Set(users.map((user) => user.id)),
+    authIdByUserId: new Map(users.map((user) => [user.id, user.auth_id])),
     existingDeviceIds: new Set(devices.map((device) => device.id)),
     existingBundleNames: new Set(bundles.map((bundle) => bundle.name.toLowerCase())),
     existingDeploymentBundles: new Set(
       bundles.filter((bundle) => bundle.deployment_id).map((bundle) => bundle.name.toLowerCase()),
     ),
-    empty: !users.length && !devices.length && !bundles.length && !deployments.length,
+    empty:
+      !users.length &&
+      !authUsers.length &&
+      !devices.length &&
+      !bundles.length &&
+      !deployments.length,
   };
 }
 
