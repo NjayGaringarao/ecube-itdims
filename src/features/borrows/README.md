@@ -27,3 +27,5 @@ The page loads active borrows through `search_active_borrow`. Both bundle picker
 - Each device can have one active borrow. Each creation request uses a single origin and a different receiving bundle.
 - Returning a device resolves its loan independently. The group stays visible while it has active devices.
 - Database triggers audit creation and return. Records referenced by borrow history are protected from hard deletion.
+
+See the [Borrow Deployment Maps plan](../../../docs/feature-extension-implementation-plans/borrow-deployment-map-plan.md) for the planned read-only map behavior and implementation scope.
