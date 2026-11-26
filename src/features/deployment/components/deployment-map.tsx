@@ -13,7 +13,14 @@ import {
   fitViewport,
   gridBounds,
 } from "@/features/deployment/lib/geometry";
-import type { Cell, MapPlacement, Room, Viewport } from "@/features/deployment/lib/types";
+import { focusCellBounds } from "@/features/deployment/lib/focus-cell-bounds";
+import type {
+  Cell,
+  MapFocusCell,
+  MapPlacement,
+  Room,
+  Viewport,
+} from "@/features/deployment/lib/types";
 
 const DeploymentCanvas = dynamic(() => import("./deployment-canvas"), {
   ssr: false,
@@ -40,13 +47,23 @@ type Props = {
       error: string;
       reload: () => Promise<boolean>;
     }
-  | { mode: "view"; roomName: string; highlight: Cell; preview?: boolean }
+  | {
+      mode: "view";
+      roomName: string;
+      /** @deprecated Use focusCells to focus one or more cells. */
+      highlight?: Cell;
+      focusCells?: readonly MapFocusCell[];
+      preview?: boolean;
+    }
 );
 
 export const DeploymentMap = (props: Props) => {
   const { roomId, placements } = props;
   const control = props.mode === "control" ? props : null;
-  const highlight = props.mode === "view" ? props.highlight : null;
+  const highlight =
+    props.mode === "view" ? props.highlight ?? null : null;
+  const focusCells =
+    props.mode === "view" ? props.focusCells ?? [] : [];
   const loading = control?.loading ?? false;
   const pending = control?.pending ?? false;
   const error = control?.error;
@@ -61,11 +78,13 @@ export const DeploymentMap = (props: Props) => {
     y: size.height / 2 - (cell.y + 0.5) * GRID.cellSize * scale,
     scale,
   });
-  const view =
-    views[roomId] ??
-    (highlight
+  const focusBounds = focusCellBounds(focusCells);
+  const initialView = focusBounds
+    ? fitViewport(focusBounds, size.width, size.height)
+    : highlight
       ? centerOnCell(highlight, 1)
-      : fitViewport(bounds, size.width, size.height));
+      : fitViewport(bounds, size.width, size.height);
+  const view = views[roomId] ?? initialView;
   const setView = (next: Viewport) =>
     setViews((current) => ({ ...current, [roomId]: next }));
   const select = (cell: Cell) => {
@@ -99,6 +118,12 @@ export const DeploymentMap = (props: Props) => {
     return () => observer.disconnect();
   }, []);
   const focus = focused[roomId] ?? null;
+  const focusDescription = focusCells
+    .map(
+      ({ cell, label }) =>
+        `${label ?? "Highlighted"} at ${cell.x}, ${cell.y}`,
+    )
+    .join(". ");
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div
@@ -109,7 +134,16 @@ export const DeploymentMap = (props: Props) => {
         aria-busy={loading || pending}
         aria-label={
           props.mode === "view"
-            ? `Deployment map for ${props.roomName}. Bundle highlighted at ${props.highlight.x}, ${props.highlight.y}. Use arrow keys to navigate.`
+            ? [
+                `Deployment map for ${props.roomName}.`,
+                highlight
+                  ? `Bundle highlighted at ${highlight.x}, ${highlight.y}.`
+                  : "",
+                focusDescription,
+                "Use arrow keys to navigate.",
+              ]
+                .filter(Boolean)
+                .join(" ")
             : "Interactive deployment map. Use arrow keys to select a cell and Enter to open it. Escape cancels dragging."
         }
         onContextMenu={(event) => event.preventDefault()}
@@ -132,7 +166,7 @@ export const DeploymentMap = (props: Props) => {
           if (blocked) return;
           if (event.target !== event.currentTarget) return;
           gestures.handlers.onKeyDown(event);
-          const cell = focus ?? highlight ?? {
+          const cell = focus ?? highlight ?? focusCells[0]?.cell ?? {
             x: Math.min(bounds.maxX, Math.max(bounds.minX, 0)),
             y: Math.min(bounds.maxY, Math.max(bounds.minY, 0)),
           };
@@ -165,6 +199,7 @@ export const DeploymentMap = (props: Props) => {
             deployments={placements}
             mode={props.mode}
             highlight={highlight}
+            focusCells={focusCells}
             drag={gestures.drag}
             focused={focus}
           />

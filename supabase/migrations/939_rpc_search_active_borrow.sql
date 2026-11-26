@@ -9,8 +9,13 @@ begin
 
   return coalesce((
       select jsonb_agg(jsonb_build_object(
-        'id', pair.id, 'source', source.name, 'receiver', receiver.name, 'devices', active.devices
-      ) order by active.latest desc, pair.id)
+        'id', pair.id,
+        'source_bundle_id', pair.source_bundle_id,
+        'receiving_bundle_id', pair.receiving_bundle_id,
+        'source', source.name,
+        'receiver', receiver.name,
+        'devices', active.devices
+      ) order by active.latest asc, pair.id desc)
       from public.borrow pair
       left join public.bundle source on source.id = pair.source_bundle_id
       join public.bundle receiver on receiver.id = pair.receiving_bundle_id

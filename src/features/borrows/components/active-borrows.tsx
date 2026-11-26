@@ -9,7 +9,7 @@ import type { ActiveBorrowDevice } from "../lib/types";
 import { BorrowListItem } from "./borrow-list-item";
 
 export function ActiveBorrows({ query }: { query: string }) {
-  const { activeBorrows, isPending, resolve } = useBorrows();
+  const { activeBorrows, isPending, reload, resolve } = useBorrows();
   const [returning, setReturning] = useState<{
     device: ActiveBorrowDevice;
     source: string | null;
@@ -46,6 +46,7 @@ export function ActiveBorrows({ query }: { query: string }) {
             key={borrow.id}
             borrow={borrow}
             pending={isPending}
+            onRetryMaps={() => void reload()}
             onReturn={(device) =>
               setReturning({ device, source: borrow.source })
             }

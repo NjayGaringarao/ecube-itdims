@@ -7,6 +7,7 @@ import { visibleCells } from "@/features/deployment/lib/geometry";
 import type {
   Bounds,
   Cell,
+  MapFocusCell,
   MapPlacement,
   Viewport,
 } from "@/features/deployment/lib/types";
@@ -20,6 +21,7 @@ type Props = {
   deployments: MapPlacement[];
   mode: "control" | "view";
   highlight: Cell | null;
+  focusCells: readonly MapFocusCell[];
   drag: DragPreview | null;
   focused: Cell | null;
 };
@@ -31,6 +33,7 @@ const DeploymentCanvas = ({
   deployments,
   mode,
   highlight,
+  focusCells,
   drag,
   focused,
 }: Props) => {
@@ -38,6 +41,12 @@ const DeploymentCanvas = ({
   const occupied = new Map(
     deployments.map((item) => [
       `${item.coordinate_x},${item.coordinate_y}`,
+      item,
+    ]),
+  );
+  const focusedCells = new Map(
+    focusCells.map((item) => [
+      `${item.cell.x},${item.cell.y}`,
       item,
     ]),
   );
@@ -50,6 +59,7 @@ const DeploymentCanvas = ({
             const deployment = occupied.get(`${cell.x},${cell.y}`);
             const isHighlighted =
               highlight?.x === cell.x && highlight.y === cell.y;
+            const focusCell = focusedCells.get(`${cell.x},${cell.y}`);
             const isDropTarget =
               drag?.target.x === cell.x && drag?.target.y === cell.y;
             const isKeyboardFocused =
@@ -75,7 +85,9 @@ const DeploymentCanvas = ({
                         : "#1e1e1e"
                   }
                   stroke={
-                    isHighlighted
+                    focusCell
+                      ? focusCell.color ?? "#f7cc63"
+                      : isHighlighted
                       ? "#f7cc63"
                       : isDropTarget || isKeyboardFocused
                         ? "#89c7ca"
@@ -84,7 +96,7 @@ const DeploymentCanvas = ({
                           : "#343a3a"
                   }
                   strokeWidth={
-                    isHighlighted
+                    focusCell || isHighlighted
                       ? Math.max(5, 2 / view.scale)
                       : isDropTarget || isKeyboardFocused
                         ? 2
