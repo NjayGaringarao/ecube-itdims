@@ -453,7 +453,7 @@ export type Database = {
           p_devices: string[];
           p_id: string;
           p_receiving: string;
-          p_source: string;
+          p_source?: string;
         };
         Returns: string;
       };
@@ -507,7 +507,7 @@ export type Database = {
         Returns: Json;
       };
       get_my_bundle_room_map: { Args: { p_bundle_id: string }; Returns: Json };
-      list_borrowable_devices: { Args: { p_source: string }; Returns: Json };
+      list_borrowable_devices: { Args: { p_source?: string }; Returns: Json };
       list_devices: {
         Args: {
           p_after?: string;
@@ -640,7 +640,7 @@ export type Database = {
           p_actor: string;
           p_auth: string;
           p_operation: string;
-          p_original: string;
+          p_original?: string;
           p_target: string;
           p_upload: string;
           p_verified: Json;
@@ -747,11 +747,11 @@ export type Database = {
         | "DEPLOYMENT_UPDATED"
         | "DEPLOYMENT_DELETED"
         | "STICKER_BATCH_PRINTED"
-        | "SYSTEM_RESTORED"
         | "SYSTEM_LOGS_EXPORTED"
         | "DEVICES_EXPORTED"
         | "BUNDLES_EXPORTED"
-        | "APPLICATION_BACKED_UP";
+        | "APPLICATION_BACKED_UP"
+        | "SYSTEM_RESTORED";
       user_status_enum: "ACTIVE" | "INACTIVE";
     };
     CompositeTypes: {
@@ -906,11 +906,11 @@ export const Constants = {
         "DEPLOYMENT_UPDATED",
         "DEPLOYMENT_DELETED",
         "STICKER_BATCH_PRINTED",
-        "SYSTEM_RESTORED",
         "SYSTEM_LOGS_EXPORTED",
         "DEVICES_EXPORTED",
         "BUNDLES_EXPORTED",
         "APPLICATION_BACKED_UP",
+        "SYSTEM_RESTORED",
       ],
       user_status_enum: ["ACTIVE", "INACTIVE"],
     },

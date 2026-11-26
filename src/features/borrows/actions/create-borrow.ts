@@ -22,8 +22,8 @@ export async function createBorrow(input: BorrowInput): Promise<BorrowMutationRe
       p_actor: actor.id,
       p_id: input.id,
       p_devices: input.devices,
-      p_source: input.source,
       p_receiving: input.receiving,
+      ...(input.source !== null ? { p_source: input.source } : {}),
     });
     return mutationResult(error);
   } catch {

@@ -1,5 +1,5 @@
 -- Read eligible devices for a bundle or unallocated inventory.
-create function public.list_borrowable_devices(p_source uuid) returns jsonb language plpgsql stable security invoker
+create function public.list_borrowable_devices(p_source uuid default null) returns jsonb language plpgsql stable security invoker
 set
   search_path = '' as $$
 begin
