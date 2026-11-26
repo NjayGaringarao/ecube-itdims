@@ -15,7 +15,7 @@ begin
         'source', source.name,
         'receiver', receiver.name,
         'devices', active.devices
-      ) order by active.latest desc, pair.id)
+      ) order by active.latest asc, pair.id desc)
       from public.borrow pair
       left join public.bundle source on source.id = pair.source_bundle_id
       join public.bundle receiver on receiver.id = pair.receiving_bundle_id
