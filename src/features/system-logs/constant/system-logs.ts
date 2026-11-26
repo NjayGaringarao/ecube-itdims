@@ -15,5 +15,6 @@ export const systemLogTypes = [
   "DEPLOYMENT_CREATED",
   "DEPLOYMENT_UPDATED",
   "DEPLOYMENT_DELETED",
+  "SYSTEM_RESTORED",
   "STICKER_BATCH_PRINTED",
 ] as const;

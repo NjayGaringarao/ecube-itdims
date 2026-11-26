@@ -264,7 +264,42 @@ export function interpretSystemLog(log: SystemLog): InterpretedSystemLog {
   let details: string[] = [];
   let complete = true;
 
-  if (log.type.startsWith("USER_")) {
+  if (log.type === "SYSTEM_RESTORED") {
+    const counts = record(metadata.counts);
+    const entityCounts = [
+      ["users", "user", "users"],
+      ["devices", "device", "devices"],
+      ["bundles", "bundle", "bundles"],
+      ["deployments", "deployment", "deployments"],
+    ] as const;
+    const parsedCounts = entityCounts.map(([key, singular, plural]) => {
+      const count = counts?.[key];
+      return [
+        singular,
+        plural,
+        typeof count === "number" && Number.isInteger(count) && count >= 0
+          ? count
+          : null,
+      ] as const;
+    });
+    complete = parsedCounts.every(([, , count]) => count !== null);
+    summary = complete
+      ? `The application restore process reconstructed ${parsedCounts
+          .map(([singular, plural, count]) => `${count} ${count === 1 ? singular : plural}`)
+          .join(", ")}.`
+      : "An application restore was recorded.";
+    details = parsedCounts
+      .filter(([, , count]) => count !== null)
+      .map(([singular, plural, count]) => `${count} ${count === 1 ? singular : plural}.`);
+    const memberships = counts?.memberships;
+    const assignments = counts?.device_assignments;
+    if (typeof memberships === "number" && Number.isInteger(memberships) && memberships >= 0)
+      details.push(`${memberships} ${memberships === 1 ? "user membership" : "user memberships"}.`);
+    if (typeof assignments === "number" && Number.isInteger(assignments) && assignments >= 0)
+      details.push(`${assignments} ${assignments === 1 ? "device assignment" : "device assignments"}.`);
+    const fingerprint = text(metadata.package_fingerprint);
+    if (fingerprint) details.push(`Package fingerprint: ${fingerprint}.`);
+  } else if (log.type.startsWith("USER_")) {
     targetId = text(metadata.user_id);
     const userName = text(metadata.user_name);
     const user = namedId(userName, targetId);
