@@ -5,8 +5,8 @@ import { Suspense } from "react";
 import { Loading } from "@/components/ui/loading";
 import { requireManager } from "@/features/app-shell/lib/actor";
 import { loadPrintCandidates } from "@/features/sticker-printing/actions/load-print-candidates";
-import StickerPrintingWorkspace from "@/features/sticker-printing/components/sticker-printing-workspace";
 import { StickerPrintingProvider } from "@/features/sticker-printing/context/sticker-printing-provider";
+import StickerPrintingManagement from "@/features/sticker-printing/components/sticker-printing-management";
 
 async function StickerPrintingPage() {
   await requireManager();
@@ -14,7 +14,7 @@ async function StickerPrintingPage() {
   if (!initial.ok) throw new Error(initial.error);
   return (
     <StickerPrintingProvider initial={initial.data}>
-      <StickerPrintingWorkspace />
+      <StickerPrintingManagement />
     </StickerPrintingProvider>
   );
 }
