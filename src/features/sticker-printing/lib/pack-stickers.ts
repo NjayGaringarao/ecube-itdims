@@ -1,26 +1,24 @@
 import type { StickerLabel } from "./types";
 import {
   printableArea,
-  STICKER_HEIGHT_MM,
+  STICKER_GAP_MM,
   SURFACE_STICKER_WIDTH_MM,
+  TEMPLATE_GAP_MM,
   WIRE_STICKER_WIDTH_MM,
 } from "../constants/print-dimensions.ts";
 
 const defaultPrintableArea = printableArea();
-const templateGapMm = 3;
 
 export type PackedSticker = StickerLabel & {
   key: string;
   width: typeof SURFACE_STICKER_WIDTH_MM | typeof WIRE_STICKER_WIDTH_MM;
 };
 export type StickerRow = { items: PackedSticker[]; used: number; gapBeforeMm: number };
-export type StickerPage = { rows: StickerRow[] };
 
 export function packStickers(
   labels: StickerLabel[],
   usableWidth = defaultPrintableArea.width,
-  rowsPerPage = defaultPrintableArea.rows,
-): StickerPage[] {
+): StickerRow[] {
   const expanded = labels
     .flatMap((label) =>
       Array.from({ length: label.copies }, (_, index) => ({
@@ -40,28 +38,30 @@ export function packStickers(
         left.device_id.localeCompare(right.device_id) ||
         left.key.localeCompare(right.key),
     );
-  const pages: StickerPage[] = [];
-  let currentPage: StickerPage | undefined;
-  let usedHeightMm = 0;
-  const usableHeightMm = rowsPerPage * STICKER_HEIGHT_MM;
+  const rows: StickerRow[] = [];
 
   for (const sticker of expanded) {
-    let row = currentPage?.rows.at(-1);
-    const isTemplateChange = row !== undefined && row.items[0].template !== sticker.template;
-    if (!row || isTemplateChange || row.used + sticker.width > usableWidth) {
-      let gapBeforeMm = isTemplateChange ? templateGapMm : 0;
-      if (!currentPage || usedHeightMm + gapBeforeMm + STICKER_HEIGHT_MM > usableHeightMm) {
-        currentPage = { rows: [] };
-        pages.push(currentPage);
-        usedHeightMm = 0;
-        gapBeforeMm = 0;
-      }
+    let row = rows.at(-1);
+    const isTemplateChange =
+      row !== undefined && row.items[0].template !== sticker.template;
+    const horizontalGap = row?.items.length ? STICKER_GAP_MM : 0;
+    const exceedsWidth =
+      row !== undefined &&
+      !isTemplateChange &&
+      row.used + horizontalGap + sticker.width > usableWidth;
+
+    if (!row || isTemplateChange || exceedsWidth) {
+      const gapBeforeMm = !row
+        ? 0
+        : isTemplateChange
+          ? TEMPLATE_GAP_MM
+          : STICKER_GAP_MM;
       row = { items: [], used: 0, gapBeforeMm };
-      currentPage.rows.push(row);
-      usedHeightMm += gapBeforeMm + STICKER_HEIGHT_MM;
+      rows.push(row);
     }
+    const gap = row.items.length ? STICKER_GAP_MM : 0;
     row.items.push(sticker);
-    row.used += sticker.width;
+    row.used += gap + sticker.width;
   }
-  return pages;
+  return rows;
 }

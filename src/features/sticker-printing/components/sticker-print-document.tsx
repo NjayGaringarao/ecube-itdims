@@ -7,17 +7,29 @@ import { parseStickerPrintBatch } from "../lib/contracts";
 import { fitStickerText } from "../lib/fit-sticker-text";
 import { packStickers, type StickerRow } from "../lib/pack-stickers";
 import { stickerPrintHandoffKey } from "../lib/print-handoff";
-import { printableArea } from "../constants/print-dimensions";
+import {
+  printableArea,
+  STICKER_GAP_MM,
+} from "../constants/print-dimensions";
 import type { StickerPrintBatch } from "../lib/types";
 import { StickerLabel } from "./sticker-label";
 import "./sticker-print.css";
 
 function renderStickerRows(rows: StickerRow[]) {
-  return rows.map((row) =>
-    row.items.map((sticker) => (
-      <StickerLabel key={sticker.key} sticker={sticker} />
-    )),
-  );
+  return rows.map((row) => (
+    <div
+      key={row.items[0].key}
+      className="sticker-print-row flex flex-row"
+      style={{
+        columnGap: `${STICKER_GAP_MM}mm`,
+        marginTop: `${row.gapBeforeMm}mm`,
+      }}
+    >
+      {row.items.map((sticker) => (
+        <StickerLabel key={sticker.key} sticker={sticker} />
+      ))}
+    </div>
+  ));
 }
 
 export function StickerPrintDocument() {
@@ -25,12 +37,12 @@ export function StickerPrintDocument() {
   const [loadError, setLoadError] = useState("");
   const hasOpenedPrintDialog = useRef(false);
   const printable = printableArea();
-  const pages = useMemo(
+  const rows = useMemo(
     () =>
       printJob
-        ? packStickers(printJob.items, printable.width, printable.rows)
+        ? packStickers(printJob.items, printable.width)
         : [],
-    [printJob, printable.rows, printable.width],
+    [printJob, printable.width],
   );
   useEffect(() => {
     document.documentElement.classList.add("sticker-print-document");
@@ -110,28 +122,8 @@ export function StickerPrintDocument() {
 
   return (
     <main className="sticker-print-root h-full overflow-y-auto bg-muted/30">
-      <div className="sticker-print-pages flex flex-col items-center gap-6 p-4">
-        {pages.map((page, pageIndex) => {
-          const wireRows = page.rows.filter(
-            (row) => row.items[0].template === "WIRE",
-          );
-          const surfaceRows = page.rows.filter(
-            (row) => row.items[0].template === "SURFACE",
-          );
-
-          return (
-            <section
-              key={pageIndex}
-              className="sticker-print-sheet flex flex-col gap-4"
-              aria-label={`A4 sticker page ${pageIndex + 1}`}
-            >
-              <div className="flex flex-row flex-wrap gap-0.5">
-                {renderStickerRows(wireRows)}
-              </div>
-              <div className="flex flex-row flex-wrap gap-0.5">{renderStickerRows(surfaceRows)}</div>
-            </section>
-          );
-        })}
+      <div className="sticker-print-rows flex flex-col items-start p-4">
+        {renderStickerRows(rows)}
       </div>
     </main>
   );
