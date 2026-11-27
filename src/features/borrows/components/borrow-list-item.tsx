@@ -39,7 +39,7 @@ export function BorrowListItem({
       ) : borrow.maps.length ? (
         <div
           className={`grid min-w-0 border-b border-border bg-foreground/5 ${
-            borrow.maps.length > 1 ? "gap-3 p-3 lg:grid-cols-2" : ""
+            borrow.maps.length > 1 ? "gap-3 p-3 lg:grid-cols-2 " : ""
           }`}
         >
           {borrow.maps.map((map) => (
@@ -67,7 +67,7 @@ export function BorrowListItem({
         <h3 className="font-semibold">
           From {borrow.source ?? "Unallocated Inventory"} to {borrow.receiver}
         </h3>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-2 2xl:grid-cols-3">
           {borrow.devices.map((device) => (
             <ListItemSmall
               key={device.borrow_device_id}

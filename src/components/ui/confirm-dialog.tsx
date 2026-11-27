@@ -38,7 +38,11 @@ export const ConfirmDialog = ({
         <p className="text-sm text-muted-foreground">{description}</p>
       )}
       <div className="flex justify-end gap-2 pt-2">
-        <Button variant="outline" onClick={() => onOpenChange(false)}>
+        <Button
+          variant="outline"
+          onClick={() => onOpenChange(false)}
+          disabled={isLoading}
+        >
           {cancelLabel}
         </Button>
         <Button
