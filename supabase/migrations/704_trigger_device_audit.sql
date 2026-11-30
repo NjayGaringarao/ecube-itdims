@@ -28,7 +28,7 @@ begin target := case
   else new.id
 end;
 
-foreach field in array array ['type','brand','model','serial_no','condition','status','bundle_id'] loop before_value := case
+foreach field in array array ['type','brand','model','serial_no','condition','status'] loop before_value := case
   when tg_op = 'INSERT' then 'null' :: jsonb
   else to_jsonb(old) -> field
 end;
@@ -128,21 +128,6 @@ values
     ) :: public.system_log_type_enum,
     metadata
   );
-
-if tg_op = 'UPDATE'
-and old.status is distinct
-from
-  new.status then
-insert into
-  public.system_log(title, type, metadata)
-values
-  (
-    'Device status changed',
-    'DEVICE_STATUS_CHANGED',
-    metadata
-  );
-
-end if;
 
 return null;
 

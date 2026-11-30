@@ -1,4 +1,4 @@
--- Audit meaningful placement changes and advance the owning bundle revision.
+-- Audit meaningful deployment placement changes.
 create function private.audit_deployment() returns trigger language plpgsql security definer
 set
     search_path = '' as $$ declare context jsonb;
@@ -109,16 +109,6 @@ values
             new_value
         )
     );
-
-if tg_op = 'UPDATE' then
-update
-    public.bundle
-set
-    updated_at = clock_timestamp()
-where
-    deployment_id = target;
-
-end if;
 
 return null;
 

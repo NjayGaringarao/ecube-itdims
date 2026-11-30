@@ -2,10 +2,8 @@
 export const systemLogTypes = [
   "USER_CREATED",
   "USER_UPDATED",
-  "USER_DISABLED",
   "DEVICE_CREATED",
   "DEVICE_UPDATED",
-  "DEVICE_STATUS_CHANGED",
   "DEVICE_DELETED",
   "BORROW_CREATED",
   "BORROW_RESOLVED",
@@ -41,11 +39,10 @@ export const systemLogCategoryTypes: Record<
   SystemLogCategory,
   readonly SystemLogType[]
 > = {
-  users: ["USER_CREATED", "USER_UPDATED", "USER_DISABLED"],
+  users: ["USER_CREATED", "USER_UPDATED"],
   devices: [
     "DEVICE_CREATED",
     "DEVICE_UPDATED",
-    "DEVICE_STATUS_CHANGED",
     "DEVICE_DELETED",
   ],
   borrows: ["BORROW_CREATED", "BORROW_RESOLVED"],

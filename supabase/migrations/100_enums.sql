@@ -26,13 +26,11 @@ create type public.deployment_type_enum as enum ('WORKSTATION', 'NETWORK');
 create type public.system_log_type_enum as enum (
     'USER_CREATED',
     'USER_UPDATED',
-    'USER_DISABLED',
     'DEVICE_CREATED',
     'DEVICE_UPDATED',
     'DEVICE_DELETED',
   'BORROW_CREATED',
   'BORROW_RESOLVED',
-    'DEVICE_STATUS_CHANGED',
     'BUNDLE_CREATED',
     'BUNDLE_UPDATED',
     'BUNDLE_DELETED',

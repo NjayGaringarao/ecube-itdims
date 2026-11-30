@@ -733,13 +733,11 @@ export type Database = {
       system_log_type_enum:
         | "USER_CREATED"
         | "USER_UPDATED"
-        | "USER_DISABLED"
         | "DEVICE_CREATED"
         | "DEVICE_UPDATED"
         | "DEVICE_DELETED"
         | "BORROW_CREATED"
         | "BORROW_RESOLVED"
-        | "DEVICE_STATUS_CHANGED"
         | "BUNDLE_CREATED"
         | "BUNDLE_UPDATED"
         | "BUNDLE_DELETED"
@@ -892,13 +890,11 @@ export const Constants = {
       system_log_type_enum: [
         "USER_CREATED",
         "USER_UPDATED",
-        "USER_DISABLED",
         "DEVICE_CREATED",
         "DEVICE_UPDATED",
         "DEVICE_DELETED",
         "BORROW_CREATED",
         "BORROW_RESOLVED",
-        "DEVICE_STATUS_CHANGED",
         "BUNDLE_CREATED",
         "BUNDLE_UPDATED",
         "BUNDLE_DELETED",

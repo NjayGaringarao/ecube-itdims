@@ -68,10 +68,6 @@ begin
     metadata
   );
 
-  if tg_op = 'UPDATE' and old.status = 'ACTIVE' and new.status = 'INACTIVE' then
-    insert into public.system_log(title, type, metadata)
-    values ('User disabled', 'USER_DISABLED', metadata);
-  end if;
   return null;
 end
 $$;
@@ -145,10 +141,6 @@ begin
       when 'DELETE' then 'DEVICE_DELETED' else 'DEVICE_UPDATED' end)::public.system_log_type_enum,
     metadata
   );
-  if tg_op = 'UPDATE' and old.status is distinct from new.status then
-    insert into public.system_log(title, type, metadata)
-    values ('Device status changed', 'DEVICE_STATUS_CHANGED', metadata);
-  end if;
   return null;
 end
 $$;
@@ -276,10 +268,6 @@ begin
       'new', new_value
     )
   );
-  if tg_op = 'UPDATE' then
-    update public.bundle set updated_at = clock_timestamp()
-    where deployment_id = target;
-  end if;
   return null;
 end
 $$;

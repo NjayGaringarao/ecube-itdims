@@ -317,11 +317,6 @@ export function interpretSystemLog(log: SystemLog): InterpretedSystemLog {
       details = profileChanges(metadata).filter(
         (item) => !item.startsWith("Name changed") && !item.startsWith("Role changed") && !item.startsWith("Status changed"),
       );
-    } else if (log.type === "USER_DISABLED") {
-      summary = `${user} was disabled by ${actor}.`;
-      details = profileChanges(metadata).filter(
-        (item) => !item.startsWith("Status changed"),
-      );
     } else if (text(metadata.stage) === "credentials") {
       const kind = text(metadata.kind);
       if (text(metadata.actor_id) === targetId)
@@ -342,12 +337,6 @@ export function interpretSystemLog(log: SystemLog): InterpretedSystemLog {
     } else if (log.type === "DEVICE_DELETED") {
       summary = `${device} was deleted by ${actor}.`;
       details = deviceChanges(metadata, false, true);
-    } else if (log.type === "DEVICE_STATUS_CHANGED") {
-      const status = change(record(metadata.changes)?.status);
-      summary = status
-        ? `${actor} changed device ${targetId ? id(targetId) : "with an unknown ID"} from ${readable(status.old)} to ${readable(status.new)}.`
-        : `${device} had its status changed by ${actor}.`;
-      complete = complete && !!status;
     } else {
       summary = `${device} was updated by ${actor}.`;
       details = deviceChanges(metadata);

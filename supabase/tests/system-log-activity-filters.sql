@@ -42,7 +42,7 @@ begin
   select count(*) into user_count
   from public.list_system_logs(
     p_query => marker,
-    p_types => array['USER_CREATED', 'USER_UPDATED', 'USER_DISABLED']::public.system_log_type_enum[],
+    p_types => array['USER_CREATED', 'USER_UPDATED']::public.system_log_type_enum[],
     p_sort => 'date-desc',
     p_limit => 26
   );

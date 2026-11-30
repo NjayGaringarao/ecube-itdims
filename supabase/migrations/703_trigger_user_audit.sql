@@ -122,16 +122,6 @@ values
     metadata
   );
 
-if tg_op = 'UPDATE'
-and old.status = 'ACTIVE'
-and new.status = 'INACTIVE' then
-insert into
-  public.system_log(title, type, metadata)
-values
-  ('User disabled', 'USER_DISABLED', metadata);
-
-end if;
-
 return null;
 
 end $$;
