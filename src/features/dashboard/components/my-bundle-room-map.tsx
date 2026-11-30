@@ -45,7 +45,7 @@ export const MyBundleRoomMap = ({ bundle }: { bundle: MyBundle }) => {
   const current = response?.authId === authId && response.bundle === bundle
     ? response
     : null;
-  const map = current?.map;
+  const map = current?.map ?? null;
   const fallback = current ? (
     <div className="flex flex-1 items-center justify-center px-4">
       <p role="status" className="text-sm text-muted-foreground">
