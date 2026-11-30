@@ -22,51 +22,51 @@ import { useDeployment } from "@/features/deployment/context/use-deployment";
 
 export const ModalEditDeployment = () => {
   const {
-    state,
-    isPending,
-    cell,
-    roomId,
-    draft,
-    updateDraft,
-    close,
-    save,
-    isModalRemoveDeploymentVisible,
-    setIsModalRemoveDeploymentVisible,
-    remove,
-    isModalUserPickerVisible,
-    isModalDevicePickerVisible,
-    setIsModalUserPickerVisible,
-    setIsModalDevicePickerVisible,
-    userQuery,
-    deviceQuery,
-    deviceType,
-    setUserQuery,
-    setDeviceQuery,
-    setDeviceType,
+    deploymentData,
+    isBusy,
+    selectedCell,
+    selectedRoomId,
+    placementDraft,
+    updatePlacementDraft,
+    closeDeploymentEditor,
+    saveDeploymentChanges,
+    isRemoveDeploymentDialogOpen,
+    setIsRemoveDeploymentDialogOpen,
+    removeDeploymentPlacement,
+    isUserPickerOpen,
+    isDevicePickerOpen,
+    setIsUserPickerOpen,
+    setIsDevicePickerOpen,
+    userPickerSearchQuery,
+    devicePickerSearchQuery,
+    devicePickerTypeFilter,
+    setUserPickerSearchQuery,
+    setDevicePickerSearchQuery,
+    setDevicePickerTypeFilter,
   } = useDeployment();
 
   const isModalEditDeploymentVisible =
-    cell !== null && draft.deployment_id !== null;
+    selectedCell !== null && placementDraft.deployment_id !== null;
 
-  const users = state.users.filter((user) => draft.user_ids.includes(user.id));
+  const users = deploymentData.users.filter((user) => placementDraft.user_ids.includes(user.id));
 
-  const devices = state.devices.filter((device) =>
-    draft.device_ids.includes(device.id),
+  const devices = deploymentData.devices.filter((device) =>
+    placementDraft.device_ids.includes(device.id),
   );
 
-  const borrowedIn = state.devices.filter(
-    (device) => device.active_borrow?.receiving_bundle_id === draft.id,
+  const borrowedIn = deploymentData.devices.filter(
+    (device) => device.active_borrow?.receiving_bundle_id === placementDraft.id,
   );
 
-  const availableUsers = state.users.filter(
-    (user) => !draft.user_ids.includes(user.id),
+  const availableUsers = deploymentData.users.filter(
+    (user) => !placementDraft.user_ids.includes(user.id),
   );
 
-  const availableDevices = state.devices.filter(
+  const availableDevices = deploymentData.devices.filter(
     (device) =>
       !device.active_borrow &&
-      ((device.bundle_id === null && device.status === "INVENTORY") || device.bundle_id === draft.id) &&
-      !draft.device_ids.includes(device.id),
+      ((device.bundle_id === null && device.status === "INVENTORY") || device.bundle_id === placementDraft.id) &&
+      !placementDraft.device_ids.includes(device.id),
   );
 
   return (
@@ -74,7 +74,7 @@ export const ModalEditDeployment = () => {
       <AppDialog
         open={isModalEditDeploymentVisible}
         onOpenChange={(isModalEditDeploymentVisible) => {
-          if (!isModalEditDeploymentVisible) close();
+          if (!isModalEditDeploymentVisible) closeDeploymentEditor();
         }}
         title="Edit deployment"
         variant="floating-medium"
@@ -82,21 +82,21 @@ export const ModalEditDeployment = () => {
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            save();
+            saveDeploymentChanges();
           }}
           className="p-4"
         >
-          <fieldset disabled={isPending} className="contents space-y-5">
+          <fieldset disabled={isBusy} className="contents space-y-5">
             <div className="grid grid-cols-2 gap-3">
               <FieldView
                 label="Room"
                 value={
-                  state.rooms.find((room) => room.id === roomId)?.name ?? "Room"
+                  deploymentData.rooms.find((room) => room.id === selectedRoomId)?.name ?? "Room"
                 }
               />
               <FieldView
                 label="Coordinates"
-                value={cell ? `${cell.x}, ${cell.y}` : ""}
+                value={selectedCell ? `${selectedCell.x}, ${selectedCell.y}` : ""}
               />
               <div className="space-y-2">
                 <Label
@@ -109,9 +109,9 @@ export const ModalEditDeployment = () => {
                   id="edit-placement-name"
                   required
                   maxLength={120}
-                  value={draft.deploymentName}
+                  value={placementDraft.deploymentName}
                   onChange={(event) =>
-                    updateDraft({ deploymentName: event.target.value })
+                    updatePlacementDraft({ deploymentName: event.target.value })
                   }
                 />
               </div>
@@ -124,9 +124,9 @@ export const ModalEditDeployment = () => {
                 </Label>
                 <Select
                   id="edit-placement-type"
-                  value={draft.deploymentType}
+                  value={placementDraft.deploymentType}
                   onChange={(event) =>
-                    updateDraft({
+                    updatePlacementDraft({
                       deploymentType: event.target.value as DeploymentType,
                     })
                   }
@@ -149,9 +149,9 @@ export const ModalEditDeployment = () => {
                   id="edit-bundle-name"
                   required
                   maxLength={120}
-                  value={draft.name}
+                  value={placementDraft.name}
                   onChange={(event) =>
-                    updateDraft({ name: event.target.value })
+                    updatePlacementDraft({ name: event.target.value })
                   }
                 />
               </div>
@@ -172,8 +172,8 @@ export const ModalEditDeployment = () => {
                         size="icon-sm"
                         aria-label={`Remove ${user.name}`}
                         onClick={() =>
-                          updateDraft({
-                            user_ids: draft.user_ids.filter(
+                          updatePlacementDraft({
+                            user_ids: placementDraft.user_ids.filter(
                               (id) => id !== user.id,
                             ),
                           })
@@ -189,8 +189,8 @@ export const ModalEditDeployment = () => {
                   description="Choose users"
                   disabled={!availableUsers.length}
                   onClick={() => {
-                    setUserQuery("");
-                    setIsModalUserPickerVisible(true);
+                    setUserPickerSearchQuery("");
+                    setIsUserPickerOpen(true);
                   }}
                 />
               </div>
@@ -216,8 +216,8 @@ export const ModalEditDeployment = () => {
                         title={device.active_borrow ? "Return this device before removing it" : undefined}
                         disabled={!!device.active_borrow}
                         onClick={() =>
-                          updateDraft({
-                            device_ids: draft.device_ids.filter(
+                          updatePlacementDraft({
+                            device_ids: placementDraft.device_ids.filter(
                               (id) => id !== device.id,
                             ),
                           })
@@ -233,9 +233,9 @@ export const ModalEditDeployment = () => {
                   description="Choose from inventory"
                   disabled={!availableDevices.length}
                   onClick={() => {
-                    setDeviceQuery("");
-                    setDeviceType("all");
-                    setIsModalDevicePickerVisible(true);
+                    setDevicePickerSearchQuery("");
+                    setDevicePickerTypeFilter("all");
+                    setIsDevicePickerOpen(true);
                   }}
                 />
               </div>
@@ -259,13 +259,13 @@ export const ModalEditDeployment = () => {
               type="button"
               variant="outline"
               className="w-full border-destructive  bg-background"
-              onClick={() => setIsModalRemoveDeploymentVisible(true)}
+              onClick={() => setIsRemoveDeploymentDialogOpen(true)}
             >
               Remove from Map
             </Button>
             <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-4">
               <div className="w-full flex gap-2 justify-end">
-                <Button type="button" variant="outline" onClick={close}>
+                <Button type="button" variant="outline" onClick={closeDeploymentEditor}>
                   Cancel
                 </Button>
                 <Button type="submit">Save changes</Button>
@@ -274,44 +274,44 @@ export const ModalEditDeployment = () => {
           </fieldset>
         </form>
         <ModalUserPicker
-          open={isModalUserPickerVisible}
-          onOpenChange={setIsModalUserPickerVisible}
+          open={isUserPickerOpen}
+          onOpenChange={setIsUserPickerOpen}
           users={availableUsers}
-          query={userQuery}
-          onQueryChange={setUserQuery}
+          query={userPickerSearchQuery}
+          onQueryChange={setUserPickerSearchQuery}
           onSelect={(user) => {
-            updateDraft({ user_ids: [...draft.user_ids, user.id], error: "" });
-            setIsModalUserPickerVisible(false);
+            updatePlacementDraft({ user_ids: [...placementDraft.user_ids, user.id], error: "" });
+            setIsUserPickerOpen(false);
           }}
         />
         <ModalDevicePicker
-          open={isModalDevicePickerVisible}
-          onOpenChange={setIsModalDevicePickerVisible}
+          open={isDevicePickerOpen}
+          onOpenChange={setIsDevicePickerOpen}
           devices={availableDevices}
-          query={deviceQuery}
-          onQueryChange={setDeviceQuery}
+          query={devicePickerSearchQuery}
+          onQueryChange={setDevicePickerSearchQuery}
           types={[...deviceTypes]}
-          typeFilter={deviceType}
-          onTypeChange={setDeviceType}
+          typeFilter={devicePickerTypeFilter}
+          onTypeChange={setDevicePickerTypeFilter}
           onSelect={(device) => {
-            updateDraft({
-              device_ids: [...draft.device_ids, device.id],
+            updatePlacementDraft({
+              device_ids: [...placementDraft.device_ids, device.id],
               error: "",
             });
-            setIsModalDevicePickerVisible(false);
+            setIsDevicePickerOpen(false);
           }}
         />
         <ConfirmDialog
-          open={isModalRemoveDeploymentVisible}
-          onOpenChange={setIsModalRemoveDeploymentVisible}
+          open={isRemoveDeploymentDialogOpen}
+          onOpenChange={setIsRemoveDeploymentDialogOpen}
           title="Remove Deployment?"
           confirmLabel="Continue"
           confirmVariant="destructive"
-          isLoading={isPending}
+          isLoading={isBusy}
           description={
             "Remove this bundle from the map while preserving its contents?"
           }
-          onConfirm={remove}
+          onConfirm={removeDeploymentPlacement}
         />
       </AppDialog>
     </>

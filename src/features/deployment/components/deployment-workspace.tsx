@@ -9,34 +9,43 @@ import { roomMapPlacements } from "../lib/room-map-placements";
 
 const DeploymentWorkspace = () => {
   const {
-    notification, dismissNotification, state, roomId, setRoom,
-    openCell, move, isLoading, isPending, error, reload,
+    deploymentNotification,
+    dismissDeploymentNotification,
+    deploymentData,
+    selectedRoomId,
+    selectRoom,
+    openDeploymentCellEditor,
+    moveDeploymentPlacement,
+    isBusy,
+    mapError,
+    reloadDeploymentMap,
   } = useDeployment();
-  const placements = roomMapPlacements(state, roomId);
+  const placements = roomMapPlacements(deploymentData, selectedRoomId);
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <DeploymentMap
         mode="control"
-        roomId={roomId}
-        rooms={state.rooms}
+        roomId={selectedRoomId}
+        rooms={deploymentData.rooms}
         placements={placements}
-        setRoom={setRoom}
-        openCell={openCell}
-        move={move}
-        loading={isLoading}
-        pending={isPending}
-        error={error}
-        reload={reload}
+        setRoom={selectRoom}
+        openCell={openDeploymentCellEditor}
+        move={moveDeploymentPlacement}
+        isBusy={isBusy}
+        error={mapError}
+        reload={reloadDeploymentMap}
       />
       <ModalCreateDeployment />
       <ModalEditDeployment />
-      {notification && (
+      {deploymentNotification && (
         <Toast
-          key={notification.id}
+          key={deploymentNotification.id}
           position="top-right"
-          message={notification.message}
-          variant={notification.variant}
-          onDismiss={() => dismissNotification(notification.id)}
+          message={deploymentNotification.message}
+          variant={deploymentNotification.variant}
+          onDismiss={() =>
+            dismissDeploymentNotification(deploymentNotification.id)
+          }
         />
       )}
     </div>

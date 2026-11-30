@@ -17,41 +17,41 @@ import { enumLabel } from "@/features/shared/utils/enum-label";
 
 export const ModalCreateDeployment = () => {
   const {
-    state,
-    isPending,
-    cell,
-    roomId,
-    draft,
-    updateDraft,
-    chooseBundle,
-    isModalBundlePickerVisible,
-    setIsModalBundlePickerVisible,
-    close,
-    save,
-    bundleQuery,
-    setBundleQuery,
+    deploymentData,
+    isBusy,
+    selectedCell,
+    selectedRoomId,
+    placementDraft,
+    updatePlacementDraft,
+    selectBundleForPlacement,
+    isBundlePickerOpen,
+    setIsBundlePickerOpen,
+    closeDeploymentEditor,
+    saveDeploymentChanges,
+    bundlePickerSearchQuery,
+    setBundlePickerSearchQuery,
   } = useDeployment();
 
   const isModalCreateDeploymentVisible =
-    cell !== null && draft.deployment_id === null;
+    selectedCell !== null && placementDraft.deployment_id === null;
 
-  const selected = state.bundles.find((bundle) => bundle.id === draft.id);
+  const selected = deploymentData.bundles.find((bundle) => bundle.id === placementDraft.id);
 
-  const selectedUsers = state.users.filter((user) =>
-    state.userBundles.some(
-      (link) => link.bundle_id === draft.id && link.user_id === user.id,
+  const selectedUsers = deploymentData.users.filter((user) =>
+    deploymentData.userBundles.some(
+      (link) => link.bundle_id === placementDraft.id && link.user_id === user.id,
     ),
   );
 
-  const selectedDevices = state.devices.filter(
-    (device) => device.bundle_id === draft.id,
+  const selectedDevices = deploymentData.devices.filter(
+    (device) => device.bundle_id === placementDraft.id,
   );
 
   return (
     <AppDialog
       open={isModalCreateDeploymentVisible}
       onOpenChange={(isModalCreateDeploymentVisible) => {
-        if (!isModalCreateDeploymentVisible) close();
+        if (!isModalCreateDeploymentVisible) closeDeploymentEditor();
       }}
       title="Create deployment"
       variant="floating-medium"
@@ -59,21 +59,21 @@ export const ModalCreateDeployment = () => {
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          save();
+          saveDeploymentChanges();
         }}
         className="p-4"
       >
-        <fieldset disabled={isPending} className="contents space-y-5">
+        <fieldset disabled={isBusy} className="contents space-y-5">
           <div className="grid grid-cols-2 gap-3">
             <FieldView
               label="Room"
               value={
-                state.rooms.find((room) => room.id === roomId)?.name ?? "Room"
+                deploymentData.rooms.find((room) => room.id === selectedRoomId)?.name ?? "Room"
               }
             />
             <FieldView
               label="Coordinates"
-              value={cell ? `${cell.x}, ${cell.y}` : ""}
+              value={selectedCell ? `${selectedCell.x}, ${selectedCell.y}` : ""}
             />
             <div className="space-y-2">
               <Label className="text-foreground/60" htmlFor="placement-name">
@@ -81,11 +81,11 @@ export const ModalCreateDeployment = () => {
               </Label>
               <Input
                 id="placement-name"
-                value={draft.deploymentName}
+                value={placementDraft.deploymentName}
                 required
                 maxLength={120}
                 onChange={(event) =>
-                  updateDraft({ deploymentName: event.target.value })
+                  updatePlacementDraft({ deploymentName: event.target.value })
                 }
               />
             </div>
@@ -95,9 +95,9 @@ export const ModalCreateDeployment = () => {
               </Label>
               <Select
                 id="placement-type"
-                value={draft.deploymentType}
+                value={placementDraft.deploymentType}
                 onChange={(event) =>
-                  updateDraft({
+                  updatePlacementDraft({
                     deploymentType: event.target.value as DeploymentType,
                   })
                 }
@@ -127,8 +127,8 @@ export const ModalCreateDeployment = () => {
                 }
                 icon={<Boxes className="size-6 text-background" />}
                 onClick={() => {
-                  setBundleQuery("");
-                  setIsModalBundlePickerVisible(true);
+                  setBundlePickerSearchQuery("");
+                  setIsBundlePickerOpen(true);
                 }}
               />
             )}
@@ -140,44 +140,44 @@ export const ModalCreateDeployment = () => {
                   : "Choose an undeployed bundle"
               }
               onClick={() => {
-                setBundleQuery("");
-                setIsModalBundlePickerVisible(true);
+                setBundlePickerSearchQuery("");
+                setIsBundlePickerOpen(true);
               }}
             />
           </section>
           <div className="flex justify-end gap-2 border-t border-border pt-4">
-            <Button type="button" variant="outline" onClick={close}>
+            <Button type="button" variant="outline" onClick={closeDeploymentEditor}>
               Cancel
             </Button>
-            <Button type="submit" disabled={!draft.id}>
+            <Button type="submit" disabled={!placementDraft.id}>
               Deploy bundle
             </Button>
           </div>
         </fieldset>
       </form>
       <ModalBundlePicker
-        open={isModalBundlePickerVisible}
-        onOpenChange={setIsModalBundlePickerVisible}
-        bundles={state.bundles
+        open={isBundlePickerOpen}
+        onOpenChange={setIsBundlePickerOpen}
+        bundles={deploymentData.bundles
           .filter((bundle) => bundle.deployment_id === null)
           .map((bundle) => ({
             ...bundle,
-            users: state.users.filter((user) =>
-              state.userBundles.some(
+            users: deploymentData.users.filter((user) =>
+              deploymentData.userBundles.some(
                 (link) =>
                   link.bundle_id === bundle.id && link.user_id === user.id,
               ),
             ),
-            devices: state.devices.filter(
+            devices: deploymentData.devices.filter(
               (device) => device.bundle_id === bundle.id,
             ),
           }))}
-        selectedBundleId={draft.id}
-        query={bundleQuery}
-        onQueryChange={setBundleQuery}
+        selectedBundleId={placementDraft.id}
+        query={bundlePickerSearchQuery}
+        onQueryChange={setBundlePickerSearchQuery}
         onSelect={(bundle) => {
-          chooseBundle(bundle.id);
-          setIsModalBundlePickerVisible(false);
+          selectBundleForPlacement(bundle.id);
+          setIsBundlePickerOpen(false);
         }}
       />
     </AppDialog>

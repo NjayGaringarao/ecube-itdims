@@ -17,7 +17,7 @@ Provides a room-specific grid map for placing equipment bundles, inspecting thei
 - Name modal files `modal-<action>-<entity>.tsx` and components `Modal<Action><Entity>`. Use `create` for creation actions, with visibility named `isModalCreate<Entity>Visible`.
 - Workspace composes the map and deployment dialogs.
 - The provider owns loaded records, room selection, dialog drafts, picker state, and calls to authorized transaction actions.
-- Geometry and domain rules stay independent of canvas nodes. Gesture tracking remains separate from saved coordinates.
+- The map owns its Konva canvas rendering. Geometry and domain rules stay independent of canvas nodes, and gesture tracking remains separate from saved coordinates.
 - Shared pickers accept data and callbacks rather than deployment context.
 
 ## Data Flow
