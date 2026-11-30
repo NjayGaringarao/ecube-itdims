@@ -20,7 +20,6 @@ type Props = {
   view: Viewport;
   deployments: MapPlacement[];
   mode: "control" | "view";
-  highlight: Cell | null;
   focusCells: readonly MapFocusCell[];
   drag: DragPreview | null;
   focused: Cell | null;
@@ -32,7 +31,6 @@ const DeploymentCanvas = ({
   view,
   deployments,
   mode,
-  highlight,
   focusCells,
   drag,
   focused,
@@ -57,8 +55,6 @@ const DeploymentCanvas = ({
         <Group x={view.x} y={view.y} scaleX={view.scale} scaleY={view.scale}>
           {cells.map((cell) => {
             const deployment = occupied.get(`${cell.x},${cell.y}`);
-            const isHighlighted =
-              highlight?.x === cell.x && highlight.y === cell.y;
             const focusCell = focusedCells.get(`${cell.x},${cell.y}`);
             const isDropTarget =
               drag?.target.x === cell.x && drag?.target.y === cell.y;
@@ -87,8 +83,6 @@ const DeploymentCanvas = ({
                   stroke={
                     focusCell
                       ? focusCell.color ?? "#f7cc63"
-                      : isHighlighted
-                      ? "#f7cc63"
                       : isDropTarget || isKeyboardFocused
                         ? "#89c7ca"
                         : deployment
@@ -96,7 +90,7 @@ const DeploymentCanvas = ({
                           : "#343a3a"
                   }
                   strokeWidth={
-                    focusCell || isHighlighted
+                    focusCell
                       ? Math.max(5, 2 / view.scale)
                       : isDropTarget || isKeyboardFocused
                         ? 2

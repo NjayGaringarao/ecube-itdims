@@ -50,8 +50,6 @@ type Props = {
   | {
       mode: "view";
       roomName: string;
-      /** @deprecated Use focusCells to focus one or more cells. */
-      highlight?: Cell;
       focusCells?: readonly MapFocusCell[];
       preview?: boolean;
     }
@@ -60,8 +58,6 @@ type Props = {
 export const DeploymentMap = (props: Props) => {
   const { roomId, placements } = props;
   const control = props.mode === "control" ? props : null;
-  const highlight =
-    props.mode === "view" ? props.highlight ?? null : null;
   const focusCells =
     props.mode === "view" ? props.focusCells ?? [] : [];
   const loading = control?.loading ?? false;
@@ -81,9 +77,7 @@ export const DeploymentMap = (props: Props) => {
   const focusBounds = focusCellBounds(focusCells);
   const initialView = focusBounds
     ? fitViewport(focusBounds, size.width, size.height)
-    : highlight
-      ? centerOnCell(highlight, 1)
-      : fitViewport(bounds, size.width, size.height);
+    : fitViewport(bounds, size.width, size.height);
   const view = views[roomId] ?? initialView;
   const setView = (next: Viewport) =>
     setViews((current) => ({ ...current, [roomId]: next }));
@@ -136,9 +130,6 @@ export const DeploymentMap = (props: Props) => {
           props.mode === "view"
             ? [
                 `Deployment map for ${props.roomName}.`,
-                highlight
-                  ? `Bundle highlighted at ${highlight.x}, ${highlight.y}.`
-                  : "",
                 focusDescription,
                 "Use arrow keys to navigate.",
               ]
@@ -166,7 +157,7 @@ export const DeploymentMap = (props: Props) => {
           if (blocked) return;
           if (event.target !== event.currentTarget) return;
           gestures.handlers.onKeyDown(event);
-          const cell = focus ?? highlight ?? focusCells[0]?.cell ?? {
+          const cell = focus ?? focusCells[0]?.cell ?? {
             x: Math.min(bounds.maxX, Math.max(bounds.minX, 0)),
             y: Math.min(bounds.maxY, Math.max(bounds.minY, 0)),
           };
@@ -198,7 +189,6 @@ export const DeploymentMap = (props: Props) => {
             view={view}
             deployments={placements}
             mode={props.mode}
-            highlight={highlight}
             focusCells={focusCells}
             drag={gestures.drag}
             focused={focus}

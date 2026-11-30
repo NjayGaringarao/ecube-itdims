@@ -2,7 +2,7 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import { useMediaQuery } from "@/features/shared/hooks/use-media-query";
-import type { Cell, MapFocusCell, MapPlacement, Room } from "../lib/types";
+import type { MapFocusCell, MapPlacement, Room } from "../lib/types";
 import { DeploymentMap } from "./deployment-map";
 import { FullScreenMapDialog } from "./full-screen-map-dialog";
 
@@ -10,8 +10,6 @@ type RoomMapPreviewProps = {
   title: string;
   map: {
     room: Room;
-    /** @deprecated Use the `focusCells` prop instead. */
-    highlight?: Cell;
     placements: MapPlacement[];
   } | null;
   focusCells?: readonly MapFocusCell[];
@@ -34,7 +32,6 @@ export function RoomMapPreview({
       preview={isMobile && !portalContainer}
       roomId={map.room.id}
       roomName={map.room.name}
-      highlight={map.highlight}
       focusCells={focusCells}
       placements={map.placements}
     />

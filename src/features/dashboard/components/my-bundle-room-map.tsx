@@ -59,7 +59,12 @@ export const MyBundleRoomMap = ({ bundle }: { bundle: MyBundle }) => {
   return (
     <RoomMapPreview
       title={bundle.name}
-      map={map ? { ...map, highlight: map.selected } : null}
+      map={map}
+      focusCells={
+        map
+          ? [{ cell: map.selected, label: bundle.name, color: "#f7cc63" }]
+          : undefined
+      }
       fallback={fallback}
     />
   );
