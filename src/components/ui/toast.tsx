@@ -19,7 +19,12 @@ type ToastProps = {
   onDismiss: () => void;
 };
 
-export const Toast = ({ message, variant, position = "bottom-right", onDismiss }: ToastProps) => {
+export const Toast = ({
+  message,
+  variant,
+  position = "bottom-right",
+  onDismiss,
+}: ToastProps) => {
   const Icon = variant === "error" ? CircleAlert : CircleCheck;
 
   return (
@@ -27,18 +32,32 @@ export const Toast = ({ message, variant, position = "bottom-right", onDismiss }
       <ToastPrimitive.Root
         open
         type={variant === "error" ? "foreground" : "background"}
-        onOpenChange={(open) => { if (!open) onDismiss(); }}
+        onOpenChange={(open) => {
+          if (!open) onDismiss();
+        }}
         className={cn(
-          "flex items-start gap-3 rounded-sm border bg-background p-4 text-foreground shadow-lg",
-          variant === "error" ? "border-destructive" : "border-primary",
+          "flex items-center justify-start gap-3 rounded-sm border border-border p-4 text-foreground shadow-lg",
+          variant === "error" ? "bg-destructive" : "bg-green-800",
         )}
       >
-        <Icon aria-hidden className={cn("mt-0.5 size-4 shrink-0", variant === "error" ? "text-destructive" : "text-primary")} />
+        <Icon
+          aria-hidden
+          className={cn(
+            "mt-0.5 size-10 shrink-0",
+            variant === "error"
+              ? "text-destructive-foreground"
+              : "text-white",
+          )}
+        />
         <ToastPrimitive.Description className="min-w-0 flex-1 break-words text-sm">
           {message}
         </ToastPrimitive.Description>
         <ToastPrimitive.Close asChild>
-          <Button variant="ghost" size="icon-sm" aria-label="Dismiss notification">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Dismiss notification"
+          >
             <X />
           </Button>
         </ToastPrimitive.Close>

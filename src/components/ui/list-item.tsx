@@ -34,7 +34,7 @@ const ListItem = ({
   return (
     <div
       className={cn(
-        "flex flex-row rounded-sm border border-foreground/30 transition items-center",
+        "relative flex flex-row rounded-sm border border-foreground/30 transition items-center",
         "min-h-14 overflow-hidden",
         "hover:bg-foreground/5 hover:border-foreground/30 ",
         isSelected && "bg-foreground/10 border-foreground/40 font-semibold",
@@ -85,14 +85,8 @@ const ListItem = ({
             ))}
         </div>
       </button>
-      <div className="h-full flex flex-col items-center p-2">
+      <div className="absolute right-0 top-0 bottom-0 flex flex-col items-center justify-center px-2">
         {annotations && annotations}
-        {isSelected &&
-          (listType === "layout" ? (
-            <ArrowRight className="h-6 w-6 text-foreground/70" />
-          ) : (
-            <div className="h-3 w-3 bg-foreground/50 mt-1 rounded-full" />
-          ))}
       </div>
     </div>
   );
