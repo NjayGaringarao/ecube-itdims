@@ -24,7 +24,15 @@ export async function loadBundleDeploymentMap(bundleId: string) {
     ok: true,
     data: {
       room,
-      highlight: { x: deployment.coordinate_x, y: deployment.coordinate_y },
+      focusCells: [
+        {
+          cell: {
+            x: deployment.coordinate_x,
+            y: deployment.coordinate_y,
+          },
+          label: bundle?.name ?? deployment.name,
+        },
+      ],
       placements: roomMapPlacements(state, room.id),
     },
   } as const;

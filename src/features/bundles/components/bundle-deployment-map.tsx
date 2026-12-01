@@ -58,7 +58,11 @@ export function BundleDeploymentMap({
           </Button>
         </div>
       ) : result.data ? (
-        <RoomMapPreview title={title} map={result.data} />
+        <RoomMapPreview
+          title={title}
+          map={result.data}
+          focusCells={result.data.focusCells}
+        />
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 px-4 text-center">
           <p role="status" className="text-sm text-muted-foreground">
