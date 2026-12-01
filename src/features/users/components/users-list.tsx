@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import ListItemSmall from "@/components/ui/list-item-small";
+import ListItem from "@/components/ui/list-item";
 import { Button } from "@/components/ui/button";
 import { Loading } from "@/components/ui/loading";
 import { LoadMoreButton } from "@/components/ui/load-more-button";
@@ -100,7 +100,7 @@ export function UsersList() {
         )}
       >
         {filtered.map((user) => (
-          <ListItemSmall
+          <ListItem
             key={user.id}
             title={user.name}
             subtitle={`${

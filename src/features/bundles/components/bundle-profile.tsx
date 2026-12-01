@@ -5,7 +5,7 @@ import { User } from "lucide-react";
 import { DeviceIcon } from "@/features/shared/utils/device-icon";
 import FieldView from "@/components/ui/field-view";
 import { Button } from "@/components/ui/button";
-import ListItemSmall from "@/components/ui/list-item-small";
+import ListItem from "@/components/ui/list-item";
 import { useBundles } from "@/features/bundles/context/use-bundles";
 import { BundleDeploymentMap } from "./bundle-deployment-map";
 import { Label } from "@/components/ui/label";
@@ -48,7 +48,7 @@ export const BundleProfile = () => {
         <Label>Users (optional)</Label>
         <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
           {selectedUsers.map((user) => (
-            <ListItemSmall
+            <ListItem
               key={user.id}
               title={user.name}
               subtitle={[user.username]}
@@ -64,7 +64,7 @@ export const BundleProfile = () => {
         <Label>Devices</Label>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3">
           {[...bundleDevices, ...selected.borrowedIn].map((device) => (
-            <ListItemSmall
+            <ListItem
               key={device.id}
               title={deviceLabel(device)}
               subtitle={[

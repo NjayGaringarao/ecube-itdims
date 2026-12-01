@@ -6,7 +6,7 @@ import { AppDialog } from "@/components/ui/app-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LoadMoreButton } from "@/components/ui/load-more-button";
-import ListItemSmall from "@/components/ui/list-item-small";
+import ListItem from "@/components/ui/list-item";
 import { Loading } from "@/components/ui/loading";
 
 export type InventoryPickerItem<T> = {
@@ -18,13 +18,21 @@ export type InventoryPickerItem<T> = {
   isDisabled?: boolean;
 };
 
-export type InventoryPickerLoader<T> = (query: string, after?: string) => Promise<
+export type InventoryPickerLoader<T> = (
+  query: string,
+  after?: string,
+) => Promise<
   | { ok: true; items: InventoryPickerItem<T>[]; next: string | null }
   | { ok: false; error: string }
 >;
 
 function PickerResults<T>({
-  query, label, load, isPending, isSelected, onToggle,
+  query,
+  label,
+  load,
+  isPending,
+  isSelected,
+  onToggle,
 }: {
   query: string;
   label: string;
@@ -71,7 +79,9 @@ function PickerResults<T>({
       if (result.ok) {
         setItems((current) => [
           ...current,
-          ...result.items.filter((item) => !current.some(({ id }) => id === item.id)),
+          ...result.items.filter(
+            (item) => !current.some(({ id }) => id === item.id),
+          ),
         ]);
         setNext(result.next);
       } else setError(result.error);
@@ -86,22 +96,32 @@ function PickerResults<T>({
   return (
     <>
       {error && (
-        <div role="alert" className="flex items-center gap-3 text-sm text-destructive">
+        <div
+          role="alert"
+          className="flex items-center gap-3 text-sm text-destructive"
+        >
           {error}
-          <Button variant="outline" onClick={() => {
-            if (next !== null) void loadMore();
-            else {
-              setError("");
-              setIsLoading(true);
-              setAttempt((current) => current + 1);
-            }
-          }}>Retry</Button>
+          <Button
+            variant="outline"
+            onClick={() => {
+              if (next !== null) void loadMore();
+              else {
+                setError("");
+                setIsLoading(true);
+                setAttempt((current) => current + 1);
+              }
+            }}
+          >
+            Retry
+          </Button>
         </div>
       )}
-      {!error && !items.length && <p className="text-sm text-muted-foreground">No matching {label}.</p>}
+      {!error && !items.length && (
+        <p className="text-sm text-muted-foreground">No matching {label}.</p>
+      )}
       <div className="grid gap-1 sm:grid-cols-2">
         {items.map((item) => (
-          <ListItemSmall
+          <ListItem
             key={item.id}
             title={item.title}
             subtitle={item.subtitle}
@@ -116,7 +136,10 @@ function PickerResults<T>({
       </div>
       {next !== null && !error && (
         <div className="flex justify-center">
-          <LoadMoreButton loading={isLoadingMore} onClick={() => void loadMore()} />
+          <LoadMoreButton
+            loading={isLoadingMore}
+            onClick={() => void loadMore()}
+          />
         </div>
       )}
     </>
@@ -124,7 +147,15 @@ function PickerResults<T>({
 }
 
 export function ModalInventoryPicker<T>({
-  open, onOpenChange, onCloseAutoFocus, title, loadDevices, loadBundles, onAdd, isPending, error,
+  open,
+  onOpenChange,
+  onCloseAutoFocus,
+  title,
+  loadDevices,
+  loadBundles,
+  onAdd,
+  isPending,
+  error,
 }: {
   open: boolean;
   onOpenChange: (isOpen: boolean) => void;
@@ -140,7 +171,10 @@ export function ModalInventoryPicker<T>({
   const [bundleQuery, setBundleQuery] = useState("");
   const [selected, setSelected] = useState(() => new Map<string, T>());
 
-  const toggleItem = (tab: "devices" | "bundles", item: InventoryPickerItem<T>) => {
+  const toggleItem = (
+    tab: "devices" | "bundles",
+    item: InventoryPickerItem<T>,
+  ) => {
     const key = `${tab}:${item.id}`;
     setSelected((current) => {
       const next = new Map(current);
@@ -157,36 +191,83 @@ export function ModalInventoryPicker<T>({
   };
 
   return (
-    <AppDialog open={open} onOpenChange={close} onCloseAutoFocus={onCloseAutoFocus}
-      title={title} variant="floating-medium">
+    <AppDialog
+      open={open}
+      onOpenChange={close}
+      onCloseAutoFocus={onCloseAutoFocus}
+      title={title}
+      variant="floating-medium"
+    >
       <Tabs.Root defaultValue="devices" className="space-y-3 p-4">
-        <Tabs.List aria-label="Inventory type" className="flex gap-2 border-b border-border">
-          <Tabs.Trigger value="devices" className="px-3 py-2 text-sm data-[state=active]:bg-accent">Devices</Tabs.Trigger>
-          <Tabs.Trigger value="bundles" className="px-3 py-2 text-sm data-[state=active]:bg-accent">Bundles</Tabs.Trigger>
+        <Tabs.List
+          aria-label="Inventory type"
+          className="flex gap-2 border-b border-border"
+        >
+          <Tabs.Trigger
+            value="devices"
+            className="px-3 py-2 text-sm data-[state=active]:bg-accent"
+          >
+            Devices
+          </Tabs.Trigger>
+          <Tabs.Trigger
+            value="bundles"
+            className="px-3 py-2 text-sm data-[state=active]:bg-accent"
+          >
+            Bundles
+          </Tabs.Trigger>
         </Tabs.List>
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
         <Tabs.Content value="devices" className="space-y-3">
-          <Input aria-label="Search devices" placeholder="Search devices" maxLength={120}
-            value={deviceQuery} onChange={(event) => setDeviceQuery(event.target.value)} />
-          <PickerResults key={deviceQuery} query={deviceQuery} label="devices"
-            load={loadDevices} isPending={isPending}
+          <Input
+            aria-label="Search devices"
+            placeholder="Search devices"
+            maxLength={120}
+            value={deviceQuery}
+            onChange={(event) => setDeviceQuery(event.target.value)}
+          />
+          <PickerResults
+            key={deviceQuery}
+            query={deviceQuery}
+            label="devices"
+            load={loadDevices}
+            isPending={isPending}
             isSelected={(id) => selected.has(`devices:${id}`)}
-            onToggle={(item) => toggleItem("devices", item)} />
+            onToggle={(item) => toggleItem("devices", item)}
+          />
         </Tabs.Content>
         <Tabs.Content value="bundles" className="space-y-3">
-          <Input aria-label="Search bundles" placeholder="Search bundles" maxLength={120}
-            value={bundleQuery} onChange={(event) => setBundleQuery(event.target.value)} />
-          <PickerResults key={bundleQuery} query={bundleQuery} label="bundles"
-            load={loadBundles} isPending={isPending}
+          <Input
+            aria-label="Search bundles"
+            placeholder="Search bundles"
+            maxLength={120}
+            value={bundleQuery}
+            onChange={(event) => setBundleQuery(event.target.value)}
+          />
+          <PickerResults
+            key={bundleQuery}
+            query={bundleQuery}
+            label="bundles"
+            load={loadBundles}
+            isPending={isPending}
             isSelected={(id) => selected.has(`bundles:${id}`)}
-            onToggle={(item) => toggleItem("bundles", item)} />
+            onToggle={(item) => toggleItem("bundles", item)}
+          />
         </Tabs.Content>
       </Tabs.Root>
       <footer className="sticky bottom-0 flex items-center justify-end gap-2 border-t border-border bg-background p-4">
         <span role="status" className="mr-auto text-sm text-muted-foreground">
           {selected.size} selected
         </span>
-        <Button type="button" variant="outline" disabled={isPending} onClick={() => close(false)}>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isPending}
+          onClick={() => close(false)}
+        >
           Cancel
         </Button>
         <Button

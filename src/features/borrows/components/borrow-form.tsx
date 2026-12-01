@@ -5,7 +5,7 @@ import { Boxes, X } from "lucide-react";
 import { AddTile } from "@/components/ui/add-tile";
 import { AppDialog } from "@/components/ui/app-dialog";
 import { Button } from "@/components/ui/button";
-import ListItemSmall from "@/components/ui/list-item-small";
+import ListItem from "@/components/ui/list-item";
 import { DeviceIcon } from "@/features/shared/utils/device-icon";
 import { deviceTypes } from "@/features/devices/constant/devices";
 import { ModalBundlePicker } from "@/features/shared/components/modal-bundle-picker";
@@ -156,7 +156,7 @@ export function BorrowForm({
             <Label id="borrow-device-label">Origin</Label>
             {origin ? (
               <div className="">
-                <ListItemSmall
+                <ListItem
                   title={origin.name}
                   subtitle={
                     source === null
@@ -200,7 +200,7 @@ export function BorrowForm({
             <Label id="borrow-device-label">Devices</Label>
             <div className="grid gap-2 sm:grid-cols-2">
               {devices.map((device) => (
-                <ListItemSmall
+                <ListItem
                   key={device.id}
                   title={deviceLabel(device)}
                   subtitle={[device.serial_no ?? "Not specified"]}
@@ -247,7 +247,7 @@ export function BorrowForm({
             <Label id="borrow-device-label">Receiving</Label>
             {receivingBundle ? (
               <div className="space-y-2">
-                <ListItemSmall
+                <ListItem
                   title={receivingBundle.name}
                   subtitle={[
                     receivingBundle.users

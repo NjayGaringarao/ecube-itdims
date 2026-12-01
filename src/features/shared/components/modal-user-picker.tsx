@@ -3,7 +3,7 @@
 import { User } from "lucide-react";
 import { AppDialog } from "@/components/ui/app-dialog";
 import { Input } from "@/components/ui/input";
-import ListItemSmall from "@/components/ui/list-item-small";
+import ListItem from "@/components/ui/list-item";
 import { enumLabel } from "@/features/shared/utils/enum-label";
 import type { User as UserRecord } from "@/features/users/lib/types";
 
@@ -48,7 +48,7 @@ export function ModalUserPicker<T extends PickerUser>({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-3 gap-y-0.5">
           {filtered.map((user) => (
-            <ListItemSmall
+            <ListItem
               key={user.id}
               title={user.name}
               subtitle={[enumLabel(user.role)]}

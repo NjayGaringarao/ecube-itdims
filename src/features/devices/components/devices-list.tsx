@@ -3,7 +3,7 @@ import { useState } from "react";
 import { deviceLabel } from "@/features/shared/utils/device-label";
 import { Download, Ellipsis, MapPin, Plus } from "lucide-react";
 import { DeviceIcon } from "@/features/shared/utils/device-icon";
-import ListItemSmall from "@/components/ui/list-item-small";
+import ListItemSmall from "@/components/ui/list-item";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Loading } from "@/components/ui/loading";

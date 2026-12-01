@@ -3,7 +3,7 @@
 import { deviceLabel } from "@/features/shared/utils/device-label";
 import { AppDialog } from "@/components/ui/app-dialog";
 import { Input } from "@/components/ui/input";
-import ListItemSmall from "@/components/ui/list-item-small";
+import ListItem from "@/components/ui/list-item";
 import { DeviceIcon } from "@/features/shared/utils/device-icon";
 import { enumLabel } from "@/features/shared/utils/enum-label";
 import { useDashboard } from "@/features/dashboard/context/use-dashboard";
@@ -49,7 +49,7 @@ export const ModalAvailableDevices = () => {
         />
         <div className="grid grid-cols-1 gap-0.5 sm:grid-cols-2">
           {selectedDevices.map((device) => (
-            <ListItemSmall
+            <ListItem
               key={device.id}
               title={deviceLabel(device)}
               subtitle={[device.serial_no ?? "Not specified"]}

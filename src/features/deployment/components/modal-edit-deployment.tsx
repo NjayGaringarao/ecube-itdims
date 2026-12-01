@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import FieldView from "@/components/ui/field-view";
-import ListItemSmall from "@/components/ui/list-item-small";
+import ListItem from "@/components/ui/list-item";
 import { AddTile } from "@/components/ui/add-tile";
 import { ModalUserPicker } from "@/features/shared/components/modal-user-picker";
 import { ModalDevicePicker } from "@/features/shared/components/modal-device-picker";
@@ -48,7 +48,9 @@ export const ModalEditDeployment = () => {
   const isModalEditDeploymentVisible =
     selectedCell !== null && placementDraft.deployment_id !== null;
 
-  const users = deploymentData.users.filter((user) => placementDraft.user_ids.includes(user.id));
+  const users = deploymentData.users.filter((user) =>
+    placementDraft.user_ids.includes(user.id),
+  );
 
   const devices = deploymentData.devices.filter((device) =>
     placementDraft.device_ids.includes(device.id),
@@ -65,7 +67,8 @@ export const ModalEditDeployment = () => {
   const availableDevices = deploymentData.devices.filter(
     (device) =>
       !device.active_borrow &&
-      ((device.bundle_id === null && device.status === "INVENTORY") || device.bundle_id === placementDraft.id) &&
+      ((device.bundle_id === null && device.status === "INVENTORY") ||
+        device.bundle_id === placementDraft.id) &&
       !placementDraft.device_ids.includes(device.id),
   );
 
@@ -91,12 +94,16 @@ export const ModalEditDeployment = () => {
               <FieldView
                 label="Room"
                 value={
-                  deploymentData.rooms.find((room) => room.id === selectedRoomId)?.name ?? "Room"
+                  deploymentData.rooms.find(
+                    (room) => room.id === selectedRoomId,
+                  )?.name ?? "Room"
                 }
               />
               <FieldView
                 label="Coordinates"
-                value={selectedCell ? `${selectedCell.x}, ${selectedCell.y}` : ""}
+                value={
+                  selectedCell ? `${selectedCell.x}, ${selectedCell.y}` : ""
+                }
               />
               <div className="space-y-2">
                 <Label
@@ -160,7 +167,7 @@ export const ModalEditDeployment = () => {
               <Label>Users (optional)</Label>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {users.map((user) => (
-                  <ListItemSmall
+                  <ListItem
                     key={user.id}
                     title={user.name}
                     subtitle={[user.username]}
@@ -199,12 +206,16 @@ export const ModalEditDeployment = () => {
               <Label>Devices</Label>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {devices.map((device) => (
-                  <ListItemSmall
+                  <ListItem
                     key={device.id}
                     title={deviceLabel(device)}
                     subtitle={[
                       device.serial_no ?? "Not specified",
-                      ...(device.active_borrow ? [`Borrowed Out to ${device.active_borrow.receiving_bundle_name}`] : []),
+                      ...(device.active_borrow
+                        ? [
+                            `Borrowed Out to ${device.active_borrow.receiving_bundle_name}`,
+                          ]
+                        : []),
                     ]}
                     icon={<DeviceIcon type={device.type} />}
                     annotations={
@@ -213,7 +224,11 @@ export const ModalEditDeployment = () => {
                         variant="ghost"
                         size="icon-sm"
                         aria-label={`Remove ${device.id}`}
-                        title={device.active_borrow ? "Return this device before removing it" : undefined}
+                        title={
+                          device.active_borrow
+                            ? "Return this device before removing it"
+                            : undefined
+                        }
                         disabled={!!device.active_borrow}
                         onClick={() =>
                           updatePlacementDraft({
@@ -245,10 +260,12 @@ export const ModalEditDeployment = () => {
                 <Label>Borrow In</Label>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {borrowedIn.map((device) => (
-                    <ListItemSmall
+                    <ListItem
                       key={device.id}
                       title={deviceLabel(device)}
-                      subtitle={[`From ${device.active_borrow?.source_bundle_name ?? "unallocated inventory"}`]}
+                      subtitle={[
+                        `From ${device.active_borrow?.source_bundle_name ?? "unallocated inventory"}`,
+                      ]}
                       icon={<DeviceIcon type={device.type} />}
                     />
                   ))}
@@ -265,7 +282,11 @@ export const ModalEditDeployment = () => {
             </Button>
             <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-4">
               <div className="w-full flex gap-2 justify-end">
-                <Button type="button" variant="outline" onClick={closeDeploymentEditor}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={closeDeploymentEditor}
+                >
                   Cancel
                 </Button>
                 <Button type="submit">Save changes</Button>
@@ -280,7 +301,10 @@ export const ModalEditDeployment = () => {
           query={userPickerSearchQuery}
           onQueryChange={setUserPickerSearchQuery}
           onSelect={(user) => {
-            updatePlacementDraft({ user_ids: [...placementDraft.user_ids, user.id], error: "" });
+            updatePlacementDraft({
+              user_ids: [...placementDraft.user_ids, user.id],
+              error: "",
+            });
             setIsUserPickerOpen(false);
           }}
         />

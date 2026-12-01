@@ -3,7 +3,7 @@
 import { Boxes, RobotArm } from "lucide-react";
 import { AppDialog } from "@/components/ui/app-dialog";
 import { Input } from "@/components/ui/input";
-import ListItemSmall from "@/components/ui/list-item-small";
+import ListItem from "@/components/ui/list-item";
 
 type PickerBundle = {
   id: string;
@@ -40,7 +40,9 @@ export function ModalBundlePicker<T extends PickerBundle>({
 }: Props<T>) {
   const search = query.trim().toLowerCase();
   const filtered = filterLocally
-    ? bundles.filter((bundle) => `${bundle.id} ${bundle.name}`.toLowerCase().includes(search))
+    ? bundles.filter((bundle) =>
+        `${bundle.id} ${bundle.name}`.toLowerCase().includes(search),
+      )
     : bundles;
 
   return (
@@ -61,19 +63,28 @@ export function ModalBundlePicker<T extends PickerBundle>({
 
         <div className="grid grid-cols-1 gap-x-3 gap-y-0.5 sm:grid-cols-2">
           {filtered.map((bundle) => (
-            <ListItemSmall
+            <ListItem
               key={bundle.id}
               title={bundle.name}
-              subtitle={bundle.users ? [bundle.users.map((user) => user.name).join(", ") || "No users"] : [bundle.id]}
-              annotations={bundle.devices && (
-                <div
-                  className="flex flex-row text-sm items-center gap-1 text-muted-foreground"
-                  aria-label={`${bundle.devices.length} devices`}
-                >
-                  <RobotArm className="size-4 " />
-                  {bundle.devices.length}
-                </div>
-              )}
+              subtitle={
+                bundle.users
+                  ? [
+                      bundle.users.map((user) => user.name).join(", ") ||
+                        "No users",
+                    ]
+                  : [bundle.id]
+              }
+              annotations={
+                bundle.devices && (
+                  <div
+                    className="flex flex-row text-sm items-center gap-1 text-muted-foreground"
+                    aria-label={`${bundle.devices.length} devices`}
+                  >
+                    <RobotArm className="size-4 " />
+                    {bundle.devices.length}
+                  </div>
+                )
+              }
               icon={<Boxes className="size-6 text-background" />}
               listType="modal"
               isSelected={selectedBundleId === bundle.id}

@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { AddTile } from "@/components/ui/add-tile";
-import ListItemSmall from "@/components/ui/list-item-small";
+import ListItem from "@/components/ui/list-item";
 import { DeviceIcon } from "@/features/shared/utils/device-icon";
 import { ModalUserPicker } from "@/features/shared/components/modal-user-picker";
 import { ModalDevicePicker } from "@/features/shared/components/modal-device-picker";
@@ -99,7 +99,7 @@ export const BundleForm = () => {
           <Label>Users (optional)</Label>
           <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
             {linkedUsers.map((user) => (
-              <ListItemSmall
+              <ListItem
                 key={user.id}
                 title={user.name}
                 subtitle={[user.username]}
@@ -130,7 +130,7 @@ export const BundleForm = () => {
           <Label>Devices</Label>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3">
             {linkedDevices.map((device) => (
-              <ListItemSmall
+              <ListItem
                 key={device.id}
                 title={deviceLabel(device)}
                 subtitle={[

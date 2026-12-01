@@ -4,7 +4,7 @@ import { deviceLabel } from "@/features/shared/utils/device-label";
 import { AppDialog } from "@/components/ui/app-dialog";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import ListItemSmall from "@/components/ui/list-item-small";
+import ListItem from "@/components/ui/list-item";
 import { enumLabel } from "@/features/shared/utils/enum-label";
 import { DeviceIcon } from "@/features/shared/utils/device-icon";
 
@@ -81,7 +81,7 @@ export function ModalDevicePicker<T extends PickerDevice>({
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-3 gap-y-0.5">
           {filtered.map((device) => (
-            <ListItemSmall
+            <ListItem
               key={device.id}
               title={deviceLabel(device)}
               subtitle={[device.serial_no ?? "Not specified"]}

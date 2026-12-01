@@ -13,7 +13,7 @@ import { useDeployment } from "@/features/deployment/context/use-deployment";
 import { deploymentTypes } from "@/features/deployment/constant/deployment";
 import type { DeploymentType } from "@/features/deployment/lib/types";
 import { enumLabel } from "@/features/shared/utils/enum-label";
-import ListItemSmall from "@/components/ui/list-item-small";
+import ListItem from "@/components/ui/list-item";
 
 export const ModalCreateDeployment = () => {
   const {
@@ -117,7 +117,7 @@ export const ModalCreateDeployment = () => {
           <section className="space-y-2" aria-label="Selected bundle details">
             <h3 className="text-sm font-medium">Bundle</h3>
             {selected && (
-              <ListItemSmall
+              <ListItem
                 key={selected.id}
                 title={selected.name}
                 subtitle={[

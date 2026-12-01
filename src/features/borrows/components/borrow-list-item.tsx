@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import ListItemSmall from "@/components/ui/list-item-small";
+import ListItem from "@/components/ui/list-item";
 import { RoomMapPreview } from "@/features/deployment/components/room-map-preview";
 import { DeviceIcon } from "@/features/shared/utils/device-icon";
 import { deviceLabel } from "@/features/shared/utils/device-label";
@@ -69,7 +69,7 @@ export function BorrowListItem({
         </h3>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-2 2xl:grid-cols-3">
           {borrow.devices.map((device) => (
-            <ListItemSmall
+            <ListItem
               key={device.borrow_device_id}
               title={deviceLabel(device)}
               subtitle={[]}

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Download, Package, Plus, RobotArm, User } from "lucide-react";
-import ListItemSmall from "@/components/ui/list-item-small";
+import ListItem from "@/components/ui/list-item";
 import { Button } from "@/components/ui/button";
 import { Loading } from "@/components/ui/loading";
 import { LoadMoreButton } from "@/components/ui/load-more-button";
@@ -130,7 +130,7 @@ export const BundlesList = () => {
         )}
       >
         {filtered.map((bundle) => (
-          <ListItemSmall
+          <ListItem
             key={bundle.id}
             title={bundle.name}
             subtitle={[
