@@ -60,9 +60,7 @@ const ListItem = ({
         <div className="flex-1 flex flex-col items-start px-4 ">
           {/* Title and annotations row */}
 
-          <p className="flex-1 text-base font-semibold text-start line-clamp-1">
-            {title}
-          </p>
+          <p className="flex-1 text-base text-start line-clamp-1">{title}</p>
 
           {/* Subtitle rows */}
           {isSubtitleArray && (
