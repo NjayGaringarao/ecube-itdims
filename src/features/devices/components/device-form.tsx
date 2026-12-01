@@ -25,7 +25,7 @@ export const DeviceForm = () => {
     draft,
     updateDraft,
     save: onSave,
-    cancelForm: onCancel,
+    openEdit,
   } = useDevices();
 
   const device = mode === "create" ? null : selected;
@@ -188,17 +188,16 @@ export const DeviceForm = () => {
         )}
       </fieldset>
       <div className="flex justify-end gap-2 border-t border-border pt-4">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onCancel}
-          disabled={isPending}
-        >
-          Cancel
-        </Button>
-        <Button type="submit" disabled={!dirty || isPending || isRecoveryRequired}>
-          {isPending ? "Saving..." : device ? "Save changes" : "Create device"}
-        </Button>
+        {mode === "edit" && dirty && (
+          <Button type="button" variant="outline" onClick={openEdit}>
+            Reset
+          </Button>
+        )}
+        {dirty && !isPending && (
+          <Button type="submit" disabled={isRecoveryRequired}>
+            {mode === "create" ? "Save Device" : "Save Changes"}
+          </Button>
+        )}
       </div>
     </form>
   );

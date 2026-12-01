@@ -138,7 +138,7 @@ export const BundlesList = () => {
             ]}
             icon={<Package className="size-6 text-background" />}
             annotations={
-              <div className="flex sm:flex-row lg:flex-col gap-1 h-full">
+              <div className="flex sm:flex-row lg:flex-col gap-1">
                 <div className="flex flex-row items-center text-xs text-muted-foreground">
                   <User size={12} />
                   {bundle.users.length}

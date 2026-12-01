@@ -23,7 +23,6 @@ export const BundleForm = () => {
     deployments,
     setDeployment,
     save,
-    cancelForm,
     openEdit,
     linkedUsers,
     linkedDevices,
@@ -175,17 +174,17 @@ export const BundleForm = () => {
           </p>
         )}
         <div className="flex justify-end gap-2 border-t border-border pt-4">
-          {mode === "edit" && (
+          {mode === "edit" && isDirty && (
             <Button type="button" variant="outline" onClick={openEdit}>
-              Reset to saved
+              Reset
             </Button>
           )}
-          <Button type="button" variant="outline" onClick={cancelForm}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={!isDirty || isPending}>
-            {mode === "create" ? "Create bundle" : "Save changes"}
-          </Button>
+
+          {isDirty && !isPending && (
+            <Button type="submit" disabled={!isDirty || isPending}>
+              {mode === "create" ? "Save Bundle" : "Save Changes"}
+            </Button>
+          )}
         </div>
       </fieldset>
 

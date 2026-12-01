@@ -9,7 +9,7 @@ import { BundleForm } from "./bundle-form";
 import { BundleDeleteDialog } from "./bundle-delete-dialog";
 
 const BundlesManagement = () => {
-  const { selected, mode, close } = useBundles();
+  const { selected, mode, cancelForm, close } = useBundles();
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -37,7 +37,9 @@ const BundlesManagement = () => {
               ? "Give the bundle a unique name. Users and devices can be added optionally."
               : undefined,
           onOpenChange: (open) => {
-            if (!open) close();
+            if (open) return;
+            if (mode === "create" || mode === "edit") cancelForm();
+            close();
           },
           content:
             mode === "view" && selected ? (

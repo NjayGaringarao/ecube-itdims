@@ -32,7 +32,7 @@ export const AddTile = ({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "w-full rounded-sm border border-dashed p-4 text-left transition-colors",
+        "h-14 w-full rounded-sm border border-dashed px-4 text-left transition-colors",
         "border-foreground/25 hover:border-foreground/40 hover:bg-foreground/5",
         "disabled:cursor-not-allowed disabled:opacity-60",
         className,

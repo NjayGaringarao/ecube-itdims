@@ -11,7 +11,7 @@ import { UserForm } from "@/features/users/components/user-form";
 import { UserPictureEditor } from "@/features/users/components/user-picture-editor";
 
 export default function UsersManagement() {
-  const { mode, selected, close } = useUsers();
+  const { mode, selected, cancelForm, close } = useUsers();
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <ManagementContainer
@@ -41,7 +41,9 @@ export default function UsersManagement() {
               ? "Set up a profile and sign-in credentials."
               : undefined,
           onOpenChange: (open) => {
-            if (!open) close();
+            if (open) return;
+            if (mode === "create" || mode === "edit") cancelForm();
+            close();
           },
           content:
 

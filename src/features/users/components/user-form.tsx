@@ -18,7 +18,7 @@ export function UserForm() {
     selected,
     mode,
     save: onSave,
-    cancelForm: onCancel,
+    openEdit,
     draft,
     updateDraft,
   } = useUsers();
@@ -214,17 +214,16 @@ export function UserForm() {
         </p>
       )}
       <div className="flex justify-end gap-2 border-t border-border pt-4">
-        <Button
-          type="button"
-          variant="outline"
-          disabled={isPending}
-          onClick={onCancel}
-        >
-          Cancel
-        </Button>
-        <Button type="submit" disabled={!isDirty || isPending}>
-          {isPending ? "Saving..." : user ? "Save changes" : "Create user"}
-        </Button>
+        {mode === "edit" && isDirty && (
+          <Button type="button" variant="outline" onClick={openEdit}>
+            Reset
+          </Button>
+        )}
+        {isDirty && !isPending && (
+          <Button type="submit">
+            {mode === "create" ? "Save User" : "Save Changes"}
+          </Button>
+        )}
       </div>
     </form>
   );

@@ -25,9 +25,11 @@ export const ModalEditDeployment = () => {
     deploymentData,
     isBusy,
     selectedCell,
+    selectedDeployment,
     selectedRoomId,
     placementDraft,
     updatePlacementDraft,
+    openDeploymentCellEditor,
     closeDeploymentEditor,
     saveDeploymentChanges,
     isRemoveDeploymentDialogOpen,
@@ -60,6 +62,27 @@ export const ModalEditDeployment = () => {
     (device) => device.active_borrow?.receiving_bundle_id === placementDraft.id,
   );
 
+  const bundle = deploymentData.bundles.find(
+    (item) => item.deployment_id === placementDraft.deployment_id,
+  );
+  const savedUserIds = deploymentData.userBundles
+    .filter((link) => link.bundle_id === bundle?.id)
+    .map((link) => link.user_id);
+  const savedDeviceIds = deploymentData.devices
+    .filter((device) => device.bundle_id === bundle?.id)
+    .map((device) => device.id);
+  const hasSameIds = (currentIds: string[], savedIds: string[]) =>
+    currentIds.length === savedIds.length &&
+    currentIds.every((id) => savedIds.includes(id));
+  const isDirty =
+    !selectedDeployment ||
+    !bundle ||
+    placementDraft.deploymentName.trim() !== selectedDeployment.name ||
+    placementDraft.deploymentType !== selectedDeployment.type ||
+    placementDraft.name.trim() !== bundle.name ||
+    !hasSameIds(placementDraft.user_ids, savedUserIds) ||
+    !hasSameIds(placementDraft.device_ids, savedDeviceIds);
+
   const availableUsers = deploymentData.users.filter(
     (user) => !placementDraft.user_ids.includes(user.id),
   );
@@ -91,20 +114,28 @@ export const ModalEditDeployment = () => {
         >
           <fieldset disabled={isBusy} className="contents space-y-5">
             <div className="grid grid-cols-2 gap-3">
-              <FieldView
-                label="Room"
-                value={
-                  deploymentData.rooms.find(
-                    (room) => room.id === selectedRoomId,
-                  )?.name ?? "Room"
-                }
-              />
-              <FieldView
-                label="Coordinates"
-                value={
-                  selectedCell ? `${selectedCell.x}, ${selectedCell.y}` : ""
-                }
-              />
+              <div className="space-y-2">
+                <Label>Room</Label>
+                <Input
+                  value={
+                    deploymentData.rooms.find(
+                      (room) => room.id === selectedRoomId,
+                    )?.name ?? "Room"
+                  }
+                  disabled
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Coordinates</Label>
+                <Input
+                  value={
+                    selectedCell ? `${selectedCell.x}, ${selectedCell.y}` : ""
+                  }
+                  disabled
+                />
+              </div>
+
               <div className="space-y-2">
                 <Label
                   className="text-foreground/60"
@@ -170,7 +201,7 @@ export const ModalEditDeployment = () => {
                   <ListItem
                     key={user.id}
                     title={user.name}
-                    subtitle={[user.username]}
+                    subtitle={[user.role]}
                     icon={<User className="size-6 text-background" />}
                     annotations={
                       <Button
@@ -193,7 +224,6 @@ export const ModalEditDeployment = () => {
                 ))}
                 <AddTile
                   title="Add user"
-                  description="Choose users"
                   disabled={!availableUsers.length}
                   onClick={() => {
                     setUserPickerSearchQuery("");
@@ -210,7 +240,6 @@ export const ModalEditDeployment = () => {
                     key={device.id}
                     title={deviceLabel(device)}
                     subtitle={[
-                      device.serial_no ?? "Not specified",
                       ...(device.active_borrow
                         ? [
                             `Borrowed Out to ${device.active_borrow.receiving_bundle_name}`,
@@ -245,7 +274,6 @@ export const ModalEditDeployment = () => {
                 ))}
                 <AddTile
                   title="Add device"
-                  description="Choose from inventory"
                   disabled={!availableDevices.length}
                   onClick={() => {
                     setDevicePickerSearchQuery("");
@@ -255,6 +283,29 @@ export const ModalEditDeployment = () => {
                 />
               </div>
             </section>
+
+            {isDirty && (
+              <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-4">
+                <div className="w-full flex gap-2 justify-end">
+                  {isDirty && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        if (selectedCell)
+                          openDeploymentCellEditor(selectedCell);
+                      }}
+                    >
+                      Reset
+                    </Button>
+                  )}
+                  {isDirty && !isBusy && (
+                    <Button type="submit">Save Changes</Button>
+                  )}
+                </div>
+              </div>
+            )}
+
             {borrowedIn.length > 0 && (
               <section className="space-y-2" aria-label="Borrow In">
                 <Label>Borrow In</Label>
@@ -272,24 +323,17 @@ export const ModalEditDeployment = () => {
                 </div>
               </section>
             )}
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full border-destructive  bg-background"
-              onClick={() => setIsRemoveDeploymentDialogOpen(true)}
-            >
-              Remove from Map
-            </Button>
-            <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-4">
-              <div className="w-full flex gap-2 justify-end">
+
+            <div className="pt-2 space-y-2">
+              <Label>Other Actions</Label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Button
                   type="button"
-                  variant="outline"
-                  onClick={closeDeploymentEditor}
+                  variant="destructive"
+                  onClick={() => setIsRemoveDeploymentDialogOpen(true)}
                 >
-                  Cancel
+                  Remove Deployment
                 </Button>
-                <Button type="submit">Save changes</Button>
               </div>
             </div>
           </fieldset>

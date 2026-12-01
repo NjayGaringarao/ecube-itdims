@@ -12,6 +12,7 @@ const DevicesManagement = () => {
   const {
     selected,
     mode,
+    cancelForm,
     close,
     isDetailLoading,
     detailError,
@@ -44,7 +45,9 @@ const DevicesManagement = () => {
           description:
             mode === "create" ? "Add a device to inventory." : undefined,
           onOpenChange: (open) => {
-            if (!open) close();
+            if (open) return;
+            if (mode === "create" || mode === "edit") cancelForm();
+            close();
           },
           content: (
             <>
