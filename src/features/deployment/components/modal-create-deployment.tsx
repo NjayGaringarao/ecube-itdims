@@ -7,13 +7,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import FieldView from "@/components/ui/field-view";
-import ListItem from "@/components/ui/list-item";
 import { AddTile } from "@/components/ui/add-tile";
 import { ModalBundlePicker } from "@/features/shared/components/modal-bundle-picker";
 import { useDeployment } from "@/features/deployment/context/use-deployment";
 import { deploymentTypes } from "@/features/deployment/constant/deployment";
 import type { DeploymentType } from "@/features/deployment/lib/types";
 import { enumLabel } from "@/features/shared/utils/enum-label";
+import ListItemSmall from "@/components/ui/list-item-small";
 
 export const ModalCreateDeployment = () => {
   const {
@@ -35,11 +35,14 @@ export const ModalCreateDeployment = () => {
   const isModalCreateDeploymentVisible =
     selectedCell !== null && placementDraft.deployment_id === null;
 
-  const selected = deploymentData.bundles.find((bundle) => bundle.id === placementDraft.id);
+  const selected = deploymentData.bundles.find(
+    (bundle) => bundle.id === placementDraft.id,
+  );
 
   const selectedUsers = deploymentData.users.filter((user) =>
     deploymentData.userBundles.some(
-      (link) => link.bundle_id === placementDraft.id && link.user_id === user.id,
+      (link) =>
+        link.bundle_id === placementDraft.id && link.user_id === user.id,
     ),
   );
 
@@ -68,7 +71,8 @@ export const ModalCreateDeployment = () => {
             <FieldView
               label="Room"
               value={
-                deploymentData.rooms.find((room) => room.id === selectedRoomId)?.name ?? "Room"
+                deploymentData.rooms.find((room) => room.id === selectedRoomId)
+                  ?.name ?? "Room"
               }
             />
             <FieldView
@@ -113,7 +117,7 @@ export const ModalCreateDeployment = () => {
           <section className="space-y-2" aria-label="Selected bundle details">
             <h3 className="text-sm font-medium">Bundle</h3>
             {selected && (
-              <ListItem
+              <ListItemSmall
                 key={selected.id}
                 title={selected.name}
                 subtitle={[
@@ -146,7 +150,11 @@ export const ModalCreateDeployment = () => {
             />
           </section>
           <div className="flex justify-end gap-2 border-t border-border pt-4">
-            <Button type="button" variant="outline" onClick={closeDeploymentEditor}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={closeDeploymentEditor}
+            >
               Cancel
             </Button>
             <Button type="submit" disabled={!placementDraft.id}>
