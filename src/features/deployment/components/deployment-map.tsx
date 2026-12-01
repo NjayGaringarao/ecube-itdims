@@ -438,9 +438,7 @@ export const DeploymentMap = (props: Props) => {
                 }}
               >
                 <RefreshCw
-                  className={
-                    "motion-safe:animate-spin"
-                  }
+                  className={cn(isBusy && "motion-safe:animate-spin")}
                 />
               </Button>
             </div>
