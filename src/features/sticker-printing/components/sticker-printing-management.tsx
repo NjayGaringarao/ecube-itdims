@@ -2,7 +2,6 @@
 
 import { useRef, useState } from "react";
 import { Boxes, Plus, Printer, Trash2, X } from "lucide-react";
-import ListItem from "@/components/ui/list-item";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
@@ -21,6 +20,7 @@ import { addPrintCandidates } from "../actions/add-print-candidates";
 import { useStickerPrinting } from "../context/use-sticker-printing";
 import { ModalPrintCandidate } from "./modal-print-candidate";
 import { cn } from "@/utils/style";
+import ListItemLarge from "@/components/ui/list-item-large";
 
 const loadDeviceItems: InventoryPickerLoader<string[]> = async (
   query,
@@ -220,7 +220,7 @@ export default function StickerPrintingManagement() {
                   ? ""
                   : ` · ${enumLabel(item.device_status)}`;
               return (
-                <ListItem
+                <ListItemLarge
                   key={item.device_id}
                   title={`${item.device_id}`}
                   subtitle={[`${item.bundle_name}${statusWarning}`]}
