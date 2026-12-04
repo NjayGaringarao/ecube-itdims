@@ -9,7 +9,7 @@ import { useDashboard } from "../context/use-dashboard";
 const AdminDashboard = () => {
   const { notification, dismissNotification } = useDashboard();
   return (
-    <main className="min-h-0 flex-1 space-y-6 overflow-y-auto p-4">
+    <>
       <AvailableDevices />
       <MyBundles />
       <ModalAvailableDevices />
@@ -21,7 +21,7 @@ const AdminDashboard = () => {
           onDismiss={() => dismissNotification(notification.id)}
         />
       )}
-    </main>
+    </>
   );
 };
 
