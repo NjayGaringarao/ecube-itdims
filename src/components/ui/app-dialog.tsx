@@ -14,6 +14,7 @@ export type AppDialogVariant =
 type AppDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  dismissible?: boolean;
   title: ReactNode;
   description?: ReactNode;
   children: ReactNode;
@@ -27,6 +28,7 @@ type AppDialogProps = {
 export function AppDialog({
   open,
   onOpenChange,
+  dismissible = true,
   title,
   description,
   children,
@@ -46,7 +48,12 @@ export function AppDialog({
           : "fixed left-1/2 top-1/2 z-50 h-auto max-h-[90vh] w-[95vw] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-sm border bg-background shadow-lg";
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Root
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (dismissible || nextOpen) onOpenChange(nextOpen);
+      }}
+    >
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-overlay" />
         <Dialog.Content
@@ -91,7 +98,7 @@ export function AppDialog({
               <div className="flex items-center gap-1">{headerActions}</div>
             ) : null}
 
-            {variant !== "full-screen" && (
+            {dismissible && variant !== "full-screen" && (
               <Dialog.Close
                 className="rounded-sm p-1 transition-colors cursor-pointer"
                 aria-label="Close"

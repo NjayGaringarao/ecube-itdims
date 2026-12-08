@@ -20,7 +20,8 @@ export const GET = async (
   const { fileId } = await context.params;
   try {
     const actor = await getActor();
-    if (!actor) return new Response(null, { status: 401, headers: privateHeaders });
+    if (!actor)
+      return new Response(null, { status: 401, headers: privateHeaders });
     if (!uuidPattern.test(fileId)) return unavailable();
 
     let ownerAuthId = actor.auth_id;

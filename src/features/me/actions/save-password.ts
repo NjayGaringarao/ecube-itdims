@@ -2,6 +2,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { passwordPattern, uuidPattern } from "@/constants/regex";
+import { defaultAccountPassword } from "@/constants/auth";
 import {
   self,
   meError,
@@ -40,6 +41,7 @@ export const savePassword = async (input: {
     typeof input.password !== "string" ||
     input.password.length > 4096 ||
     !passwordPattern.test(input.password) ||
+    input.password === defaultAccountPassword ||
     input.password !== input.repeatPassword ||
     !uuidPattern.test(input.operation)
   )
@@ -68,17 +70,17 @@ export const savePassword = async (input: {
     };
 
   const client = await createClient();
-
   const changed = await client.auth.updateUser({ password: input.password });
-  if (changed.error) {
+  const changeError: { status?: number } | null = changed.error;
+  if (changeError) {
     await admin.rpc("finish_me_credentials", {
       p_actor: actor.id,
       p_auth: actor.auth_id,
       p_operation: input.operation,
       p_state:
-        changed.error.status &&
-        changed.error.status >= 400 &&
-        changed.error.status < 500
+        changeError.status &&
+        changeError.status >= 400 &&
+        changeError.status < 500
           ? "failed"
           : "uncertain",
     });
@@ -87,6 +89,47 @@ export const savePassword = async (input: {
       error:
         "The password change failed or could not be confirmed. Sign in again to verify it before trying another change.",
     };
+  }
+
+  if (actor.mustChangePassword) {
+    const current = await admin.auth.admin.getUserById(actor.auth_id);
+    if (current.error) {
+      const audit = await finishCredentials(actor, input.operation);
+      if (audit)
+        return {
+          ok: false,
+          partial: true,
+          error: audit.error,
+          receipt: audit.receipt,
+        };
+      return {
+        ok: false,
+        error:
+          "Your password changed, but the required-change marker could not be cleared. Your session remains active; submit the password again to retry.",
+      };
+    }
+
+    const cleared = await admin.auth.admin.updateUserById(actor.auth_id, {
+      app_metadata: {
+        ...current.data.user.app_metadata,
+        must_change_password: false,
+      },
+    });
+    if (cleared.error) {
+      const audit = await finishCredentials(actor, input.operation);
+      if (audit)
+        return {
+          ok: false,
+          partial: true,
+          error: audit.error,
+          receipt: audit.receipt,
+        };
+      return {
+        ok: false,
+        error:
+          "Your password changed, but the required-change marker could not be cleared. Your session remains active; submit the password again to retry.",
+      };
+    }
   }
 
   const audit = await finishCredentials(actor, input.operation);

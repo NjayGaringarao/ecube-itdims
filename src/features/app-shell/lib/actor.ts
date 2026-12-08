@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { canManage } from "./access";
 
 export const getActor = cache(async () => {
@@ -14,8 +15,10 @@ export const getActor = cache(async () => {
 
   if (error || !user) return null;
 
-  const { data: profile, error: profileError } = await client
-    .from("user")
+  const query = user.app_metadata.must_change_password === true
+    ? createAdminClient().from("user")
+    : client.from("user");
+  const { data: profile, error: profileError } = await query
     .select("id,auth_id,name,role,status,picture_file_id")
     .eq("auth_id", user.id)
     .maybeSingle();
@@ -25,7 +28,11 @@ export const getActor = cache(async () => {
 
   if (!profile || profile.status !== "ACTIVE") return null;
 
-  return { ...profile, email: user.email ?? "" };
+  return {
+    ...profile,
+    email: user.email ?? "",
+    mustChangePassword: user.app_metadata.must_change_password === true,
+  };
 });
 
 export type Actor = NonNullable<Awaited<ReturnType<typeof getActor>>>;
