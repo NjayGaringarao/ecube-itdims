@@ -15,6 +15,7 @@ export type BundleDevice = {
   brand: string | null;
   model: string | null;
   serial_no: string | null;
+  remarks: string | null;
   bundle_id: string | null;
   status: DeviceStatus;
   active_borrow?: DeviceBorrowSummary | null;

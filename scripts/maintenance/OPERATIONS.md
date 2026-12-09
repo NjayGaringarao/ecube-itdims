@@ -20,9 +20,9 @@ node scripts/maintenance/backup.mjs --output "<parent-directory>"
 
 The output path is the parent directory; the command creates the timestamped ZIP filename inside it. Existing destinations are never replaced.
 
-Each ZIP contains `manifest.json`, `users.json`, `devices.json`, `bundles.json`, `deployment.json`, and `device-borrows.json`. The four established payload structures remain unchanged. The new payload contains active device-borrow rows and their matching `BORROW_CREATED` event snapshots. The manifest records checksums, source information, rooms, included active-borrow counts, and omitted data counts.
+Each ZIP contains `manifest.json`, `users.json`, `devices.json`, `bundles.json`, `deployment.json`, and `device-borrows.json`. Version 3 adds nullable device remarks to `devices.json` and borrow-event device snapshots. Version 2 introduced the active device-borrow rows and their matching `BORROW_CREATED` event snapshots. The manifest records checksums, source information, rooms, included active-borrow counts, and omitted data counts.
 
-Restore also accepts version 1 ZIPs, which contain only the four established payloads. Version 1 archives did not include active borrow rows or creation-event snapshots; these restore as zero active borrows, and the restore command warns that the omitted borrow state cannot be recovered from that archive.
+Restore accepts version 1 and version 2 ZIPs. Version 1 archives contain only the four established payloads and did not include active borrow rows or creation-event snapshots; these restore as zero active borrows, and the restore command warns that the omitted borrow state cannot be recovered from that archive. Version 1 and 2 devices restore with null remarks. Older borrow snapshots without remarks remain valid.
 
 The backup preserves users, devices, official bundle assignments, memberships, deployment placements, active borrow rows, and their creation events. It does not preserve original passwords, Auth sessions, returned-borrow history, unrelated historical system logs, pending Sticker Printing queue items or print claims, file metadata, profile pictures, Storage objects, generated bundle/deployment UUIDs, or other original timestamps. Active borrowing and pending sticker work do not block a backup.
 

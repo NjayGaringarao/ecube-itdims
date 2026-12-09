@@ -15,7 +15,7 @@ export const getDevice = async (id: string): Promise<DeviceResult> => {
   const { data, error } = await client
     .from("device")
     .select(
-      "id,type,brand,model,serial_no,condition,status,bundle_id,bundle:bundle!device_bundle_fk(id,name),borrows:device_borrow!device_borrow_device_fk(receiving_bundle:bundle!device_borrow_receiving_bundle_fk(name))",
+      "id,type,brand,model,serial_no,remarks,condition,status,bundle_id,bundle:bundle!device_bundle_fk(id,name),borrows:device_borrow!device_borrow_device_fk(receiving_bundle:bundle!device_borrow_receiving_bundle_fk(name))",
     )
     .eq("id", id)
     .maybeSingle();

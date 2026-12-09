@@ -132,6 +132,7 @@ const deviceChanges = (
     brand: "Brand",
     model: "Model",
     serial_no: "Serial number",
+    remarks: "Remarks",
     condition: "Condition",
     status: "Status",
   };
@@ -370,6 +371,7 @@ export function interpretSystemLog(log: SystemLog): InterpretedSystemLog {
         ["Brand", text(deviceSnapshot.brand)],
         ["Model", text(deviceSnapshot.model)],
         ["Serial number", text(deviceSnapshot.serial_no)],
+        ["Remarks", text(deviceSnapshot.remarks)],
         ["Condition", text(deviceSnapshot.condition)],
         ["Status", text(deviceSnapshot.status)],
       ];

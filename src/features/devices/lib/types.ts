@@ -16,6 +16,7 @@ export type Device = {
   model: string | null;
   bundle_id: string | null;
   serial_no: string | null;
+  remarks: string | null;
   condition: ConditionType;
   status: DeviceStatus;
 };

@@ -107,12 +107,15 @@ Unique `(user_id, bundle_id)`. This is current membership, not assignment histor
 | brand | text | Nullable; blank input is stored as null |
 | model | text | Nullable; blank input is stored as null |
 | serial_no | text | Nullable; supplied values are case-insensitively unique |
+| remarks | text | Nullable; trimmed; blank input is stored as null; at most 1,000 characters |
 | condition | DeviceConditionEnum | Explicitly selected |
 | status | DeviceStatusEnum | Default `INVENTORY` |
 
 A device belongs to at most one bundle. Availability is derived from `bundle_id`; do not store a second availability column. An available device is unbundled, has `INVENTORY` status, and has no active borrow. The inventory In use filter includes officially allocated or actively borrowed devices.
 
-Brand, model, and serial_no are optional in forms and imports. Omitted, null, or blank details are normalized to null. ID, type, condition, and status remain required. Multiple null serial numbers are allowed; supplied serial numbers remain case-insensitively unique.
+Brand, model, serial_no, and remarks are optional in forms and imports. Omitted, null, or blank details are normalized to null. Remarks support multiline text and are limited to 1,000 characters. ID, type, condition, and status remain required. Multiple null serial numbers are allowed; supplied serial numbers remain case-insensitively unique.
+
+Device audit events include remarks when created, changed, cleared, or deleted. Borrow creation-event device snapshots include remarks; historical snapshots without the field remain valid.
 
 Retain that distinction for initial integration: status and assignment are independent, and a status change does not silently detach a device. Whether disposal should require detachment is a future business-policy decision, not an implicit constraint.
 

@@ -18,3 +18,4 @@ export const deviceStatuses = [
   "FOR_DISPOSAL",
   "DISPOSED",
 ] as const;
+export const deviceRemarksMaxLength = 1000;

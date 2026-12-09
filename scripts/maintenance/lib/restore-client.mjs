@@ -21,9 +21,37 @@ export async function readAll(
     const result = await configure(client.from(table).select(columns))
       .order(order)
       .range(offset, offset + pageSize - 1);
-    if (result.error) throw new Error(`Unable to read ${table}.`);
+    if (result.error)
+      throw new Error(
+        `Unable to read ${table}${result.error.code ? ` (${result.error.code})` : ""}.`,
+        { cause: result.error },
+      );
     rows.push(...result.data);
     if (result.data.length < pageSize) return rows;
+  }
+}
+
+export async function readDeviceRows(client) {
+  try {
+    return await readAll(
+      client,
+      "device",
+      "id,bundle_id,type,brand,model,serial_no,remarks,condition,status",
+    );
+  } catch (error) {
+    const databaseError = error?.cause;
+    if (
+      databaseError?.code !== "42703" ||
+      !/\bremarks\b/i.test(databaseError?.message ?? "")
+    )
+      throw error;
+
+    const devices = await readAll(
+      client,
+      "device",
+      "id,bundle_id,type,brand,model,serial_no,condition,status",
+    );
+    return devices.map((device) => ({ ...device, remarks: null }));
   }
 }
 
@@ -85,7 +113,7 @@ export async function readSourceState(client) {
     readAll(client, "user", "id,auth_id,name,role,status,picture_file_id"),
     readAuthUsers(client),
     readAll(client, "room", "id,name"),
-    readAll(client, "device", "id,bundle_id,type,brand,model,serial_no,condition,status"),
+    readDeviceRows(client),
     readAll(client, "bundle", "id,name,deployment_id"),
     readAll(client, "user_bundle", "id,user_id,bundle_id"),
     readAll(client, "deployment", "id,room_id,name,coordinate_x,coordinate_y,type"),
@@ -215,6 +243,7 @@ export async function readSourceState(client) {
         brand: device.brand,
         model: device.model,
         serial_no: device.serial_no,
+        remarks: device.remarks,
         condition: device.condition,
         status: device.status,
       })),
@@ -252,7 +281,7 @@ export async function assertRestorableTarget(client, backup, fingerprint) {
       readAll(client, "user", "id,auth_id,name,role,status,picture_file_id"),
       readAuthUsers(client),
       readAll(client, "room", "id,name"),
-      readAll(client, "device", "id,bundle_id,type,brand,model,serial_no,condition,status"),
+      readAll(client, "device", "id,bundle_id,type,brand,model,serial_no,remarks,condition,status"),
       readAll(client, "bundle", "id,name,deployment_id"),
       readAll(client, "user_bundle", "id,user_id,bundle_id"),
       readAll(client, "deployment", "id,room_id,name,coordinate_x,coordinate_y,type"),

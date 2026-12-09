@@ -99,6 +99,7 @@ export type Database = {
           condition: Database["public"]["Enums"]["device_condition_enum"];
           id: string;
           model: string | null;
+          remarks: string | null;
           serial_no: string | null;
           status: Database["public"]["Enums"]["device_status_enum"];
           type: Database["public"]["Enums"]["device_type_enum"];
@@ -110,6 +111,7 @@ export type Database = {
           condition: Database["public"]["Enums"]["device_condition_enum"];
           id: string;
           model?: string | null;
+          remarks?: string | null;
           serial_no?: string | null;
           status?: Database["public"]["Enums"]["device_status_enum"];
           type: Database["public"]["Enums"]["device_type_enum"];
@@ -120,6 +122,7 @@ export type Database = {
           condition?: Database["public"]["Enums"]["device_condition_enum"];
           id?: string;
           model?: string | null;
+          remarks?: string | null;
           serial_no?: string | null;
           status?: Database["public"]["Enums"]["device_status_enum"];
           type?: Database["public"]["Enums"]["device_type_enum"];
@@ -497,6 +500,7 @@ export type Database = {
           condition: Database["public"]["Enums"]["device_condition_enum"];
           id: string;
           model: string;
+          remarks: string | null;
           serial_no: string;
           status: Database["public"]["Enums"]["device_status_enum"];
           type: Database["public"]["Enums"]["device_type_enum"];

@@ -20,6 +20,7 @@ insert into
     brand,
     model,
     serial_no,
+    remarks,
     condition,
     status
   )
@@ -30,6 +31,7 @@ values
     nullif(btrim(p_values ->> 'brand'), ''),
     nullif(btrim(p_values ->> 'model'), ''),
     nullif(btrim(p_values ->> 'serial_no'), ''),
+    nullif(btrim(p_values ->> 'remarks', E' \t\n\r'), ''),
     (p_values ->> 'condition') :: public.device_condition_enum,
     (p_values ->> 'status') :: public.device_status_enum
   );

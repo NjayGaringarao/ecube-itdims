@@ -20,6 +20,7 @@ const emptyDraft = (): DeviceDraft => ({
   brand: "",
   model: "",
   serial_no: "",
+  remarks: "",
   bundle_id: null,
   condition: "GOOD",
   status: "INVENTORY",
@@ -130,6 +131,7 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
             brand: result.device.brand ?? "",
             model: result.device.model ?? "",
             serial_no: result.device.serial_no ?? "",
+            remarks: result.device.remarks ?? "",
             error: "",
           });
           resetActions();
@@ -310,6 +312,7 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
               brand: selected.brand ?? "",
               model: selected.model ?? "",
               serial_no: selected.serial_no ?? "",
+              remarks: selected.remarks ?? "",
               error: "",
             });
             resetActions();

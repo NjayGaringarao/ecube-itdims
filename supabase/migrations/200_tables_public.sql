@@ -55,6 +55,7 @@ create table public.device (
   brand text,
   model text,
   serial_no text,
+  remarks text,
   condition public.device_condition_enum not null,
   status public.device_status_enum not null default 'INVENTORY'
 );

@@ -51,6 +51,7 @@ set
   brand = nullif(btrim(p_values ->> 'brand'), ''),
   model = nullif(btrim(p_values ->> 'model'), ''),
   serial_no = nullif(btrim(p_values ->> 'serial_no'), ''),
+  remarks = nullif(btrim(p_values ->> 'remarks', E' \t\n\r'), ''),
   condition = (p_values ->> 'condition') :: public.device_condition_enum,
   status = (p_values ->> 'status') :: public.device_status_enum
 where

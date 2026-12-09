@@ -33,6 +33,7 @@ begin
     'brand', d.brand,
     'model', d.model,
     'serial_no', d.serial_no,
+    'remarks', d.remarks,
     'condition', d.condition,
     'status', d.status,
     'bundle_id', d.bundle_id

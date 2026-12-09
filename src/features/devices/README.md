@@ -12,6 +12,6 @@ Devices uses persisted Supabase inventory for manager-only listing, search, deta
 - Mutation results, field errors, recovery requirements, and pending status come from focused `useSaveDevice` and `useDeleteDevice` hooks. They share a small `useDeviceAction` lifecycle built on `useActionState`; the provider handles selection, drafts, refreshes, and success notices. Form submissions use React actions; imperative delete confirmation dispatches within a transition. New editing sessions and confirmed refreshes clear previous action errors.
 - Drafts survive responsive layout changes. Loading, read errors, pending writes, empty results, pagination, and uncertain mutation results have explicit UI states.
 
-Brand, model, and serial number are optional in forms and imports; blank values are stored as null. Device ID remains required and unique. See [database setup](../../../supabase/README.md) for schema and verification commands.
+Brand, model, serial number, and remarks are optional; blank values are stored as null. Remarks support multiline text up to 1,000 characters. Device ID remains required and unique. See [database setup](../../../supabase/README.md) for schema and verification commands.
 
 Export classification uses status before official assignment: For Disposal and Disposed statuses take precedence; remaining inventory devices are Deployed when `bundle_id` is present and Unutilized when it is null. Temporary borrowing affects the availability filter but does not change the official export category.

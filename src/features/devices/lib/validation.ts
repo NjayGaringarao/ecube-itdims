@@ -2,6 +2,7 @@ import {
   deviceTypes,
   conditionTypes,
   deviceStatuses,
+  deviceRemarksMaxLength,
 } from "../constant/devices";
 import type { DeviceInput } from "./contracts";
 export const validateDevice = (
@@ -22,13 +23,24 @@ export const validateDevice = (
       field: "id",
       message: "Enter a device ID of at most 120 characters.",
     };
-  for (const field of ["brand", "model", "serial_no"] as const) {
+  for (const field of ["brand", "model", "serial_no", "remarks"] as const) {
     const text = value[field];
-    const max = field === "brand" ? 100 : 120;
+    const max =
+      field === "brand"
+        ? 100
+        : field === "remarks"
+          ? deviceRemarksMaxLength
+          : 120;
     if (text != null && (typeof text !== "string" || text.trim().length > max))
       return {
         field,
-        message: `Enter ${field === "serial_no" ? "a serial number" : `a ${field}`} of at most ${max} characters, or leave it blank.`,
+        message: `Enter ${
+          field === "serial_no"
+            ? "a serial number"
+            : field === "remarks"
+              ? "remarks"
+              : `a ${field}`
+        } of at most ${max} characters, or leave it blank.`,
       };
   }
   for (const [field, allowed] of [
@@ -48,6 +60,7 @@ export const normalizedDevice = (input: DeviceInput): DeviceInput => {
     brand: input.brand?.trim() || null,
     model: input.model?.trim() || null,
     serial_no: input.serial_no?.trim() || null,
+    remarks: input.remarks?.trim() || null,
     condition: input.condition,
     status: input.status,
   };

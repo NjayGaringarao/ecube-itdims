@@ -33,6 +33,14 @@ export const DeviceProfile = () => {
           <FieldView label="Borrowed by" value={device.currentBorrow.receivingBundleName} />
         )}
         <FieldView label="Status" value={enumLabel(device.status)} />
+        <div className="col-span-full space-y-1">
+          <p className="text-xs uppercase tracking-wide text-foreground/60">
+            Remarks
+          </p>
+          <p className="text-sm font-medium wrap-break-word whitespace-pre-wrap">
+            {device.remarks ?? "No remarks"}
+          </p>
+        </div>
       </div>
       <div className="flex flex-wrap gap-2 self-end">
         <Button

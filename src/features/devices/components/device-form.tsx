@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { deviceRemarksMaxLength } from "@/features/devices/constant/devices";
 import {
   deviceTypes,
   conditionTypes,
@@ -36,6 +38,7 @@ export const DeviceForm = () => {
     brand,
     model,
     serial_no: serial,
+    remarks,
     condition,
     status,
     error,
@@ -49,6 +52,7 @@ export const DeviceForm = () => {
     (brand.trim() || null) !== device.brand ||
     (model.trim() || null) !== device.model ||
     (serial.trim() || null) !== device.serial_no ||
+    (remarks.trim() || null) !== device.remarks ||
     condition !== device.condition ||
     status !== device.status;
 
@@ -60,12 +64,17 @@ export const DeviceForm = () => {
       return setError("Select a valid device condition.");
     if (!deviceTypes.includes(type))
       return setError("Select a valid device type.");
+    if (remarks.length > deviceRemarksMaxLength)
+      return setError(
+        `Enter remarks of at most ${deviceRemarksMaxLength} characters, or leave it blank.`,
+      );
     onSave({
       id: id.trim(),
       type,
       brand: brand.trim() || null,
       model: model.trim() || null,
       serial_no: serial.trim() || null,
+      remarks: remarks.trim() || null,
       bundle_id: device?.bundle_id ?? null,
       condition,
       status,
@@ -136,6 +145,19 @@ export const DeviceForm = () => {
             placeholder="Manufacturer serial number"
           />
         </div>
+        <div className="col-span-full space-y-2">
+          <Label htmlFor="device-remarks">Remarks</Label>
+          <Textarea
+            id="device-remarks"
+            maxLength={deviceRemarksMaxLength}
+            rows={4}
+            value={remarks}
+            onChange={(event) =>
+              updateDraft({ remarks: event.target.value })
+            }
+            placeholder="Additional device notes"
+          />
+        </div>
         <div className="space-y-2">
           <Label htmlFor="device-condition">Condition</Label>
           <Select
@@ -178,7 +200,12 @@ export const DeviceForm = () => {
         </div>
         {Object.entries(fields).map(([field, message]) => (
           <p key={field} role="alert" className="col-span-full text-sm text-destructive">
-            {field === "serial_no" ? "Serial number" : field}: {message}
+            {field === "serial_no"
+              ? "Serial number"
+              : field === "remarks"
+                ? "Remarks"
+                : field}
+            : {message}
           </p>
         ))}
         {(error || saveError) && (

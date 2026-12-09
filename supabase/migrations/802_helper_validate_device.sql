@@ -13,7 +13,7 @@ from
 
 end if;
 
-if p_values - array ['id','type','brand','model','serial_no','condition','status'] <> '{}' :: jsonb then raise exception 'Unsupported device fields' using errcode = '22023';
+if p_values - array ['id','type','brand','model','serial_no','remarks','condition','status'] <> '{}' :: jsonb then raise exception 'Unsupported device fields' using errcode = '22023';
 
 end if;
 
@@ -31,8 +31,9 @@ end if;
 
 end loop;
 
-foreach field in array array ['brand','model','serial_no'] loop maximum := case
+foreach field in array array ['brand','model','serial_no','remarks'] loop maximum := case
   when field = 'brand' then 100
+  when field = 'remarks' then 1000
   else 120
 end;
 

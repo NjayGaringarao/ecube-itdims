@@ -36,6 +36,7 @@ export const deviceInput = (device: DeviceInput): DeviceInput => {
     brand: device.brand,
     model: device.model,
     serial_no: device.serial_no,
+    remarks: device.remarks,
     condition: device.condition,
     status: device.status,
   };

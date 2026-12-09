@@ -19,7 +19,7 @@ begin
   end if;
 
   target := case when tg_op = 'DELETE' then old.id else new.id end;
-  foreach field in array array['type','brand','model','serial_no','condition','status'] loop
+  foreach field in array array['type','brand','model','serial_no','remarks','condition','status'] loop
     before_value := case when tg_op = 'INSERT' then 'null'::jsonb else to_jsonb(old)->field end;
     after_value := case when tg_op = 'DELETE' then 'null'::jsonb else to_jsonb(new)->field end;
     if tg_op <> 'UPDATE' or before_value is distinct from after_value then

@@ -369,10 +369,24 @@ begin
         item->'create_event'->'metadata' ? 'device'
         and (
           jsonb_typeof(item->'create_event'->'metadata'->'device') is distinct from 'object'
-          or (select count(*) from jsonb_object_keys(item->'create_event'->'metadata'->'device')) <> 8
+          or (select count(*) from jsonb_object_keys(item->'create_event'->'metadata'->'device')) not in (8, 9)
           or item->'create_event'->'metadata'->'device' - array[
-            'id','type','brand','model','serial_no','condition','status','bundle_id'
+            'id','type','brand','model','serial_no','remarks','condition','status','bundle_id'
           ] <> '{}'::jsonb
+          or (
+            item->'create_event'->'metadata'->'device' ? 'remarks'
+            and jsonb_typeof(item->'create_event'->'metadata'->'device'->'remarks')
+              not in ('string', 'null')
+          )
+          or (
+            jsonb_typeof(item->'create_event'->'metadata'->'device'->'remarks') = 'string'
+            and (
+              item->'create_event'->'metadata'->'device'->>'remarks'
+                <> btrim(item->'create_event'->'metadata'->'device'->>'remarks', E' \t\n\r')
+              or item->'create_event'->'metadata'->'device'->>'remarks' = ''
+              or length(item->'create_event'->'metadata'->'device'->>'remarks') > 1000
+            )
+          )
           or item->'create_event'->'metadata'->'device'->>'id' is distinct from item->>'device_id'
           or item->'create_event'->'metadata'->'device'->>'bundle_id'
             is distinct from item->'create_event'->'metadata'->>'source_bundle_id'
@@ -595,10 +609,12 @@ begin
     select * into device_row from public.device where id = item->>'id';
     if found then
       if (device_row.type::text, device_row.brand, device_row.model, device_row.serial_no,
+          device_row.remarks,
           device_row.condition::text, device_row.status::text)
         is distinct from (
           item->>'type', nullif(item->>'brand', ''), nullif(item->>'model', ''),
-          nullif(item->>'serial_no', ''), item->>'condition', item->>'status'
+          nullif(item->>'serial_no', ''), nullif(item->>'remarks', ''),
+          item->>'condition', item->>'status'
         ) then
         raise exception 'Existing device differs from the backup' using errcode = '23505';
       end if;
@@ -647,13 +663,14 @@ begin
   for item in select value from jsonb_array_elements(p_devices) loop
     select * into device_row from public.device where id = item->>'id';
     if not found then
-      insert into public.device(id, type, brand, model, serial_no, condition, status)
+      insert into public.device(id, type, brand, model, serial_no, remarks, condition, status)
       values (
         item->>'id',
         (item->>'type')::public.device_type_enum,
         nullif(item->>'brand', ''),
         nullif(item->>'model', ''),
         nullif(item->>'serial_no', ''),
+        nullif(item->>'remarks', ''),
         (item->>'condition')::public.device_condition_enum,
         (item->>'status')::public.device_status_enum
       );

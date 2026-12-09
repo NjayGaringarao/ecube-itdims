@@ -7,11 +7,12 @@ begin perform private.validate_device(p_values);
 
 select * into existing from public.device where id = p_values->>'id' for update;
 if found then
-  if (existing.type::text, existing.brand, existing.model, existing.serial_no,
+  if (existing.type::text, existing.brand, existing.model, existing.serial_no, existing.remarks,
       existing.condition::text, existing.status::text, existing.bundle_id)
     is distinct from (
       p_values->>'type', nullif(btrim(p_values->>'brand'), ''),
       nullif(btrim(p_values->>'model'), ''), nullif(btrim(p_values->>'serial_no'), ''),
+      nullif(btrim(p_values->>'remarks', E' \t\n\r'), ''),
       p_values->>'condition', p_values->>'status', null::uuid
     ) then
     raise exception 'Existing device differs; no changes made' using errcode = '23505';
@@ -22,7 +23,7 @@ end if;
 previous := private.set_audit_context(null, gen_random_uuid(), 'application-restore');
 
 insert into
-  public.device(id, type, brand, model, serial_no, condition, status)
+  public.device(id, type, brand, model, serial_no, remarks, condition, status)
 values
 (
     p_values ->> 'id',
@@ -30,6 +31,7 @@ values
     nullif(btrim(p_values ->> 'brand'), ''),
     nullif(btrim(p_values ->> 'model'), ''),
     nullif(btrim(p_values ->> 'serial_no'), ''),
+    nullif(btrim(p_values->>'remarks', E' \t\n\r'), ''),
     (p_values ->> 'condition') :: public.device_condition_enum,
 (p_values ->> 'status') :: public.device_status_enum
   );

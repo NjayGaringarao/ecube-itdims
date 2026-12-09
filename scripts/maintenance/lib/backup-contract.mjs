@@ -4,7 +4,7 @@ import { extname, resolve } from "node:path";
 import { strToU8, unzipSync, zipSync } from "fflate";
 
 export const backupFormat = "ecube-itdims-application-backup";
-export const backupVersion = 2;
+export const backupVersion = 3;
 const legacyPayloadFiles = [
   "users.json",
   "devices.json",
@@ -125,7 +125,18 @@ export function normalizePayloads(payloads) {
       users: [...payloads.users.users].sort((a, b) => compare(a.id, b.id)),
     },
     devices: {
-      devices: [...payloads.devices.devices].sort((a, b) => compare(a.id, b.id)),
+      devices: [...payloads.devices.devices]
+        .map((device) => ({
+          id: device.id,
+          type: device.type,
+          brand: device.brand,
+          model: device.model,
+          serial_no: device.serial_no,
+          remarks: device.remarks ?? null,
+          condition: device.condition,
+          status: device.status,
+        }))
+        .sort((a, b) => compare(a.id, b.id)),
     },
     bundles: {
       bundles: [...payloads.bundles.bundles]
@@ -158,7 +169,7 @@ export function normalizePayloads(payloads) {
   };
 }
 
-export function validatePayloads(input) {
+export function validatePayloads(input, { allowMissingRemarks = false } = {}) {
   exactKeys(input, ["users", "devices", "bundles", "deployment", "borrows"], "Backup payloads");
   exactKeys(input.users, ["users"], "users.json");
   exactKeys(input.devices, ["devices"], "devices.json");
@@ -210,13 +221,17 @@ export function validatePayloads(input) {
   for (const [index, device] of input.devices.devices.entries()) {
     exactKeys(
       device,
-      ["id", "type", "brand", "model", "serial_no", "condition", "status"],
+      allowMissingRemarks && !Object.hasOwn(device, "remarks")
+        ? ["id", "type", "brand", "model", "serial_no", "condition", "status"]
+        : ["id", "type", "brand", "model", "serial_no", "remarks", "condition", "status"],
       `Device ${index + 1}`,
     );
     requiredText(device.id, `Device ${index + 1} ID`);
     nullableText(device.brand, `Device ${device.id} brand`, 100);
     nullableText(device.model, `Device ${device.id} model`);
     nullableText(device.serial_no, `Device ${device.id} serial number`);
+    if (Object.hasOwn(device, "remarks"))
+      nullableText(device.remarks, `Device ${device.id} remarks`, 1000);
     if (
       !deviceTypes.includes(device.type) ||
       !deviceConditions.includes(device.condition) ||
@@ -455,7 +470,9 @@ export function validatePayloads(input) {
     if (device !== undefined) {
       exactKeys(
         device,
-        ["id", "type", "brand", "model", "serial_no", "condition", "status", "bundle_id"],
+        Object.hasOwn(device, "remarks")
+          ? ["id", "type", "brand", "model", "serial_no", "remarks", "condition", "status", "bundle_id"]
+          : ["id", "type", "brand", "model", "serial_no", "condition", "status", "bundle_id"],
         `Borrow device snapshot ${loan.id}`,
       );
       if (
@@ -467,6 +484,8 @@ export function validatePayloads(input) {
         throw new Error(`Borrow create event for ${loan.id} has an invalid device snapshot.`);
       for (const field of ["brand", "model", "serial_no"])
         nullableText(device[field], `Borrow device snapshot ${loan.id} ${field}`);
+      if (Object.hasOwn(device, "remarks"))
+        nullableText(device.remarks, `Borrow device snapshot ${loan.id} remarks`, 1000);
       if (device.bundle_id !== null && (typeof device.bundle_id !== "string" || !uuidPattern.test(device.bundle_id)))
         throw new Error(`Borrow device snapshot ${loan.id} has an invalid bundle ID.`);
     }
@@ -522,7 +541,7 @@ export function validateManifest(manifest) {
   );
   if (
     manifest.format !== backupFormat ||
-    ![1, backupVersion].includes(manifest.version)
+    ![1, 2, backupVersion].includes(manifest.version)
   )
     throw new Error("Unsupported backup format or version.");
   if (
@@ -659,7 +678,7 @@ export async function readBackupArchive(archive) {
       manifest.version === 1
         ? { device_borrows: [] }
         : contents["device-borrows.json"].value,
-  });
+  }, { allowMissingRemarks: manifest.version < 3 });
   const counts = {
     "users.json": payloads.users.users.length,
     "devices.json": payloads.devices.devices.length,
@@ -670,7 +689,7 @@ export async function readBackupArchive(archive) {
   for (const name of versionPayloadFiles)
     if (manifest.files[name].records !== counts[name])
       throw new Error(`Backup file ${name} does not match its manifest count.`);
-  if (manifest.version === 2 &&
+  if (manifest.version >= 2 &&
     manifest.included.active_device_borrows !==
     payloads.borrows.device_borrows.length
   )

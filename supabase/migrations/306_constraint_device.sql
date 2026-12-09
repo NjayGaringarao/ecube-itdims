@@ -12,4 +12,12 @@ add
     and brand = btrim(brand)
     and model = btrim(model)
     and serial_no = btrim(serial_no)
+    and (
+      remarks is null
+      or (
+        remarks = btrim(remarks, E' \t\n\r')
+        and remarks <> ''
+        and length(remarks) <= 1000
+      )
+    )
   );
