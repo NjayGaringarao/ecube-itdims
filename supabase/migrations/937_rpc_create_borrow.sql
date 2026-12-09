@@ -10,10 +10,11 @@ set
   search_path = '' as $$
 declare
   previous jsonb;
-  pair_id uuid;
   prior_devices text[];
   selected_devices text[];
-  prior_pair public.borrow;
+  prior_count integer;
+  prior_source text;
+  prior_receiving text;
 begin
   perform pg_advisory_xact_lock(724061);
   perform private.assert_user_manager(p_actor);
@@ -26,32 +27,41 @@ begin
     raise exception 'Select distinct devices and a different receiving bundle.' using errcode = '22023';
   end if;
 
-  select array_agg(x.device_id order by x.device_id) into prior_devices
-  from public.device_borrow x where x.request_id = p_id;
+  select
+    array_agg(log.metadata->>'device_id' order by log.metadata->>'device_id'),
+    count(*),
+    min(log.metadata->>'source_bundle_id'),
+    min(log.metadata->>'receiving_bundle_id')
+  into prior_devices, prior_count, prior_source, prior_receiving
+  from public.system_log log
+  where log.type = 'BORROW_CREATED'
+    and log.metadata->>'operation_id' = p_id::text;
   if prior_devices is not null then
-    select b.* into strict prior_pair
-    from public.borrow b where b.id = (
-      select x.borrow_id from public.device_borrow x where x.request_id = p_id limit 1
-    );
-    if prior_pair.source_bundle_id is distinct from p_source
-      or prior_pair.receiving_bundle_id <> p_receiving or prior_devices <> selected_devices then
+    if prior_count <> cardinality(prior_devices)
+      or prior_source is distinct from p_source::text
+      or prior_receiving is distinct from p_receiving::text
+      or prior_devices <> selected_devices
+      or exists (
+        select 1
+        from public.system_log log
+        where log.type = 'BORROW_CREATED'
+          and log.metadata->>'operation_id' = p_id::text
+          and (
+            log.metadata->>'source_bundle_id' is distinct from p_source::text
+            or log.metadata->>'receiving_bundle_id' is distinct from p_receiving::text
+          )
+      ) then
       raise exception 'This request already created another borrow.' using errcode = '22023';
     end if;
-    return prior_pair.id;
-  end if;
-
-  select b.id into pair_id from public.borrow b
-  where b.source_bundle_id is not distinct from p_source and b.receiving_bundle_id = p_receiving;
-  if pair_id is null then
-    insert into public.borrow (source_bundle_id, receiving_bundle_id) values (p_source, p_receiving)
-    returning id into pair_id;
+    return p_id;
   end if;
 
   previous := private.set_audit_context(p_actor, p_id, 'borrow-management');
-  insert into public.device_borrow (borrow_id, request_id, device_id)
-    select pair_id, p_id, device_id from unnest(selected_devices) as devices(device_id);
+  insert into public.device_borrow (source_bundle_id, receiving_bundle_id, request_id, device_id)
+    select p_source, p_receiving, p_id, device_id
+    from unnest(selected_devices) as devices(device_id);
   perform private.restore_audit_context(previous);
-  return pair_id;
+  return p_id;
 end $$;
 
 revoke all on function public.create_borrow (text, text[], uuid, uuid, uuid)

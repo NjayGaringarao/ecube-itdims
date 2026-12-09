@@ -21,7 +21,7 @@ export type ActiveBorrowDevice = Omit<BorrowDevice, "bundle_id" | "bundle_name">
 };
 
 export type ActiveBorrowRecord = {
-  id: string;
+  group_key: string;
   source_bundle_id: string | null;
   receiving_bundle_id: string;
   source: string | null;

@@ -53,14 +53,18 @@ export function activeBorrows(value: unknown): ActiveBorrowRecord[] {
       throw new Error("Invalid active borrow devices");
 
     const sourceBundleId = nullableIdentifier(row.source_bundle_id);
+    const receivingBundleId = identifier(row.receiving_bundle_id);
     const source = nullableText(row.source);
     if ((sourceBundleId === null) !== (source === null))
       throw new Error("Invalid active borrow source");
+    const expectedGroupKey = `${sourceBundleId ?? "inventory"}:${receivingBundleId}`;
+    if (row.group_key !== expectedGroupKey)
+      throw new Error("Invalid active borrow group key");
 
     return {
-      id: identifier(row.id),
+      group_key: expectedGroupKey,
       source_bundle_id: sourceBundleId,
-      receiving_bundle_id: identifier(row.receiving_bundle_id),
+      receiving_bundle_id: receivingBundleId,
       source,
       receiver: text(row.receiver),
       devices: row.devices.map(activeBorrowDevice),

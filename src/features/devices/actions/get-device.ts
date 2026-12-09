@@ -15,10 +15,9 @@ export const getDevice = async (id: string): Promise<DeviceResult> => {
   const { data, error } = await client
     .from("device")
     .select(
-      "id,type,brand,model,serial_no,condition,status,bundle_id,bundle:bundle!device_bundle_fk(id,name),borrows:device_borrow!device_borrow_device_fk(borrow:borrow!device_borrow_borrow_fk(receiving_bundle:bundle!borrow_receiving_bundle_id_fkey(name)))",
+      "id,type,brand,model,serial_no,condition,status,bundle_id,bundle:bundle!device_bundle_fk(id,name),borrows:device_borrow!device_borrow_device_fk(receiving_bundle:bundle!device_borrow_receiving_bundle_fk(name))",
     )
     .eq("id", id)
-    .is("borrows.resolved_at", null)
     .maybeSingle();
 
   if (error)
@@ -32,7 +31,7 @@ export const getDevice = async (id: string): Promise<DeviceResult> => {
     };
 
   const { borrows, ...device } = data;
-  const receiver = borrows[0]?.borrow?.receiving_bundle;
+  const receiver = borrows[0]?.receiving_bundle;
   return {
     ok: true,
     device: {

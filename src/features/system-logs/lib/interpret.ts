@@ -296,6 +296,15 @@ export function interpretSystemLog(log: SystemLog): InterpretedSystemLog {
     details = parsedCounts
       .filter(([, , count]) => count !== null)
       .map(([singular, plural, count]) => `${count} ${count === 1 ? singular : plural}.`);
+    const activeBorrows = counts?.active_device_borrows;
+    if (
+      typeof activeBorrows === "number" &&
+      Number.isInteger(activeBorrows) &&
+      activeBorrows >= 0
+    )
+      details.push(
+        `${activeBorrows} active ${activeBorrows === 1 ? "borrow" : "borrows"} reconstructed.`,
+      );
     const memberships = counts?.memberships;
     const assignments = counts?.device_assignments;
     if (typeof memberships === "number" && Number.isInteger(memberships) && memberships >= 0)
@@ -344,6 +353,7 @@ export function interpretSystemLog(log: SystemLog): InterpretedSystemLog {
   } else if (log.type.startsWith("BORROW_")) {
     targetId = text(metadata.borrow_id);
     const deviceId = text(metadata.device_id);
+    const deviceSnapshot = record(metadata.device);
     const sourceBundle = bundleInfo(metadata.source_bundle);
     const receiverBundle = bundleInfo(metadata.receiving_bundle);
     const sourceParty = bundleParty(sourceBundle, "source");
@@ -354,6 +364,21 @@ export function interpretSystemLog(log: SystemLog): InterpretedSystemLog {
         ? `${device} was borrowed by ${receiverParty} from ${sourceParty}.`
         : `${device} was returned by ${receiverParty} to ${sourceParty}.`;
     details = [`Recorded by ${actor} through ${source}.`];
+    if (deviceSnapshot) {
+      const attributes = [
+        ["Type", text(deviceSnapshot.type)],
+        ["Brand", text(deviceSnapshot.brand)],
+        ["Model", text(deviceSnapshot.model)],
+        ["Serial number", text(deviceSnapshot.serial_no)],
+        ["Condition", text(deviceSnapshot.condition)],
+        ["Status", text(deviceSnapshot.status)],
+      ];
+      details.push(
+        ...attributes
+          .filter(([, value]) => value)
+          .map(([label, value]) => `${label}: ${readable(value!)}.`),
+      );
+    }
     complete = !!deviceId && !!receiverBundle;
   } else if (log.type.startsWith("BUNDLE_")) {
     targetId = text(metadata.bundle_id);
@@ -474,8 +499,6 @@ export function interpretSystemLog(log: SystemLog): InterpretedSystemLog {
       .map(([singular, plural, count]) => `${count} ${count === 1 ? singular : plural}.`);
     const omittedLabels: Record<string, string> = {
       system_logs: "system logs",
-      active_device_borrows: "active borrows",
-      resolved_device_borrows: "resolved borrows",
       profile_pictures: "profile pictures",
       file_records: "file records",
     };
@@ -484,6 +507,13 @@ export function interpretSystemLog(log: SystemLog): InterpretedSystemLog {
       if (typeof count === "number" && Number.isInteger(count) && count >= 0)
         details.push(`${count} ${label} omitted.`);
     });
+    const activeBorrows = counts?.active_device_borrows;
+    if (
+      typeof activeBorrows === "number" &&
+      Number.isInteger(activeBorrows) &&
+      activeBorrows >= 0
+    )
+      details.push(`${activeBorrows} active ${activeBorrows === 1 ? "borrow" : "borrows"} included.`);
   } else if (log.type.startsWith("DEPLOYMENT_")) {
     targetId = text(metadata.deployment_id);
     const oldValue = snapshot(metadata.old);

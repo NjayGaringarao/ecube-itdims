@@ -47,7 +47,7 @@ select
 from
   public.device d
   left join public.bundle b on b.id = d.bundle_id
-  left join public.device_borrow x on x.device_id = d.id and x.resolved_at is null
+  left join public.device_borrow x on x.device_id = d.id
 where
   (
     p_after is null

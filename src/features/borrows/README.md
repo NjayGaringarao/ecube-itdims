@@ -9,7 +9,7 @@ Tracks temporary device use by a receiving bundle while preserving each deviceâ€
 - Search active borrows grouped by origin and receiving bundle.
 - Locate deployed origin and receiving bundles in read-only room maps for each active borrow.
 - Create a borrow for one or more devices from the same origin bundle or unallocated inventory.
-- Confirm individual device returns and retain borrowing history.
+- Confirm individual device returns while retaining history in append-only system logs.
 
 ## Decomposition Rules
 
@@ -26,7 +26,7 @@ The page loads active borrows through `search_active_borrow`, including bundle I
 
 - Active IT and Executive administrators can manage borrows.
 - Each device can have one active borrow. Each creation request uses a single origin and a different receiving bundle.
-- Returning a device resolves its loan independently. The group stays visible while it has active devices.
-- Database triggers audit creation and return. Records referenced by borrow history are protected from hard deletion.
+- Returning a device deletes its active row independently. The derived group stays visible while it has active devices.
+- Database triggers audit creation and deletion atomically. Active references block hard deletion; returned loans do not.
 
 See the [Borrow Deployment Maps plan](../../../docs/feature-extension-implementation-plans/borrow-deployment-map-plan.md) for implementation details and verification criteria.

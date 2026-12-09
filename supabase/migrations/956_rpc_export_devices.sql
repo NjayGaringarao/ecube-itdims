@@ -43,7 +43,7 @@ begin
             and not exists (
               select 1
               from public.device_borrow borrow
-              where borrow.device_id = d.id and borrow.resolved_at is null
+              where borrow.device_id = d.id
             )
           )
           or (
@@ -53,7 +53,7 @@ begin
               or exists (
                 select 1
                 from public.device_borrow borrow
-                where borrow.device_id = d.id and borrow.resolved_at is null
+                where borrow.device_id = d.id
               )
             )
           )

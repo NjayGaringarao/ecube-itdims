@@ -36,7 +36,7 @@ begin
     select coalesce(jsonb_agg(private.dashboard_device(d) order by d.id), '[]'::jsonb) devices
     from public.device d
     where d.bundle_id = b.id
-      and not exists (select 1 from public.device_borrow x where x.device_id = d.id and x.resolved_at is null)
+      and not exists (select 1 from public.device_borrow x where x.device_id = d.id)
   ) present
   cross join lateral (
     select coalesce(jsonb_agg(
@@ -44,10 +44,9 @@ begin
       order by d.id
     ), '[]'::jsonb) devices
     from public.device_borrow x
-    join public.borrow pair on pair.id = x.borrow_id
     join public.device d on d.id = x.device_id
-    left join public.bundle source on source.id = pair.source_bundle_id
-    where pair.receiving_bundle_id = b.id and x.resolved_at is null
+    left join public.bundle source on source.id = x.source_bundle_id
+    where x.receiving_bundle_id = b.id
   ) incoming
   cross join lateral (
     select coalesce(jsonb_agg(
@@ -55,10 +54,9 @@ begin
       order by d.id
     ), '[]'::jsonb) devices
     from public.device_borrow x
-    join public.borrow pair on pair.id = x.borrow_id
     join public.device d on d.id = x.device_id
-    join public.bundle receiver on receiver.id = pair.receiving_bundle_id
-    where pair.source_bundle_id = b.id and x.resolved_at is null
+    join public.bundle receiver on receiver.id = x.receiving_bundle_id
+    where x.source_bundle_id = b.id
   ) outgoing
   where membership.user_id = actor and (p_after is null or b.id > p_after)
   order by b.id limit p_limit;

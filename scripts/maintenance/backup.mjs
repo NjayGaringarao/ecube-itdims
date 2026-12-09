@@ -91,6 +91,7 @@ const payloadValues = {
   "devices.json": second.payloads.devices,
   "bundles.json": second.payloads.bundles,
   "deployment.json": second.payloads.deployment,
+  "device-borrows.json": second.payloads.borrows,
 };
 
 const payloadText = Object.fromEntries(
@@ -117,6 +118,9 @@ const latestMigration = migrations
     migration: latestMigration,
   },
   rooms: second.rooms,
+  included: {
+    active_device_borrows: second.payloads.borrows.device_borrows.length,
+  },
   files: {
     "users.json": {
       sha256: sha256(payloadText["users.json"]),
@@ -133,6 +137,10 @@ const latestMigration = migrations
     "deployment.json": {
       sha256: sha256(payloadText["deployment.json"]),
       records: second.payloads.deployment.deployments.length,
+    },
+    "device-borrows.json": {
+      sha256: sha256(payloadText["device-borrows.json"]),
+      records: second.payloads.borrows.device_borrows.length,
     },
   },
   omitted: second.omitted,
@@ -166,6 +174,7 @@ const { error: auditError } = await client.rpc("record_application_backup", {
     devices: manifest.files["devices.json"].records,
     bundles: manifest.files["bundles.json"].records,
     deployments: manifest.files["deployment.json"].records,
+    active_device_borrows: manifest.included.active_device_borrows,
   },
   p_omitted: manifest.omitted,
 });
@@ -179,5 +188,5 @@ console.log(
   `Records: ${manifest.files["users.json"].records} users, ${manifest.files["devices.json"].records} devices, ${manifest.files["bundles.json"].records} bundles, ${manifest.files["deployment.json"].records} deployments.`,
 );
 console.log(
-  `Omitted: ${manifest.omitted.system_logs} logs, ${manifest.omitted.active_device_borrows} active borrows, ${manifest.omitted.resolved_device_borrows} resolved borrows, ${manifest.omitted.file_records} files (${manifest.omitted.profile_pictures} profile pictures).`,
+  `Included: ${manifest.included.active_device_borrows} active borrows. Omitted: ${manifest.omitted.system_logs} unrelated or returned-history logs, ${manifest.omitted.file_records} files (${manifest.omitted.profile_pictures} profile pictures).`,
 );

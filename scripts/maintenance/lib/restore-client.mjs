@@ -9,12 +9,16 @@ export function createMaintenanceClient({ url, key }) {
   });
 }
 
-export async function readAll(client, table, columns, order = "id") {
+export async function readAll(
+  client,
+  table,
+  columns,
+  order = "id",
+  configure = (query) => query,
+) {
   const rows = [];
   for (let offset = 0; ; offset += pageSize) {
-    const result = await client
-      .from(table)
-      .select(columns)
+    const result = await configure(client.from(table).select(columns))
       .order(order)
       .range(offset, offset + pageSize - 1);
     if (result.error) throw new Error(`Unable to read ${table}.`);
@@ -22,6 +26,27 @@ export async function readAll(client, table, columns, order = "id") {
     if (result.data.length < pageSize) return rows;
   }
 }
+
+const readBorrowCreationEvents = async (client, borrowIds) => {
+  const events = [];
+  for (let start = 0; start < borrowIds.length; start += 100) {
+    const ids = borrowIds.slice(start, start + 100);
+    for (let offset = 0; ; offset += pageSize) {
+      const result = await client
+        .from("system_log")
+        .select("id,title,type,metadata,created_at")
+        .eq("type", "BORROW_CREATED")
+        .in("metadata->>borrow_id", ids)
+        .order("id")
+        .range(offset, offset + pageSize - 1);
+      if (result.error)
+        throw new Error("Unable to read active borrow creation events.");
+      events.push(...result.data);
+      if (result.data.length < pageSize) break;
+    }
+  }
+  return events;
+};
 
 export async function readAuthUsers(client) {
   const users = [];
@@ -53,8 +78,7 @@ export async function readSourceState(client) {
     bundles,
     memberships,
     deployments,
-    activeBorrows,
-    resolvedBorrows,
+    deviceBorrows,
     systemLogs,
     fileRecords,
   ] = await Promise.all([
@@ -65,11 +89,18 @@ export async function readSourceState(client) {
     readAll(client, "bundle", "id,name,deployment_id"),
     readAll(client, "user_bundle", "id,user_id,bundle_id"),
     readAll(client, "deployment", "id,room_id,name,coordinate_x,coordinate_y,type"),
-    exactCount(client, "device_borrow", (query) => query.is("resolved_at", null)),
-    exactCount(client, "device_borrow", (query) => query.not("resolved_at", "is", null)),
+    readAll(
+      client,
+      "device_borrow",
+      "id,request_id,device_id,source_bundle_id,receiving_bundle_id,created_at",
+    ),
     exactCount(client, "system_log"),
     exactCount(client, "file"),
   ]);
+  const borrowEvents = await readBorrowCreationEvents(
+    client,
+    deviceBorrows.map((borrow) => borrow.id),
+  );
 
   const accountById = new Map(authUsers.map((account) => [account.id, account]));
   const profileAuthIds = new Set(users.map((user) => user.auth_id));
@@ -125,6 +156,51 @@ export async function readSourceState(client) {
       };
     });
 
+  const eventByBorrowId = new Map();
+  for (const event of borrowEvents) {
+    const borrowId = event.metadata?.borrow_id;
+    const matches = eventByBorrowId.get(borrowId) ?? [];
+    matches.push(event);
+    eventByBorrowId.set(borrowId, matches);
+  }
+  const deviceBorrowPayload = deviceBorrows.map((borrow) => {
+    const matchingEvents = eventByBorrowId.get(borrow.id) ?? [];
+    if (matchingEvents.length !== 1)
+      throw new Error(
+        `Active borrow ${borrow.id} must have exactly one BORROW_CREATED event.`,
+      );
+    const event = matchingEvents[0];
+    if (
+      event.metadata?.source_bundle_id !== borrow.source_bundle_id ||
+      event.metadata?.receiving_bundle_id !== borrow.receiving_bundle_id ||
+      event.metadata?.device_id !== borrow.device_id ||
+      (event.metadata?.request_id ?? event.metadata?.operation_id) !== borrow.request_id ||
+      Date.parse(event.metadata?.created_at) !== Date.parse(borrow.created_at)
+    )
+      throw new Error(`Active borrow ${borrow.id} does not match its creation event.`);
+
+    const sourceBundle = borrow.source_bundle_id
+      ? bundleById.get(borrow.source_bundle_id)
+      : null;
+    const receivingBundle = bundleById.get(borrow.receiving_bundle_id);
+    if (!receivingBundle || (borrow.source_bundle_id && !sourceBundle))
+      throw new Error(`Active borrow ${borrow.id} references a missing bundle.`);
+    return {
+      id: borrow.id,
+      request_id: borrow.request_id,
+      device_id: borrow.device_id,
+      source_bundle_name: sourceBundle?.name ?? null,
+      receiving_bundle_name: receivingBundle.name,
+      created_at: borrow.created_at,
+      create_event: {
+        id: event.id,
+        title: event.title,
+        created_at: event.created_at,
+        metadata: event.metadata,
+      },
+    };
+  });
+
   if (deployments.some((deployment) => ![...bundleById.values()].some(
     (bundle) => bundle.deployment_id === deployment.id,
   )))
@@ -145,15 +221,14 @@ export async function readSourceState(client) {
     },
     bundles: { bundles: bundlePayload },
     deployment: { deployments: deploymentPayload },
+    borrows: { device_borrows: deviceBorrowPayload },
   });
 
   return {
     payloads,
     rooms: rooms.map(({ id, name }) => ({ id, name })),
     omitted: {
-      system_logs: systemLogs,
-      active_device_borrows: activeBorrows,
-      resolved_device_borrows: resolvedBorrows,
+      system_logs: systemLogs - deviceBorrows.length,
       profile_pictures: users.filter((user) => user.picture_file_id).length,
       file_records: fileRecords,
     },
@@ -172,7 +247,7 @@ const comparableUser = (user) => ({
 });
 
 export async function assertRestorableTarget(client, backup, fingerprint) {
-  const [users, authUsers, rooms, devices, bundles, memberships, deployments, borrows, loans, files, printCandidates, logs] =
+  const [users, authUsers, rooms, devices, bundles, memberships, deployments, deviceBorrows, files, printCandidates, logs] =
     await Promise.all([
       readAll(client, "user", "id,auth_id,name,role,status,picture_file_id"),
       readAuthUsers(client),
@@ -181,11 +256,14 @@ export async function assertRestorableTarget(client, backup, fingerprint) {
       readAll(client, "bundle", "id,name,deployment_id"),
       readAll(client, "user_bundle", "id,user_id,bundle_id"),
       readAll(client, "deployment", "id,room_id,name,coordinate_x,coordinate_y,type"),
-      readAll(client, "borrow", "id"),
-      readAll(client, "device_borrow", "id"),
+      readAll(
+        client,
+        "device_borrow",
+        "id,request_id,device_id,source_bundle_id,receiving_bundle_id,created_at",
+      ),
       readAll(client, "file", "id"),
       readAll(client, "sticker_print_candidate", "device_id", "device_id"),
-      readAll(client, "system_log", "id,metadata"),
+      readAll(client, "system_log", "id,title,type,metadata,created_at"),
     ]);
 
   const expectedRooms = new Map(backup.manifest.rooms.map((room) => [room.id, room.name]));
@@ -194,19 +272,10 @@ export async function assertRestorableTarget(client, backup, fingerprint) {
     rooms.some((room) => expectedRooms.get(room.id) !== room.name)
   )
     throw new Error("Target rooms do not exactly match the backup manifest.");
-  if (borrows.length || loans.length || files.length || printCandidates.length)
+  if (files.length || printCandidates.length)
     throw new Error(
-      "Target contains borrow, file, or pending print records and cannot be restored.",
+      "Target contains file or pending print records and cannot be restored.",
     );
-  if (
-    logs.some(
-      (log) =>
-        !["initial-provisioning", "application-restore"].includes(
-          log.metadata?.source,
-        ),
-    )
-  )
-    throw new Error("Target contains unrelated system logs.");
 
   const expectedUsers = new Map(
     backup.payloads.users.users.map((user) => [user.id, comparableUser(user)]),
@@ -248,6 +317,7 @@ export async function assertRestorableTarget(client, backup, fingerprint) {
   const expectedBundles = new Map(
     backup.payloads.bundles.bundles.map((bundle) => [bundle.name.toLowerCase(), bundle]),
   );
+  const actualBundleNameById = new Map(bundles.map((bundle) => [bundle.id, bundle.name]));
   for (const device of devices) {
     const { bundle_id: bundleId, ...actual } = device;
     const expected = expectedDevices.get(device.id);
@@ -258,6 +328,49 @@ export async function assertRestorableTarget(client, backup, fingerprint) {
       if (!expectedBundle?.device_ids.includes(device.id))
         throw new Error(`Target assignment for ${device.id} differs from the backup.`);
     }
+  }
+
+  const expectedBorrows = new Map(
+    backup.payloads.borrows.device_borrows.map((borrow) => [borrow.id, borrow]),
+  );
+  for (const borrow of deviceBorrows) {
+    const expected = expectedBorrows.get(borrow.id);
+    if (
+      !expected ||
+      borrow.request_id !== expected.request_id ||
+      borrow.device_id !== expected.device_id ||
+      Date.parse(borrow.created_at) !== Date.parse(expected.created_at) ||
+      (borrow.source_bundle_id
+        ? actualBundleNameById.get(borrow.source_bundle_id)?.toLowerCase()
+        : null) !== expected.source_bundle_name?.toLowerCase() ||
+      actualBundleNameById.get(borrow.receiving_bundle_id)?.toLowerCase() !==
+        expected.receiving_bundle_name.toLowerCase()
+    )
+      throw new Error(`Target active borrow ${borrow.id} differs from the backup.`);
+  }
+
+  const expectedEvents = new Map(
+    backup.payloads.borrows.device_borrows.map((borrow) => [
+      borrow.create_event.id,
+      borrow.create_event,
+    ]),
+  );
+  for (const log of logs) {
+    if (
+      ["initial-provisioning", "application-restore"].includes(
+        log.metadata?.source,
+      )
+    )
+      continue;
+    const expected = expectedEvents.get(log.id);
+    if (
+      !expected ||
+      log.type !== "BORROW_CREATED" ||
+      log.title !== expected.title ||
+      Date.parse(log.created_at) !== Date.parse(expected.created_at) ||
+      JSON.stringify(log.metadata) !== JSON.stringify(expected.metadata)
+    )
+      throw new Error("Target contains unrelated system logs.");
   }
 
   for (const bundle of bundles) {
@@ -312,6 +425,7 @@ export async function assertRestorableTarget(client, backup, fingerprint) {
       !users.length &&
       !authUsers.length &&
       !devices.length &&
+      !deviceBorrows.length &&
       !bundles.length &&
       !deployments.length,
   };

@@ -67,19 +67,13 @@ create table public.sticker_print_candidate (
   updated_at timestamptz not null default now()
 );
 
-create table public.borrow (
-  id uuid primary key default gen_random_uuid(),
-  source_bundle_id uuid,
-  receiving_bundle_id uuid not null
-);
-
 create table public.device_borrow (
   id uuid primary key default gen_random_uuid(),
   device_id text not null,
-  borrow_id uuid not null,
+  source_bundle_id uuid,
+  receiving_bundle_id uuid not null,
   request_id uuid not null,
-  created_at timestamptz not null default now(),
-  resolved_at timestamptz
+  created_at timestamptz not null default now()
 );
 
 create table public.system_log (
@@ -93,7 +87,7 @@ create table public.system_log (
 -- Fail closed from the moment tables exist; approved policies follow separately.
 do $$ declare table_name text;
 
-begin foreach table_name in array array ['user','file','room','deployment','bundle','user_bundle','device','sticker_print_candidate','borrow','device_borrow','system_log'] loop execute format(
+begin foreach table_name in array array ['user','file','room','deployment','bundle','user_bundle','device','sticker_print_candidate','device_borrow','system_log'] loop execute format(
   'alter table public.%I enable row level security',
   table_name
 );

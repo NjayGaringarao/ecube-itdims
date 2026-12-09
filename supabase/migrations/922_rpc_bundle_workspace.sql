@@ -129,7 +129,7 @@ return (
                         jsonb_agg(
                             to_jsonb(d) || jsonb_build_object('active_borrow', case when x.id is not null then
                               jsonb_build_object(
-                                'receiving_bundle_id', pair.receiving_bundle_id,
+                                'receiving_bundle_id', x.receiving_bundle_id,
                                 'receiving_bundle_name', receiver.name,
                                 'source_bundle_name', source.name
                               )
@@ -137,10 +137,9 @@ return (
                             order by d.id
                         )
                     from public.device d
-                    left join public.device_borrow x on x.device_id = d.id and x.resolved_at is null
-                    left join public.borrow pair on pair.id = x.borrow_id
-                    left join public.bundle receiver on receiver.id = pair.receiving_bundle_id
-                    left join public.bundle source on source.id = pair.source_bundle_id
+                    left join public.device_borrow x on x.device_id = d.id
+                    left join public.bundle receiver on receiver.id = x.receiving_bundle_id
+                    left join public.bundle source on source.id = x.source_bundle_id
                 ),
                 '[]' :: jsonb
             ),

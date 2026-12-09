@@ -13,7 +13,7 @@ export const deviceError = (error: {
   message?: string;
 }): DeviceResult => {
   if (error.code === "23503" && error.message?.includes("device_borrow_"))
-    return { ok: false, error: "This device has borrow history and cannot be deleted." };
+    return { ok: false, error: "This device has an active borrow and cannot be deleted." };
   if (error.code === "23514" && error.message?.startsWith("Return this device"))
     return { ok: false, error: "Return this device before changing its allocation or status." };
   if (error.code === "23505") {

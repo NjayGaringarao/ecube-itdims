@@ -2,14 +2,13 @@
 
 Status — Implemented.
 
-Build a separate **Borrow** page for active IT and Executive administrators. A borrow records a device’s temporary use by a receiving bundle while preserving its official allocation in `device.bundle_id`. Devices may come from another bundle or from unallocated inventory. A return ends the temporary use and retains the history. See the [backlog](uiux-enhancement-backlog.md#the-borrow-concept) and [database contract](../backend-implementation-plans/BP00-database-contract.md).
+Build a separate **Borrow** page for active IT and Executive administrators. A borrow records a device’s temporary use by a receiving bundle while preserving its official allocation in `device.bundle_id`. Devices may come from another bundle or from unallocated inventory. A return deletes the active row; append-only system-log events retain the creation and return history. See the [backlog](uiux-enhancement-backlog.md#the-borrow-concept) and [database contract](../backend-implementation-plans/BP00-database-contract.md).
 
 ## Database design
 
-- `public.borrow` stores one UUID per source and receiving bundle pair. Inventory is represented by a null source and participates in the same uniqueness rule. Source and receiving bundle references restrict deletion.
-- `public.device_borrow` stores individual loan and return records under a pair. Each row has the device, creation and resolution timestamps, and the request UUID used for retrying batch creation. A partial unique index limits each device to one active loan. Device and pair references restrict deletion and retain history.
-- Creation validates that all selected devices are available, are in inventory status, and match the reviewed source. The database adds all devices to the pair in one transaction. Returning a device resolves its record independently, leaving other devices in the pair active. Both operations use the existing inventory lock and database audit triggers.
-- The original forward migration grouped existing records by source and receiving bundle, retaining IDs, timestamps, and audit events. The initial migrations now create the grouped schema directly. The grouped schema omits the legacy reason field.
+- `public.device_borrow` stores active loans only, with one UUID per device, nullable source bundle ID, receiving bundle ID, request UUID, and creation time. A pair is a read-time grouping; inventory is represented by a null source. Unique device and request/device constraints prevent conflicting active rows. Device and bundle references prevent deletion while referenced by an active loan.
+- Creation validates that all selected devices are available, are in inventory status, and match the reviewed source. It adds one row per device in a transaction and emits a `BORROW_CREATED` event per row. The request UUID remains idempotent after returns by checking append-only creation events. Returning deletes one active row and emits `BORROW_RESOLVED` atomically; the event snapshots preserve its history without foreign keys.
+- The Borrow page groups active rows by source and receiving bundle using a stable derived group key; each device tile retains its individual active-row UUID for return.
 
 ## Reads and UI
 
@@ -24,9 +23,9 @@ Build a separate **Borrow** page for active IT and Executive administrators. A b
 1. Update the database contract with the confirmed borrowing rules. Add migrations following repository ordering and the applicable migration-history policy. Verify database replay and regenerate database types through the local workflow.
 2. Implement audited RPCs and inventory guards, then update management and personal bundle read projections and availability queries.
 3. Build the Borrow page and connect the bundle dashboard sections. Refresh affected reads after confirmed creation or return.
-4. Verify bundle-to-bundle and inventory-to-bundle flows, active and repeat returns, retry after an uncertain result, undeployed receiving bundles, and blocked deletion of devices and source or receiving bundles with active or resolved borrows. Check stale source changes, simultaneous creates, and borrow races with assignment, disposal, and deletion. Confirm denied writes for TL, Agent, inactive and anonymous sessions, membership isolation on reads, and audit rollback on failed writes.
+4. Verify bundle-to-bundle and inventory-to-bundle flows, active and repeated returns, retry after an uncertain result (including after a return), undeployed receiving bundles, and deletion blocked only while an active borrow references a device or bundle. Check stale source changes, simultaneous creates, and borrow races with assignment, disposal, and deletion. Confirm denied writes for TL, Agent, inactive and anonymous sessions, membership isolation on reads, and audit rollback on failed writes.
 5. Verify both source and receiving dashboards, the exclusion from **Devices**, and independent section visibility for bundles with incoming borrows, outgoing borrows, both, or neither. Confirm that the section disappears when its last active borrow is returned. Check inventory count/list consistency and the create and return flows at desktop and mobile widths.
 
 ## Verification results
 
-The migration sequence replayed on disposable local Supabase. All eight rollback-only SQL suites passed, including borrowing authorization, availability, membership projections, retained history, and audit behavior. A concurrent create check left one active borrow on the device. Chrome verified manager creation and return, mobile dashboard visibility and removal of borrow sections, and redirect of an Agent who opened the Borrow page.
+The grouped schema and retained-row history described in this earlier implementation record are superseded by BP12. The canonical schema now uses active-only device rows and event-sourced return history.

@@ -23,40 +23,6 @@ export type Database = {
   };
   public: {
     Tables: {
-      borrow: {
-        Row: {
-          id: string;
-          receiving_bundle_id: string;
-          source_bundle_id: string | null;
-        };
-        ComputedFields: never;
-        Insert: {
-          id?: string;
-          receiving_bundle_id: string;
-          source_bundle_id?: string | null;
-        };
-        Update: {
-          id?: string;
-          receiving_bundle_id?: string;
-          source_bundle_id?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "borrow_receiving_bundle_id_fkey";
-            columns: ["receiving_bundle_id"];
-            isOneToOne: false;
-            referencedRelation: "bundle";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "borrow_source_bundle_id_fkey";
-            columns: ["source_bundle_id"];
-            isOneToOne: false;
-            referencedRelation: "bundle";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       bundle: {
         Row: {
           created_at: string;
@@ -170,43 +136,50 @@ export type Database = {
       };
       device_borrow: {
         Row: {
-          borrow_id: string;
           created_at: string;
           device_id: string;
           id: string;
+          receiving_bundle_id: string;
           request_id: string;
-          resolved_at: string | null;
+          source_bundle_id: string | null;
         };
         ComputedFields: never;
         Insert: {
-          borrow_id: string;
           created_at?: string;
           device_id: string;
           id?: string;
+          receiving_bundle_id: string;
           request_id: string;
-          resolved_at?: string | null;
+          source_bundle_id?: string | null;
         };
         Update: {
-          borrow_id?: string;
           created_at?: string;
           device_id?: string;
           id?: string;
+          receiving_bundle_id?: string;
           request_id?: string;
-          resolved_at?: string | null;
+          source_bundle_id?: string | null;
         };
         Relationships: [
-          {
-            foreignKeyName: "device_borrow_borrow_fk";
-            columns: ["borrow_id"];
-            isOneToOne: false;
-            referencedRelation: "borrow";
-            referencedColumns: ["id"];
-          },
           {
             foreignKeyName: "device_borrow_device_fk";
             columns: ["device_id"];
             isOneToOne: false;
             referencedRelation: "device";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "device_borrow_receiving_bundle_fk";
+            columns: ["receiving_bundle_id"];
+            isOneToOne: false;
+            referencedRelation: "bundle";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "device_borrow_source_bundle_fk";
+            columns: ["source_bundle_id"];
+            isOneToOne: false;
+            referencedRelation: "bundle";
             referencedColumns: ["id"];
           },
         ];
@@ -652,6 +625,7 @@ export type Database = {
         Args: {
           p_bundles: Json;
           p_deployments: Json;
+          p_device_borrows: Json;
           p_devices: Json;
           p_package_fingerprint: string;
           p_rooms: Json;

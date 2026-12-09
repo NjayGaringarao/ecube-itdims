@@ -88,7 +88,7 @@ export function BorrowManagement() {
           <ul className="grid grid-cols-1 gap-3 xl:grid-cols-2">
             {visible.map((borrow) => (
               <BorrowListItem
-                key={borrow.id}
+                key={borrow.group_key}
                 borrow={borrow}
                 pending={isPending}
                 onRetryMaps={() => void reload()}

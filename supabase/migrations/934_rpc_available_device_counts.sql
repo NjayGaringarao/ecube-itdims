@@ -12,7 +12,7 @@ begin
   left join (
     select d.type, count(*) total from public.device d
     where d.bundle_id is null and d.status = 'INVENTORY'
-      and not exists (select 1 from public.device_borrow x where x.device_id = d.id and x.resolved_at is null)
+      and not exists (select 1 from public.device_borrow x where x.device_id = d.id)
     group by d.type
   ) totals on totals.type = kinds.value
   order by kinds.value;

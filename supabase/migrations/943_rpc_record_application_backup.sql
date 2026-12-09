@@ -12,13 +12,13 @@ begin
     raise exception 'Invalid application backup details' using errcode = '22023';
   end if;
 
-  if (select count(*) from jsonb_object_keys(p_counts)) <> 4
-    or p_counts - array['users', 'devices', 'bundles', 'deployments'] <> '{}'::jsonb
-    or (select count(*) from jsonb_object_keys(p_omitted)) <> 5
+  if (select count(*) from jsonb_object_keys(p_counts)) <> 5
+    or p_counts - array[
+      'users', 'devices', 'bundles', 'deployments', 'active_device_borrows'
+    ] <> '{}'::jsonb
+    or (select count(*) from jsonb_object_keys(p_omitted)) <> 3
     or p_omitted - array[
       'system_logs',
-      'active_device_borrows',
-      'resolved_device_borrows',
       'profile_pictures',
       'file_records'
     ] <> '{}'::jsonb then

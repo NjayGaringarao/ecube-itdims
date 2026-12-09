@@ -18,7 +18,7 @@ begin
       where p_require_eligible_devices is false
         or (d.status = 'INVENTORY' and not exists (
           select 1 from public.device_borrow x
-          where x.device_id = d.id and x.resolved_at is null
+          where x.device_id = d.id
         ))
     )
     select jsonb_build_object(

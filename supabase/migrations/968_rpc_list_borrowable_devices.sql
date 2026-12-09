@@ -15,7 +15,7 @@ begin
       from public.device d
       left join public.bundle b on b.id = d.bundle_id
       where d.status = 'INVENTORY'
-        and not exists (select 1 from public.device_borrow x where x.device_id = d.id and x.resolved_at is null)
+        and not exists (select 1 from public.device_borrow x where x.device_id = d.id)
         and d.bundle_id is not distinct from p_source
   ), '[]'::jsonb);
 end $$;

@@ -58,12 +58,18 @@ const counts = {
   devices: backup.payloads.devices.devices.length,
   bundles: backup.payloads.bundles.bundles.length,
   deployments: backup.payloads.deployment.deployments.length,
+  active_device_borrows: backup.payloads.borrows.device_borrows.length,
 };
+const legacyBorrowWarning =
+  backup.manifest.version === 1
+    ? `Legacy v1 backup: active borrow rows and their creation events were not included and cannot be restored. This restore will have no active borrows. The source reported ${backup.manifest.omitted.active_device_borrows} active and ${backup.manifest.omitted.resolved_device_borrows} returned borrows omitted.`
+    : null;
 
 if (validateOnly) {
   console.log(
-    `Validated backup: ${counts.users} users, ${counts.devices} devices, ${counts.bundles} bundles, ${counts.deployments} deployments. No environment or database access attempted.`,
+    `Validated backup: ${counts.users} users, ${counts.devices} devices, ${counts.bundles} bundles, ${counts.deployments} deployments, ${counts.active_device_borrows} active borrows. No environment or database access attempted.`,
   );
+  if (legacyBorrowWarning) console.warn(legacyBorrowWarning);
   process.exit(0);
 }
 
@@ -76,11 +82,15 @@ console.log(`Restore target: ${config.url}`);
 console.log(`Backup source: ${backup.manifest.source.project_url}`);
 console.log(`Backup created: ${backup.manifest.created_at}`);
 console.log(
-  `Records: ${counts.users} users, ${counts.devices} devices, ${counts.bundles} bundles, ${counts.deployments} deployments.`,
+  `Records: ${counts.users} users, ${counts.devices} devices, ${counts.bundles} bundles, ${counts.deployments} deployments, ${counts.active_device_borrows} active borrows.`,
 );
 console.log(
-  `Omitted: ${backup.manifest.omitted.system_logs} logs, ${backup.manifest.omitted.active_device_borrows} active borrows, ${backup.manifest.omitted.resolved_device_borrows} resolved borrows, ${backup.manifest.omitted.file_records} files.`,
+  `Omitted: ${backup.manifest.omitted.system_logs} unrelated or returned-history logs, ${backup.manifest.omitted.file_records} files.`,
 );
+console.log(
+  "Returned-borrow history, unrelated historical system logs, original passwords, and files are not restored.",
+);
+if (legacyBorrowWarning) console.warn(legacyBorrowWarning);
 console.log(
   "Original passwords and files are not restored. IT/Executive accounts use admin1.2; TL/Agent accounts use p@ssw0rd1234.",
 );
@@ -147,6 +157,7 @@ const rpcResult = await client.rpc("restore_application", {
   p_devices: backup.payloads.devices.devices,
   p_bundles: backup.payloads.bundles.bundles,
   p_deployments: backup.payloads.deployment.deployments,
+  p_device_borrows: backup.payloads.borrows.device_borrows,
   p_package_fingerprint: fingerprint,
 });
 
@@ -157,6 +168,7 @@ const countFields = [
   "memberships",
   "device_assignments",
   "deployments",
+  "active_device_borrows",
 ];
 const rpcCounts = rpcResult.data?.counts;
 const validRpcCounts =
@@ -173,7 +185,8 @@ const validRpcResult =
     (rpcCounts.users +
       rpcCounts.devices +
       rpcCounts.bundles +
-      rpcCounts.deployments >
+      rpcCounts.deployments +
+      rpcCounts.active_device_borrows >
       0);
 
 let uncertainRpcOutcome = false;
@@ -233,7 +246,7 @@ if (uncertainRpcOutcome) {
   console.log("The RPC response was uncertain; the matching restored state was verified.");
 } else {
   console.log(
-    `New records: ${rpcCounts.users} users, ${rpcCounts.devices} devices, ${rpcCounts.bundles} bundles, ${rpcCounts.deployments} deployments.`,
+    `New records: ${rpcCounts.users} users, ${rpcCounts.devices} devices, ${rpcCounts.bundles} bundles, ${rpcCounts.deployments} deployments, ${rpcCounts.active_device_borrows} active borrows.`,
   );
 }
 console.log("Restore verified successfully.");

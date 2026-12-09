@@ -5,6 +5,7 @@ create function public.restore_application(
   p_devices jsonb,
   p_bundles jsonb,
   p_deployments jsonb,
+  p_device_borrows jsonb,
   p_package_fingerprint text
 ) returns jsonb
 language plpgsql security definer set search_path = '' as $$
@@ -15,6 +16,8 @@ declare
   bundle_row public.bundle;
   deployment_row public.deployment;
   target_room uuid;
+  target_source_bundle uuid;
+  target_receiving_bundle uuid;
   actual_bundle_name text;
   expected_bundle_name text;
   previous_context jsonb;
@@ -24,13 +27,15 @@ declare
   deployment_count integer := 0;
   membership_count integer := 0;
   assignment_count integer := 0;
+  active_device_borrow_count integer := 0;
   created boolean := false;
 begin
   if jsonb_typeof(p_rooms) is distinct from 'array'
     or jsonb_typeof(p_users) is distinct from 'array'
     or jsonb_typeof(p_devices) is distinct from 'array'
     or jsonb_typeof(p_bundles) is distinct from 'array'
-    or jsonb_typeof(p_deployments) is distinct from 'array' then
+    or jsonb_typeof(p_deployments) is distinct from 'array'
+    or jsonb_typeof(p_device_borrows) is distinct from 'array' then
     raise exception 'Invalid application restore payload' using errcode = '22023';
   end if;
   if jsonb_array_length(p_users) = 0
@@ -245,9 +250,192 @@ begin
     raise exception 'Duplicate or invalid deployment reference' using errcode = '22023';
   end if;
 
+  for item in select value from jsonb_array_elements(p_device_borrows) loop
+    if jsonb_typeof(item) is distinct from 'object'
+      or (select count(*) from jsonb_object_keys(item)) <> 7
+      or item - array[
+        'id','request_id','device_id','source_bundle_name',
+        'receiving_bundle_name','created_at','create_event'
+      ] <> '{}'::jsonb
+      or jsonb_typeof(item->'id') is distinct from 'string'
+      or item->>'id' !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+      or jsonb_typeof(item->'request_id') is distinct from 'string'
+      or item->>'request_id' !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+      or jsonb_typeof(item->'device_id') is distinct from 'string'
+      or nullif(btrim(item->>'device_id'), '') is null
+      or item->>'device_id' <> btrim(item->>'device_id')
+      or jsonb_typeof(item->'source_bundle_name') not in ('string','null')
+      or (jsonb_typeof(item->'source_bundle_name') = 'string'
+        and (nullif(btrim(item->>'source_bundle_name'), '') is null
+          or item->>'source_bundle_name' <> btrim(item->>'source_bundle_name')))
+      or jsonb_typeof(item->'receiving_bundle_name') is distinct from 'string'
+      or nullif(btrim(item->>'receiving_bundle_name'), '') is null
+      or item->>'receiving_bundle_name' <> btrim(item->>'receiving_bundle_name')
+      or jsonb_typeof(item->'created_at') is distinct from 'string'
+      or jsonb_typeof(item->'create_event') is distinct from 'object'
+      or (select count(*) from jsonb_object_keys(item->'create_event')) <> 4
+      or item->'create_event' - array['id','title','created_at','metadata'] <> '{}'::jsonb
+      or jsonb_typeof(item->'create_event'->'id') is distinct from 'string'
+      or item->'create_event'->>'id' !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+      or item->'create_event'->>'title' <> 'Borrow created'
+      or jsonb_typeof(item->'create_event'->'created_at') is distinct from 'string'
+      or jsonb_typeof(item->'create_event'->'metadata') is distinct from 'object'
+      or not (
+        (
+          (select count(*) from jsonb_object_keys(item->'create_event'->'metadata')) = 13
+          and item->'create_event'->'metadata' - array[
+            'borrow_id','bundle_pair_id','device_id','source_bundle_id','source_bundle',
+            'receiving_bundle_id','receiving_bundle','created_at','resolved_at',
+            'actor_id','actor_name','operation_id','source'
+          ] = '{}'::jsonb
+        ) or (
+          (select count(*) from jsonb_object_keys(item->'create_event'->'metadata')) = 15
+          and item->'create_event'->'metadata' - array[
+            'borrow_id','request_id','device_id','device','source_bundle_id','source_bundle',
+            'receiving_bundle_id','receiving_bundle','created_at','resolved_at','event_at',
+            'actor_id','actor_name','operation_id','source'
+          ] = '{}'::jsonb
+        )
+      ) then
+      raise exception 'Invalid active device borrow entry' using errcode = '22023';
+    end if;
+
+    if not exists (
+      select 1 from jsonb_array_elements(p_devices) as device(value)
+      where device.value->>'id' = item->>'device_id'
+        and device.value->>'status' = 'INVENTORY'
+    ) or not exists (
+      select 1 from jsonb_array_elements(p_bundles) as bundle(value)
+      where lower(bundle.value->>'name') = lower(item->>'receiving_bundle_name')
+    ) or (
+      jsonb_typeof(item->'source_bundle_name') = 'string'
+      and not exists (
+        select 1 from jsonb_array_elements(p_bundles) as bundle(value)
+        where lower(bundle.value->>'name') = lower(item->>'source_bundle_name')
+      )
+    ) or (
+      jsonb_typeof(item->'source_bundle_name') = 'string'
+      and lower(item->>'source_bundle_name') = lower(item->>'receiving_bundle_name')
+    ) or (
+      jsonb_typeof(item->'source_bundle_name') = 'null'
+      and exists (
+        select 1
+        from jsonb_array_elements(p_bundles) as bundle(value),
+          lateral jsonb_array_elements_text(bundle.value->'device_ids') as device_id(value)
+        where device_id.value = item->>'device_id'
+      )
+    ) or (
+      jsonb_typeof(item->'source_bundle_name') = 'string'
+      and not exists (
+        select 1
+        from jsonb_array_elements(p_bundles) as bundle(value),
+          lateral jsonb_array_elements_text(bundle.value->'device_ids') as device_id(value)
+        where lower(bundle.value->>'name') = lower(item->>'source_bundle_name')
+          and device_id.value = item->>'device_id'
+      )
+    ) then
+      raise exception 'Active device borrow references an invalid device or bundle' using errcode = '22023';
+    end if;
+
+    if (item->'create_event'->>'created_at')::timestamptz is null
+      or (item->>'created_at')::timestamptz is null then
+      raise exception 'Invalid active device borrow timestamp' using errcode = '22023';
+    end if;
+
+    if item->'create_event'->'metadata'->>'borrow_id' is distinct from item->>'id'
+      or (
+        item->'create_event'->'metadata' ? 'request_id'
+        and item->'create_event'->'metadata'->>'request_id' is distinct from item->>'request_id'
+      )
+      or item->'create_event'->'metadata'->>'operation_id' is distinct from item->>'request_id'
+      or item->'create_event'->'metadata'->>'device_id' is distinct from item->>'device_id'
+      or (
+        item->'create_event'->'metadata' ? 'bundle_pair_id'
+        and item->'create_event'->'metadata'->>'bundle_pair_id' !~*
+          '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+      )
+      or item->'create_event'->'metadata'->'resolved_at' is distinct from 'null'::jsonb
+      or item->'create_event'->'metadata'->>'source' is distinct from 'borrow-management'
+      or nullif(item->'create_event'->'metadata'->>'actor_id', '') is null
+      or nullif(item->'create_event'->'metadata'->>'actor_name', '') is null
+      or (item->'create_event'->'metadata'->>'created_at')::timestamptz
+        is distinct from (item->>'created_at')::timestamptz
+      or (
+        item->'create_event'->'metadata' ? 'event_at'
+        and (item->'create_event'->'metadata'->>'event_at')::timestamptz
+          is distinct from (item->'create_event'->>'created_at')::timestamptz
+      )
+      or (
+        item->'create_event'->'metadata' ? 'device'
+        and (
+          jsonb_typeof(item->'create_event'->'metadata'->'device') is distinct from 'object'
+          or (select count(*) from jsonb_object_keys(item->'create_event'->'metadata'->'device')) <> 8
+          or item->'create_event'->'metadata'->'device' - array[
+            'id','type','brand','model','serial_no','condition','status','bundle_id'
+          ] <> '{}'::jsonb
+          or item->'create_event'->'metadata'->'device'->>'id' is distinct from item->>'device_id'
+          or item->'create_event'->'metadata'->'device'->>'bundle_id'
+            is distinct from item->'create_event'->'metadata'->>'source_bundle_id'
+        )
+      )
+      or (
+        not (item->'create_event'->'metadata' ? 'device')
+        and (
+          item->'create_event'->'metadata' ? 'request_id'
+          or item->'create_event'->'metadata' ? 'event_at'
+        )
+      )
+      or jsonb_typeof(item->'create_event'->'metadata'->'receiving_bundle') is distinct from 'object'
+      or (select count(*) from jsonb_object_keys(item->'create_event'->'metadata'->'receiving_bundle')) <> 3
+      or item->'create_event'->'metadata'->'receiving_bundle' - array['id','name','members'] <> '{}'::jsonb
+      or jsonb_typeof(item->'create_event'->'metadata'->'receiving_bundle'->'name') is distinct from 'string'
+      or nullif(btrim(item->'create_event'->'metadata'->'receiving_bundle'->>'name'), '') is null
+      or jsonb_typeof(item->'create_event'->'metadata'->'receiving_bundle'->'members') is distinct from 'array'
+      or item->'create_event'->'metadata'->'receiving_bundle'->>'id'
+        is distinct from item->'create_event'->'metadata'->>'receiving_bundle_id'
+      or item->'create_event'->'metadata'->>'receiving_bundle_id' !~*
+        '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+      or (item->'create_event'->'metadata'->>'source_bundle_id') is distinct from
+        (item->'create_event'->'metadata'->'source_bundle'->>'id')
+      or (
+        jsonb_typeof(item->'source_bundle_name') = 'null'
+        and (
+          item->'create_event'->'metadata'->>'source_bundle_id' is not null
+          or item->'create_event'->'metadata'->'source_bundle' is distinct from 'null'::jsonb
+        )
+      ) or (
+        jsonb_typeof(item->'source_bundle_name') = 'string'
+        and (
+          item->'create_event'->'metadata'->>'source_bundle_id' !~*
+            '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+          or jsonb_typeof(item->'create_event'->'metadata'->'source_bundle') is distinct from 'object'
+          or (select count(*) from jsonb_object_keys(item->'create_event'->'metadata'->'source_bundle')) <> 3
+          or item->'create_event'->'metadata'->'source_bundle' - array['id','name','members'] <> '{}'::jsonb
+          or jsonb_typeof(item->'create_event'->'metadata'->'source_bundle'->'name') is distinct from 'string'
+          or nullif(btrim(item->'create_event'->'metadata'->'source_bundle'->>'name'), '') is null
+          or jsonb_typeof(item->'create_event'->'metadata'->'source_bundle'->'members') is distinct from 'array'
+        )
+      ) then
+      raise exception 'Active device borrow does not match its creation event' using errcode = '22023';
+    end if;
+  end loop;
+
+  if (select count(*) from jsonb_array_elements(p_device_borrows))
+      <> (select count(distinct value->>'id') from jsonb_array_elements(p_device_borrows))
+    or (select count(*) from jsonb_array_elements(p_device_borrows))
+      <> (select count(distinct value->>'device_id') from jsonb_array_elements(p_device_borrows))
+    or (select count(*) from jsonb_array_elements(p_device_borrows))
+      <> (select count(distinct (value->>'request_id', value->>'device_id'))
+          from jsonb_array_elements(p_device_borrows))
+    or (select count(*) from jsonb_array_elements(p_device_borrows))
+      <> (select count(distinct value->'create_event'->>'id')
+          from jsonb_array_elements(p_device_borrows)) then
+    raise exception 'Duplicate active device borrow or creation event' using errcode = '22023';
+  end if;
+
   perform pg_advisory_xact_lock(724061);
   lock table public."user", public.device, public.bundle, public.user_bundle,
-    public.deployment, public.room, public.borrow, public.device_borrow,
+    public.deployment, public.room, public.device_borrow,
     public.file, public.sticker_print_candidate, public.system_log, auth.users
     in share row exclusive mode;
 
@@ -276,13 +464,20 @@ begin
     raise exception 'Target rooms do not match the backup manifest' using errcode = '23514';
   end if;
 
-  if exists (select 1 from public.borrow)
-    or exists (select 1 from public.device_borrow)
-    or exists (select 1 from public.file)
+  if exists (select 1 from public.file)
     or exists (select 1 from public.sticker_print_candidate)
     or exists (
-      select 1 from public.system_log
-      where coalesce(metadata->>'source', '') not in ('initial-provisioning','application-restore')
+      select 1 from public.system_log log
+      where coalesce(log.metadata->>'source', '') not in ('initial-provisioning','application-restore')
+        and not exists (
+          select 1
+          from jsonb_array_elements(p_device_borrows) as expected(value)
+          where expected.value->'create_event'->>'id' = log.id::text
+            and log.type = 'BORROW_CREATED'
+            and log.title = expected.value->'create_event'->>'title'
+            and log.created_at = (expected.value->'create_event'->>'created_at')::timestamptz
+            and log.metadata = expected.value->'create_event'->'metadata'
+        )
     )
     or exists (
       select 1 from auth.users account
@@ -327,6 +522,27 @@ begin
     )
   ) then
     raise exception 'Target contains records outside the backup' using errcode = '23514';
+  end if;
+
+  if exists (
+    select 1
+    from public.device_borrow actual
+    where not exists (
+      select 1
+      from jsonb_array_elements(p_device_borrows) as expected(value)
+      left join public.bundle source
+        on lower(source.name) = lower(expected.value->>'source_bundle_name')
+      join public.bundle receiver
+        on lower(receiver.name) = lower(expected.value->>'receiving_bundle_name')
+      where actual.id = (expected.value->>'id')::uuid
+        and actual.request_id = (expected.value->>'request_id')::uuid
+        and actual.device_id = expected.value->>'device_id'
+        and actual.source_bundle_id is not distinct from source.id
+        and actual.receiving_bundle_id = receiver.id
+        and actual.created_at = (expected.value->>'created_at')::timestamptz
+    )
+  ) then
+    raise exception 'Target active borrowing differs from the backup' using errcode = '23514';
   end if;
 
   if exists (
@@ -485,7 +701,43 @@ begin
     end if;
   end loop;
 
-  created := user_count + device_count + bundle_count + deployment_count > 0;
+  for item in select value from jsonb_array_elements(p_device_borrows) loop
+    select id into strict target_receiving_bundle from public.bundle
+    where lower(name) = lower(item->>'receiving_bundle_name');
+    if jsonb_typeof(item->'source_bundle_name') = 'null' then
+      target_source_bundle := null;
+    else
+      select id into strict target_source_bundle from public.bundle
+      where lower(name) = lower(item->>'source_bundle_name');
+    end if;
+    insert into public.device_borrow(
+      id, request_id, device_id, source_bundle_id, receiving_bundle_id, created_at
+    ) values (
+      (item->>'id')::uuid,
+      (item->>'request_id')::uuid,
+      item->>'device_id',
+      target_source_bundle,
+      target_receiving_bundle,
+      (item->>'created_at')::timestamptz
+    )
+    on conflict (id) do nothing;
+    if found then
+      active_device_borrow_count := active_device_borrow_count + 1;
+    end if;
+
+    insert into public.system_log(id, title, type, metadata, created_at)
+    values (
+      (item->'create_event'->>'id')::uuid,
+      item->'create_event'->>'title',
+      'BORROW_CREATED',
+      item->'create_event'->'metadata',
+      (item->'create_event'->>'created_at')::timestamptz
+    )
+    on conflict (id) do nothing;
+  end loop;
+
+  created := user_count + device_count + bundle_count + deployment_count
+    + active_device_borrow_count > 0;
   if created then
     insert into public.system_log(title, type, metadata)
     values (
@@ -503,7 +755,8 @@ begin
           'bundles', bundle_count,
           'memberships', membership_count,
           'device_assignments', assignment_count,
-          'deployments', deployment_count
+          'deployments', deployment_count,
+          'active_device_borrows', active_device_borrow_count
         )
       )
     );
@@ -518,15 +771,16 @@ begin
       'bundles', bundle_count,
       'memberships', membership_count,
       'device_assignments', assignment_count,
-      'deployments', deployment_count
+      'deployments', deployment_count,
+      'active_device_borrows', active_device_borrow_count
     )
   );
 end
 $$;
 
-revoke all on function public.restore_application(jsonb,jsonb,jsonb,jsonb,jsonb,text)
+revoke all on function public.restore_application(jsonb,jsonb,jsonb,jsonb,jsonb,jsonb,text)
 from public, anon, authenticated;
-grant execute on function public.restore_application(jsonb,jsonb,jsonb,jsonb,jsonb,text)
+grant execute on function public.restore_application(jsonb,jsonb,jsonb,jsonb,jsonb,jsonb,text)
 to service_role;
 
 create or replace function public.provision_user(

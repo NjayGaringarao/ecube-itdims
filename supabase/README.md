@@ -34,7 +34,7 @@ Public and private tables live in `200_tables_public.sql` and `201_tables_privat
 
 Each version is unique. The prefix ranges organize the initial schema. After shared deployment, append higher versions and preserve applied migrations. A forward migration's version reflects when it must run in the existing sequence.
 
-The initial borrowing schema defines its tables in `200`, constraints in `308` and `309`, indexes in `400`, and manager access in `601`. The table setup enables RLS as soon as the borrowing tables are created. Borrow guards and audit triggers live in `713` and `714`. Earlier local stacks that applied `948`–`954` already have the equivalent borrowing schema and retain those versions in their migration history.
+The initial borrowing schema defines its active-only table in `200`, constraints in `308`, indexes in `400`, and manager access in `601`. The table setup enables RLS as soon as it is created. Borrow guards and audit triggers live in `713` and `714`. Local databases with the earlier grouped-pair/retained-row schema must follow the data-preserving [BP12 conversion procedure](../docs/backend-implementation-plans/BP12-local-borrow-conversion.md); do not reset them or expect already-applied migrations to rerun.
 
 ## Verification and types
 

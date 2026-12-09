@@ -2,11 +2,11 @@
 
 ## Status and decision
 
-Replace the hand-authored bootstrap workflow with a local maintenance backup and restore workflow. Backups retain the four existing bootstrap-compatible JSON payloads; a dedicated database RPC reconstructs the public records atomically.
+Replace the hand-authored bootstrap workflow with a local maintenance backup and restore workflow. Backups retain the four existing bootstrap-compatible JSON payloads and add active device-borrow rows with their creation audit events; a dedicated database RPC reconstructs the public records atomically.
 
 The [single-event application restore plan](./single-event-restore-plan.md) defines the aggregate restore and single-event audit behavior.
 
-This is an application-state reconstruction feature, not a full Supabase disaster-recovery system. It restores users, devices, official bundle assignments, memberships, and deployment placements after a local database reset. It does not preserve historical logs, borrow history, files, original passwords, generated UUIDs, or original timestamps.
+This is an application-state reconstruction feature, not a full Supabase disaster-recovery system. It restores users, devices, official bundle assignments, memberships, deployment placements, and active borrows after a local database reset. For active borrows it preserves stable borrow/request/device IDs, creation timestamps, and the matching `BORROW_CREATED` event. Returned-borrow history, unrelated historical logs, files, original passwords, generated bundle/deployment UUIDs, and other original timestamps are not restored.
 
 Keep one narrow first-administrator provisioning command. A fresh database without a backup otherwise has no account that can sign in. Remove all other manual bootstrap entry points and examples.
 
@@ -21,6 +21,7 @@ The initial implementation is local-only. It must reject hosted and otherwise no
 - Reject differing or unrelated records instead of merging or overwriting them.
 - Apply role-based restoration credentials without reading or exporting current passwords or password hashes.
 - Make omitted history and files explicit in the backup manifest.
+- Include active borrowing and exactly one creation event per active row.
 - Remove obsolete bootstrap naming from scripts, RPCs, audit sources, types, and current documentation.
 
 ## Non-goals
@@ -29,8 +30,7 @@ The initial implementation is local-only. It must reject hosted and otherwise no
 - Hosted-project restore.
 - Restoring Auth sessions, refresh tokens, password hashes, or existing passwords.
 - Restoring profile-picture metadata or Storage object bytes.
-- Restoring system-log history.
-- Restoring borrow groups, active borrowing, or resolved borrow history.
+- Restoring unrelated system-log history or returned-borrow history.
 - Preserving bundle, membership, deployment, or Auth UUIDs.
 - Preserving original creation/update timestamps.
 - Merging a backup into an independently populated database.
@@ -115,10 +115,11 @@ ecube-itdims-backup-YYYY-MM-DD-HHmmss.zip
 ├── users.json
 ├── devices.json
 ├── bundles.json
-└── deployment.json
+├── deployment.json
+└── device-borrows.json
 ```
 
-Use Asia/Manila for the archive's display timestamp and ISO 8601 UTC for manifest timestamps. Create the archive with owner-only permissions where supported. Build it at a sibling temporary path, flush it, and atomically rename it. Clean up only the temporary archive created by the failed run; never delete or replace an existing backup. Restore reads the five expected root entries directly without extracting files to disk and rejects extra, duplicate, nested, oversized, or invalid entries. ZIP compression is not encryption.
+Use Asia/Manila for the archive's display timestamp and ISO 8601 UTC for manifest timestamps. Create the archive with owner-only permissions where supported. Build it at a sibling temporary path, flush it, and atomically rename it. Clean up only the temporary archive created by the failed run; never delete or replace an existing backup. Restore reads the six expected root entries directly without extracting files to disk and rejects extra, duplicate, nested, oversized, or invalid entries. ZIP compression is not encryption.
 
 ### `users.json`
 
@@ -191,16 +192,22 @@ Keep the current name-based structure:
 
 Resolve room and bundle names during backup and restore. Sort by normalized room name, coordinate Y, coordinate X, deployment name, and bundle name. Deployment UUIDs are intentionally omitted and regenerated.
 
+### `device-borrows.json`
+
+Include one entry per active device-borrow row with its stable row UUID, request UUID, device ID, current source bundle name (null for inventory), receiving bundle name, original `created_at`, and exactly one matching `BORROW_CREATED` event. Preserve the event ID, event timestamp, and original metadata snapshots (including historical bundle IDs and names); do not resolve or rewrite historical snapshots using current entities. Resolve the row's bundle names against the bundle records in the same archive. The event metadata is restricted to approved audit fields and safe snapshots; it contains no credentials or secrets. Sort rows by active borrow UUID.
+
+Validation requires unique borrow IDs, device IDs, request/device pairs, and create-event IDs. Every active row must reference an included device and valid bundle names, match the device's official source allocation and `INVENTORY` status, and have exactly one event whose borrow/request/device IDs and creation timestamp match. Legacy create events from before the active-only schema may retain their original metadata shape; do not manufacture missing device snapshots.
+
 Empty `devices`, `bundles`, or `deployments` arrays are valid backup payloads. The restore orchestrator skips the corresponding stage. A backup must contain at least one user and at least one active IT or Executive user so the restored application remains manageable.
 
 ### `manifest.json`
 
-The manifest does not change the bootstrap-compatible payloads:
+The version 2 manifest adds an included active-borrow count while retaining the four bootstrap-compatible payloads:
 
 ```json
 {
   "format": "ecube-itdims-application-backup",
-  "version": 1,
+  "version": 2,
   "created_at": "2026-11-21T06:30:00.000Z",
   "source": {
     "project_url": "http://127.0.0.1:54321",
@@ -228,12 +235,17 @@ The manifest does not change the bootstrap-compatible payloads:
     "deployment.json": {
       "sha256": "...",
       "records": 1
+    },
+    "device-borrows.json": {
+      "sha256": "...",
+      "records": 1
     }
+  },
+  "included": {
+    "active_device_borrows": 1
   },
   "omitted": {
     "system_logs": 0,
-    "active_device_borrows": 0,
-    "resolved_device_borrows": 0,
     "profile_pictures": 0,
     "file_records": 0
   }
@@ -244,7 +256,7 @@ The manifest does not change the bootstrap-compatible payloads:
 - Treat the checksum as corruption detection, not encryption or authentication.
 - Record the source URL for operator review, but never include keys, connection strings, current credentials, tokens, or Auth UUIDs. Role-default restoration passwords exist only in `users.json`, not the manifest.
 - Record all rooms so restore can verify the seeded reference data even though rooms have no bootstrap payload.
-- Record omitted record counts so the backup cannot be mistaken for a historical or file backup.
+- Record active borrows as included records, separately from returned-borrow history, unrelated system logs, and files that remain omitted.
 
 ## Backup consistency and safety
 
@@ -256,7 +268,7 @@ Before writing output it must:
 2. Reject URLs whose hostname is not `localhost`, `127.0.0.1`, or `::1`.
 3. Verify every public user has one accessible Auth account with the expected email mapping.
 4. Verify there is at least one active manager.
-5. Count active and resolved borrows, system logs, file records, and profile pictures for the manifest. Borrow records do not block backup, but both active and resolved borrowing are explicitly omitted from restoration.
+5. Read active device-borrow rows and exactly one matching append-only `BORROW_CREATED` event per row. Count only unrelated and returned-borrow system logs as omitted, plus file records and profile pictures.
 6. Read and normalize the reconstructable application state twice before adding role-default restoration passwords.
 7. Abort if the two normalized projections differ.
 
@@ -301,7 +313,7 @@ On a first restore attempt, require:
 - A loopback Supabase URL.
 - Current migrations applied.
 - Seeded rooms matching the manifest by ID and name.
-- No public users, devices, bundles, deployments, memberships, borrow groups, device-borrow records, or file records.
+- No public users, devices, bundles, deployments, memberships, active device-borrow records, or file records.
 - No Auth users.
 - No unrelated system logs.
 
@@ -315,16 +327,16 @@ The consolidated restore script validates all collections first, prepares Auth a
 
 ```text
 Auth accounts with a package-scoped recovery marker
-→ one atomic public-data restore transaction
+→ one atomic public-data and active-borrow restore transaction
 → one SYSTEM_RESTORED event when records were inserted
 → reconstructed-state verification
 ```
 
-Auth account creation remains outside PostgreSQL's transaction boundary. The aggregate RPC validates all collections, checks exact matching records and relationships, inserts missing public records in dependency order, and writes the summary event in the same transaction. Any database failure rolls back both the public changes and the event.
+Auth account creation remains outside PostgreSQL's transaction boundary. The aggregate RPC validates all collections, checks exact matching records and relationships, inserts missing public records in dependency order, then restores active rows and their original create events after devices, bundles, and memberships exist. It writes the summary event in the same transaction. Any database failure rolls back both the public changes and the event.
 
 The RPC:
 
-- Inserts records that are missing.
+- Inserts records that are missing, including active borrow rows and their matching original create events.
 - Leaves exact matching records unchanged.
 - Rejects differing or extra records without overwriting.
 - Suppresses per-entity audit emission only under its protected batch context; integrity, authorization, foreign-key, manager-protection, and occupancy triggers remain active.
@@ -337,7 +349,7 @@ After all stages, export the same normalized reconstructable projection and comp
 
 A retry with the same package is allowed only when every existing reconstructable record is a matching subset of that package and every existing Auth account either maps to the expected profile or carries the same server-managed restore marker. Extra, differing, unlinked, or ambiguous accounts stop the run.
 
-Summary audit records created with source `application-restore` are allowed during resume and are not part of state comparison. Other pre-existing logs cause preflight to fail. The restore does not delete append-only events from attempts made by the older per-record implementation.
+Summary audit records created with source `application-restore` and exact included borrow creation events are allowed during resume and are not part of the application-state comparison. Other pre-existing logs cause preflight to fail. The restore does not delete append-only events from attempts made by the older per-record implementation.
 
 The package's role-default passwords remain stable across retries because they were written during backup. Matching existing accounts are adopted only through their already-linked matching public profiles. An unlinked account is eligible only when its server-managed marker matches this package; the restore never changes a password on an existing account.
 
@@ -416,7 +428,7 @@ Against a disposable local stack, verify:
 - Stable deterministic ordering.
 - Auth username resolution.
 - Correct role-default restoration passwords without exposing payload contents in output.
-- Successful backup while active borrows exist, with accurate active-borrow omission counts.
+- Successful backup while active borrows exist, preserving their IDs, request IDs, timestamps, bundle names, and exactly one matching create event per active row.
 - Exactly one system-attributed `APPLICATION_BACKED_UP` event after archive creation, with entity and omitted-record counts only.
 - Accurate omitted counts.
 - Concurrent-state mismatch rejection.
@@ -436,9 +448,9 @@ Use a separate disposable local Supabase stack, never the working developer data
 - Uncertain Auth/profile results are reconciled safely.
 - Bundle assignments and deployment cells are restored.
 - Disposal-status devices assigned to bundles remain restorable.
-- A successful backup event uses source `application-backup`; the archive itself still excludes system-log history.
+- A successful backup event uses source `application-backup`; the archive includes only create events for active borrows and omits unrelated log history.
 - First-administrator audit events use `initial-provisioning`; a completed application restore that inserts records emits exactly one `SYSTEM_RESTORED` event with source `application-restore`.
-- Historical system logs, borrow history, and files are not claimed as restored.
+- Returned-borrow history, unrelated historical system logs, and files are not claimed as restored.
 
 ### Repository checks
 
@@ -458,7 +470,7 @@ Database reset in verification is authorized only for the disposable test stack 
 ## Implementation sequence
 
 1. Extract shared environment, validation, normalization, and hashing utilities without changing the current bootstrap behavior.
-2. Implement the backup reader and package writer, including explicit active/resolved-borrow omission counts.
+2. Implement the backup reader and package writer, including active borrow rows and their creation events.
 3. Add contract and backup tests.
 4. Implement the aggregate restore RPC, trigger suppression context, and single-event type.
 5. Update restore/Auth reconciliation, then add restore/resume and first-administrator tests on a disposable local stack.
@@ -472,7 +484,7 @@ Database reset in verification is authorized only for the disposable test stack 
 
 - One command creates a private ZIP containing the four unchanged bootstrap-compatible payload shapes and a verified manifest.
 - Current passwords, hashes, tokens, Auth UUIDs, service keys, and Storage bytes never enter the backup.
-- Backup permits active borrows and clearly records active and resolved borrowing among every omitted category.
+- Backup includes active borrows and their create events, and clearly records omitted returned history and unrelated system logs.
 - Offline validation performs no environment or network access.
 - Restore never deletes, resets, or overwrites data and refuses non-local targets.
 - A partial restore can safely resume from the identical package; differing or extra records stop it.
@@ -481,4 +493,4 @@ Database reset in verification is authorized only for the disposable test stack 
 - The first administrator can still be provisioned without an existing account or backup.
 - All service-only authorization, audit attribution, constraints, and no-overwrite guarantees remain enforced in the backend.
 - The old bootstrap scripts, RPC names, audit sources, documentation links, and generated type entries no longer remain.
-- Documentation explicitly distinguishes this reconstruction backup from full PostgreSQL, Auth-session, log-history, borrow-history, and Storage backup.
+- Documentation explicitly distinguishes this reconstruction backup from full PostgreSQL, Auth-session, unrelated log-history, returned-borrow-history, and Storage backup.

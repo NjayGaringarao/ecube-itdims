@@ -152,13 +152,23 @@ Read each room label in the mutation transaction. Do not resolve it later from t
 
 ### Borrow snapshots
 
-Borrow events capture the source and receiving bundle names and their member snapshots. Keep the existing flat bundle IDs for compatibility.
+Borrow events capture the individual device-borrow ID, request/operation ID, event-time device attributes, source and receiving bundle IDs, and their names/member snapshots. Existing events may still carry the retired `bundle_pair_id`; readers use `borrow_id` as the individual row identifier and do not resolve historical values from current entities.
 
 ```json
 {
   "borrow_id": "00000000-0000-0000-0000-000000000000",
-  "bundle_pair_id": "00000000-0000-0000-0000-000000000001",
+  "request_id": "00000000-0000-0000-0000-000000000004",
   "device_id": "M-0001",
+  "device": {
+    "id": "M-0001",
+    "type": "MACHINE",
+    "brand": "Example",
+    "model": "Model 1",
+    "serial_no": "SERIAL-1",
+    "condition": "GOOD",
+    "status": "INVENTORY",
+    "bundle_id": "00000000-0000-0000-0000-000000000002"
+  },
   "source_bundle_id": "00000000-0000-0000-0000-000000000002",
   "source_bundle": {
     "id": "00000000-0000-0000-0000-000000000002",
@@ -180,7 +190,14 @@ Borrow events capture the source and receiving bundle names and their member sna
         "user_name": "Administrator"
       }
     ]
-  }
+  },
+  "created_at": "2026-12-01T10:00:00Z",
+  "resolved_at": null,
+  "event_at": "2026-12-01T10:00:01Z",
+  "actor_id": "2026-11-0001",
+  "actor_name": "Administrator",
+  "operation_id": "00000000-0000-0000-0000-000000000004",
+  "source": "borrow-management"
 }
 ```
 
