@@ -2,6 +2,8 @@
 
 import { LocateOff } from "lucide-react";
 import ListItem from "@/components/ui/list-item";
+import { AppDialog } from "@/components/ui/app-dialog";
+import FieldView from "@/components/ui/field-view";
 import { Loading } from "@/components/ui/loading";
 import { LoadMoreButton } from "@/components/ui/load-more-button";
 import { Toast } from "@/components/ui/toast";
@@ -15,9 +17,11 @@ import { MyBundleRoomMap } from "./my-bundle-room-map";
 function BundleDeviceTile({
   device,
   borrowLabel,
+  onSelect,
 }: {
   device: DashboardDevice;
   borrowLabel?: string;
+  onSelect: (device: DashboardDevice, borrowLabel?: string) => void;
 }) {
   return (
     <ListItem
@@ -33,6 +37,7 @@ function BundleDeviceTile({
           {enumLabel(device.condition)}
         </span>
       }
+      onClick={() => onSelect(device, borrowLabel)}
     />
   );
 }
@@ -40,9 +45,11 @@ function BundleDeviceTile({
 function BundleBorrowSection({
   title,
   borrows,
+  onSelectDevice,
 }: {
   title: "Borrow In" | "Borrowed Out";
   borrows: DashboardBorrow[];
+  onSelectDevice: (device: DashboardDevice, borrowLabel?: string) => void;
 }) {
   if (!borrows.length) return null;
   return (
@@ -53,11 +60,10 @@ function BundleBorrowSection({
           <BundleDeviceTile
             key={device.id}
             device={device}
-            borrowLabel={
-              title === "Borrow In"
-                ? `From ${counterpart ?? "unallocated inventory"}`
-                : `To ${counterpart}`
-            }
+            onSelect={onSelectDevice}
+            borrowLabel={title === "Borrow In"
+              ? `From ${counterpart ?? "unallocated inventory"}`
+              : `To ${counterpart}`}
           />
         ))}
       </div>
@@ -68,6 +74,9 @@ function BundleBorrowSection({
 export const MyBundles = () => {
   const {
     bundles,
+    selectedDevice,
+    selectDeviceForDetails,
+    closeDeviceDetails,
     isLoading,
     isLoadingMore,
     isFailed,
@@ -118,7 +127,11 @@ export const MyBundles = () => {
                 {!!bundle.devices.length && (
                   <div className="grid grid-cols-1 gap-x-3 gap-y-0.5 md:grid-cols-2 xl:grid-cols-3">
                     {bundle.devices.map((device) => (
-                      <BundleDeviceTile key={device.id} device={device} />
+                      <BundleDeviceTile
+                        key={device.id}
+                        device={device}
+                        onSelect={selectDeviceForDetails}
+                      />
                     ))}
                   </div>
                 )}
@@ -133,10 +146,12 @@ export const MyBundles = () => {
               <BundleBorrowSection
                 title="Borrow In"
                 borrows={bundle.borrowedIn}
+                onSelectDevice={selectDeviceForDetails}
               />
               <BundleBorrowSection
                 title="Borrowed Out"
                 borrows={bundle.borrowedOut}
+                onSelectDevice={selectDeviceForDetails}
               />
             </div>
           </div>
@@ -169,6 +184,63 @@ export const MyBundles = () => {
           onDismiss={() => dismissNotification(notification.id)}
         />
       )}
+      <AppDialog
+        open={selectedDevice !== null}
+        onOpenChange={(open) => {
+          if (!open) closeDeviceDetails();
+        }}
+        title={
+          selectedDevice
+            ? deviceLabel(selectedDevice.device)
+            : "Device details"
+        }
+        description="Read-only device information."
+        variant="floating-medium"
+      >
+        {selectedDevice && (
+          <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2">
+            <FieldView label="Device ID" value={selectedDevice.device.id} />
+            <FieldView
+              label="Type"
+              value={enumLabel(selectedDevice.device.type)}
+            />
+            <FieldView
+              label="Brand"
+              value={selectedDevice.device.brand ?? "Not specified"}
+            />
+            <FieldView
+              label="Model"
+              value={selectedDevice.device.model ?? "Not specified"}
+            />
+            <FieldView
+              label="Serial number"
+              value={selectedDevice.device.serial_no ?? "Not specified"}
+            />
+            <FieldView
+              label="Condition"
+              value={enumLabel(selectedDevice.device.condition)}
+            />
+            <FieldView
+              label="Status"
+              value={enumLabel(selectedDevice.device.status)}
+            />
+            <div className="col-span-full space-y-1">
+              <p className="text-xs uppercase tracking-wide text-foreground/60">
+                Remarks
+              </p>
+              <p className="text-sm font-medium wrap-break-word whitespace-pre-wrap">
+                {selectedDevice.device.remarks ?? "No remarks"}
+              </p>
+            </div>
+            {selectedDevice.borrowLabel && (
+              <FieldView
+                label="Temporary borrow"
+                value={selectedDevice.borrowLabel}
+              />
+            )}
+          </div>
+        )}
+      </AppDialog>
     </section>
   );
 };

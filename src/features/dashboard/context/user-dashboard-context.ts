@@ -1,9 +1,20 @@
 "use client";
 import { createContext } from "react";
-import type { MyBundle } from "../lib/types";
+import type { DashboardDevice, MyBundle } from "../lib/types";
+
+export type DashboardDeviceSelection = {
+  device: DashboardDevice;
+  borrowLabel?: string;
+};
 
 export type UserDashboardContextValue = {
   bundles: MyBundle[];
+  selectedDevice: DashboardDeviceSelection | null;
+  selectDeviceForDetails: (
+    device: DashboardDevice,
+    borrowLabel?: string,
+  ) => void;
+  closeDeviceDetails: () => void;
   isLoading: boolean;
   isLoadingMore: boolean;
   isFailed: boolean;

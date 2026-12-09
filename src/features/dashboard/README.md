@@ -7,7 +7,7 @@ Provides a persisted dashboard appropriate to the signed-in user's role.
 ## Capabilities
 
 - IT/Executive: available-inventory counts for every device type and searchable, paginated device dialogs.
-- All roles: read-only linked bundles, assigned devices, and deployment locations, including shared and undeployed bundles. Each deployed bundle shows the room grid and outlines its placement. On mobile, tapping the preview expands the interactive map below the app header.
+- All roles: read-only linked bundles, assigned devices, and deployment locations, including shared and undeployed bundles. Device tiles open a read-only detail dialog with remarks. Each deployed bundle shows the room grid and outlines its placement. On mobile, tapping the preview expands the interactive map below the app header.
 
 ## Decomposition Rules
 

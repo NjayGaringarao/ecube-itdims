@@ -11,7 +11,10 @@ import { useActor } from "@/features/app-shell/context/use-actor";
 import { listMyBundles } from "../actions/list-my-bundles";
 import { useDashboardPage } from "../hooks/use-dashboard-page";
 import type { DashboardFailure } from "../lib/contracts";
-import { UserDashboardContext } from "./user-dashboard-context";
+import {
+  UserDashboardContext,
+  type DashboardDeviceSelection,
+} from "./user-dashboard-context";
 
 export const UserDashboardProvider = ({
   children,
@@ -20,6 +23,10 @@ export const UserDashboardProvider = ({
 }) => {
   const actor = useActor();
   const router = useRouter();
+  const [deviceSelection, setDeviceSelection] = useState<{
+    authId: string;
+    selection: DashboardDeviceSelection;
+  } | null>(null);
   const [deniedOwner, setDeniedOwner] = useState<string | null>(null);
   const [notification, setNotification] = useState<{
     id: number;
@@ -53,6 +60,10 @@ export const UserDashboardProvider = ({
   );
   const page = useDashboardPage(actor.auth_id, isEnabled, read, onFailure);
   const { reload } = page;
+  const selectedDevice =
+    deviceSelection?.authId === actor.auth_id
+      ? deviceSelection.selection
+      : null;
   useEffect(() => {
     window.addEventListener("focus", reload);
     return () => window.removeEventListener("focus", reload);
@@ -61,6 +72,13 @@ export const UserDashboardProvider = ({
     <UserDashboardContext.Provider
       value={{
         bundles: isEnabled ? page.items : [],
+        selectedDevice,
+        selectDeviceForDetails: (device, borrowLabel) =>
+          setDeviceSelection({
+            authId: actor.auth_id,
+            selection: { device, borrowLabel },
+          }),
+        closeDeviceDetails: () => setDeviceSelection(null),
         isLoading: isEnabled && page.loading,
         isLoadingMore: isEnabled && page.loadingMore,
         isFailed: !isEnabled || page.failed,

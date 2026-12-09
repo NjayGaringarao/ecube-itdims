@@ -70,6 +70,7 @@ export const dashboardDevice = (value: unknown): DashboardDevice => {
     brand: nullableText(row.brand),
     model: nullableText(row.model),
     serial_no: nullableText(row.serial_no),
+    remarks: nullableText(row.remarks),
   };
 };
 
