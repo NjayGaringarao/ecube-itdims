@@ -21,7 +21,7 @@ Open http://localhost:3000 and sign in with an administrator-provisioned account
 
 Configure Supabase and provision the first administrator using the [authentication setup](docs/authentication-setup.md) and [database setup](supabase/README.md). Keep credentials in `.env.local`, which is ignored by Git.
 
-For local reconstruction backups, restores, first-administrator provisioning, and file cleanup, see the [maintenance guide](scripts/maintenance/README.md).
+For local reconstruction backups, restores, first-administrator provisioning, and file cleanup, see the [maintenance operations guide](scripts/maintenance/OPERATIONS.md).
 
 ## Commands
 
