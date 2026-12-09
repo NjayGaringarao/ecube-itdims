@@ -31,7 +31,7 @@ export const getDevice = async (id: string): Promise<DeviceResult> => {
     };
 
   const { borrows, ...device } = data;
-  const receiver = borrows[0]?.receiving_bundle;
+  const receiver = borrows?.[0]?.receiving_bundle;
   return {
     ok: true,
     device: {
