@@ -31,6 +31,7 @@ export type UsersContextValue = {
   isPending: boolean;
   isLoading: boolean;
   isLoadingMore: boolean;
+  isDetailLoading: boolean;
   listError: string;
   actionError: string;
   nextCursor: string | null;
@@ -46,10 +47,12 @@ export type UsersContextValue = {
   setStatusFilter: (value: string) => void;
   selected: UserProfileRecord | null;
   selectedId: string | null;
+  selectedIdFromUrl: string | null;
   mode: "view" | "edit" | "create" | null;
   setQuery: (value: string) => void;
   setRole: (value: string) => void;
   selectUser: (user: UserProfileRecord) => void;
+  selectUserById: (id: string) => void;
   openCreate: () => void;
   openEdit: () => void;
   close: () => void;

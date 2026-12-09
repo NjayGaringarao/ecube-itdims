@@ -13,6 +13,7 @@ import { getDevice } from "../actions/get-device";
 import { useSaveDevice } from "../hooks/use-save-device";
 import { useDeleteDevice } from "../hooks/use-delete-device";
 import { DevicesContext, type DeviceDraft } from "./devices-context";
+import { useSelectedIdQuery } from "@/features/shared/hooks/use-selected-id-query";
 
 const emptyDraft = (): DeviceDraft => ({
   id: "",
@@ -28,6 +29,10 @@ const emptyDraft = (): DeviceDraft => ({
 });
 
 export const DevicesProvider = ({ children }: { children: ReactNode }) => {
+  const {
+    selectedId: selectedIdFromUrl,
+    setSelectedId: setSelectedIdInUrl,
+  } = useSelectedIdQuery();
   const [devices, setDevices] = useState<DeviceWithBundle[]>([]);
   const [selected, setSelected] = useState<DeviceWithBundle | null>(null);
   const [draft, setDraft] = useState<DeviceDraft>(emptyDraft);
@@ -174,6 +179,7 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
   const close = () => {
     if (isBusy()) return;
     detailRequest.current++;
+    setSelectedIdInUrl(null);
     setSelectedId(null);
     setIsDetailLoading(false);
     setMode(null);
@@ -186,6 +192,7 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
   const saveAction = useSaveDevice((device, isCreating) => {
     setSelected(device);
     setSelectedId(device.id);
+    setSelectedIdInUrl(device.id);
     setDraft(emptyDraft());
     setMode("view");
     if (isCreating) clearFilters();
@@ -199,6 +206,7 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
     setMode(null);
     setSelected(null);
     setSelectedId(null);
+    setSelectedIdInUrl(null);
     setNotice("Device deleted.");
     setDetailError("");
     reload();
@@ -237,11 +245,20 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
     deleteAction.submit(selected);
   };
 
+  const visibleDevices =
+    selected && selectedIdFromUrl === selected.id
+      ? devices.some((device) => device.id === selected.id)
+        ? devices.map((device) =>
+            device.id === selected.id ? selected : device,
+          )
+        : [selected, ...devices]
+      : devices;
+
   return (
     <DevicesContext.Provider
       value={{
         devices,
-        filtered: devices,
+        filtered: visibleDevices,
         selected,
         selectedId: mode !== null && mode !== "create" ? selectedId : null,
         mode,
@@ -280,11 +297,13 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
           if (!isBusy()) setIsDeleting(value);
         },
         draft,
+        selectedIdFromUrl,
         updateDraft: (values) => {
           if (!isBusy()) setDraft((current) => ({ ...current, ...values }));
         },
         selectDevice: (device) => {
           if (isBusy()) return;
+          setSelectedIdInUrl(device.id);
           setSelectedId(device.id);
           setSelected(null);
           setMode("view");
@@ -294,9 +313,21 @@ export const DevicesProvider = ({ children }: { children: ReactNode }) => {
           setNotice("");
           void readDetail(device.id);
         },
+        selectDeviceById: (id) => {
+          if (isBusy() || !id.trim()) return;
+          setSelectedId(id);
+          setSelected(null);
+          setMode("view");
+          setIsDeleting(false);
+          setDraft(emptyDraft());
+          resetActions();
+          setNotice("");
+          void readDetail(id);
+        },
         openCreate: () => {
           if (isBusy()) return;
           detailRequest.current++;
+          setSelectedIdInUrl(null);
           setSelectedId(null);
           setIsDetailLoading(false);
           setDetailError("");

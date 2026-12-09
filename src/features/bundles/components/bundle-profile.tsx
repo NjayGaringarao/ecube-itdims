@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { deviceLabel } from "@/features/shared/utils/device-label";
 import { DeviceIcon } from "@/features/shared/utils/device-icon";
 import FieldView from "@/components/ui/field-view";
@@ -11,6 +12,7 @@ import { BundleDeploymentMap } from "./bundle-deployment-map";
 import { Label } from "@/components/ui/label";
 
 export const BundleProfile = () => {
+  const router = useRouter();
   const { selected, openEdit, requestDelete } = useBundles();
 
   if (!selected) return null;
@@ -58,6 +60,11 @@ export const BundleProfile = () => {
                   fileId={user.picture_file_id}
                 />
               }
+              onClick={() =>
+                router.push(
+                  `/users?selected_id=${encodeURIComponent(user.id)}`,
+                )
+              }
             />
           ))}
           {!selectedUsers.length && (
@@ -83,6 +90,11 @@ export const BundleProfile = () => {
                   : []),
               ]}
               icon={<DeviceIcon type={device.type} />}
+              onClick={() =>
+                router.push(
+                  `/devices?selected_id=${encodeURIComponent(device.id)}`,
+                )
+              }
             />
           ))}
           {!bundleDevices.length && !selected.borrowedIn.length && (

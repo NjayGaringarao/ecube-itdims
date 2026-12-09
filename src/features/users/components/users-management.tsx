@@ -1,8 +1,10 @@
 "use client";
 
+import { useEffect } from "react";
 import { useUsers } from "@/features/users/context/use-users";
 import { Users } from "lucide-react";
 import { ManagementContainer } from "@/components/layout/management-container";
+import { Loading } from "@/components/ui/loading";
 
 
 import { UsersList } from "@/features/users/components/users-list";
@@ -11,7 +13,33 @@ import { UserForm } from "@/features/users/components/user-form";
 import { UserPictureEditor } from "@/features/users/components/user-picture-editor";
 
 export default function UsersManagement() {
-  const { mode, selected, cancelForm, close } = useUsers();
+  const {
+    mode,
+    selected,
+    selectedId,
+    selectedIdFromUrl,
+    isDetailLoading,
+    actionError,
+    selectUserById,
+    cancelForm,
+    close,
+  } = useUsers();
+
+  useEffect(() => {
+    if (!selectedIdFromUrl) return;
+    if (
+      selectedId === selectedIdFromUrl &&
+      (selected || isDetailLoading || actionError)
+    ) return;
+    selectUserById(selectedIdFromUrl);
+  }, [
+    actionError,
+    isDetailLoading,
+    selectUserById,
+    selected,
+    selectedId,
+    selectedIdFromUrl,
+  ]);
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <ManagementContainer
@@ -47,7 +75,13 @@ export default function UsersManagement() {
           },
           content:
 
-            mode === "view" && selected ? (
+            mode === "view" && isDetailLoading && !selected ? (
+              <Loading label="Loading user details" className="min-h-24" />
+            ) : mode === "view" && actionError && !selected ? (
+              <p role="alert" className="text-sm text-destructive">
+                {actionError}
+              </p>
+            ) : mode === "view" && selected ? (
               <UserProfile />
             ) : mode === "edit" && selected ? (
               <div key={selected.id} className="flex flex-col gap-4">

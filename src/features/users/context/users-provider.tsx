@@ -13,6 +13,7 @@ import { updateUser } from "../actions/update-user";
 import { setUserStatus } from "../actions/set-user-status";
 import { useUserPicture } from "../hooks/use-user-picture";
 import { UsersContext, type UserDraft } from "./users-context";
+import { useSelectedIdQuery } from "@/features/shared/hooks/use-selected-id-query";
 
 const emptyDraft = (): UserDraft => ({
   id: "",
@@ -52,15 +53,21 @@ const applyPictureChanges = (
 
 export function UsersProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const {
+    selectedId: selectedIdFromUrl,
+    setSelectedId: setSelectedIdInUrl,
+  } = useSelectedIdQuery();
   const [users, setUsers] = useState<UserProfileRecord[]>([]);
   const [draft, setDraft] = useState<UserDraft>(emptyDraft);
   const [query, setQuery] = useState("");
   const [role, setRole] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [selected, setSelected] = useState<UserProfileRecord | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mode, setMode] = useState<"view" | "edit" | "create" | null>(null);
   const [loadingPage, setLoadingPage] = useState<"first" | "more" | null>("first");
   const [isPending, setIsPending] = useState(false);
+  const [isDetailLoading, setIsDetailLoading] = useState(false);
   const [listError, setListError] = useState("");
   const [actionError, setActionError] = useState("");
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -141,28 +148,53 @@ export function UsersProvider({ children }: { children: ReactNode }) {
   function close() {
     if (isBusy.current) return;
     ++selection.current;
+    setSelectedIdInUrl(null);
+    setSelectedId(null);
+    setSelected(null);
     setDraft(emptyDraft());
     resetPicture();
     setMode(null);
+    setIsDetailLoading(false);
     setActionError("");
   }
-  async function selectUser(user: UserProfileRecord) {
+  async function loadUserSelection(
+    id: string,
+    initialUser: UserProfileRecord | null,
+  ) {
     if (isBusy.current) return;
     const generation = ++selection.current;
-    setSelected(user);
+    setSelectedId(id);
+    setSelected(initialUser);
     setMode("view");
     setDraft(emptyDraft());
     resetPicture();
     setActionError("");
+    setIsDetailLoading(true);
     try {
-      const result = await getUser(user.id);
+      const result = await getUser(id);
       if (generation !== selection.current) return;
       if (result.ok) setSelected(result.user);
-      else setActionError(result.error);
+      else {
+        setSelected(initialUser);
+        setActionError(result.error);
+      }
     } catch {
-      if (generation === selection.current)
+      if (generation === selection.current) {
+        setSelected(initialUser);
         setActionError("Unable to refresh this profile. Retry from the list.");
+      }
+    } finally {
+      if (generation === selection.current) setIsDetailLoading(false);
     }
+  }
+  function selectUser(user: UserProfileRecord) {
+    if (isBusy.current) return;
+    setSelectedIdInUrl(user.id);
+    void loadUserSelection(user.id, user);
+  }
+  function selectUserById(id: string) {
+    if (isBusy.current || !id.trim()) return;
+    void loadUserSelection(id, null);
   }
   async function mutate(
     operation: () => Promise<UserResult>,
@@ -190,6 +222,8 @@ export function UsersProvider({ children }: { children: ReactNode }) {
         return;
       }
       setSelected(result.user);
+      setSelectedId(result.user.id);
+      setSelectedIdInUrl(result.user.id);
       setDraft(emptyDraft());
       resetPicture();
       setMode("view");
@@ -230,23 +264,32 @@ export function UsersProvider({ children }: { children: ReactNode }) {
     );
   }
 
+  const visibleUsers =
+    selected && selectedIdFromUrl === selected.id
+      ? users.some((user) => user.id === selected.id)
+        ? users.map((user) => (user.id === selected.id ? selected : user))
+        : [selected, ...users]
+      : users;
+
   return (
     <UsersContext.Provider
       value={{
         users,
         roles: [...roleOptions],
-        filtered: users,
+        filtered: visibleUsers,
         query,
         role,
         statusFilter,
         setStatusFilter,
         selected,
+        selectedIdFromUrl,
         mode,
         draft,
         ...picture,
         isPending,
         isLoading: loadingPage === "first",
         isLoadingMore: loadingPage === "more",
+        isDetailLoading,
         listError,
         actionError,
         nextCursor,
@@ -254,12 +297,13 @@ export function UsersProvider({ children }: { children: ReactNode }) {
         retry: () => setRevision((value) => value + 1),
         updateDraft: (values) =>
           setDraft((current) => ({ ...current, ...values })),
-        selectedId: mode && mode !== "create" ? (selected?.id ?? null) : null,
+        selectedId: mode && mode !== "create" ? selectedId : null,
         setQuery,
         setRole,
         save,
         close,
         selectUser,
+        selectUserById,
         toggleStatus: () =>
           selected
             ? mutate(() =>
@@ -273,6 +317,8 @@ export function UsersProvider({ children }: { children: ReactNode }) {
         openCreate: () => {
           if (isBusy.current) return;
           ++selection.current;
+          setSelectedIdInUrl(null);
+          setSelectedId(null);
           setActionError("");
           setDraft({ ...emptyDraft(), operationId: createId() });
           resetPicture();

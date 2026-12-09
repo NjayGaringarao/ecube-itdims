@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { deviceLabel } from "@/features/shared/utils/device-label";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import { ModalDevicePicker } from "@/features/shared/components/modal-device-pic
 import { useBundles } from "@/features/bundles/context/use-bundles";
 
 export const BundleForm = () => {
+  const router = useRouter();
   const {
     mode,
     isPending,
@@ -121,6 +123,12 @@ export const BundleForm = () => {
                     <X />
                   </Button>
                 }
+                isDisabled={isPending}
+                onClick={() =>
+                  router.push(
+                    `/users?selected_id=${encodeURIComponent(user.id)}`,
+                  )
+                }
               />
             ))}
             <AddTile
@@ -163,6 +171,12 @@ export const BundleForm = () => {
                   >
                     <X />
                   </Button>
+                }
+                isDisabled={isPending}
+                onClick={() =>
+                  router.push(
+                    `/devices?selected_id=${encodeURIComponent(device.id)}`,
+                  )
                 }
               />
             ))}

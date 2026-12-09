@@ -7,6 +7,7 @@ Groups devices and user assignments into named inventory bundles.
 ## Capabilities
 
 - Browse and search bundles, including their users and devices.
+- Open assigned user and device records from the bundle profile or edit form.
 - Create, view, edit, and delete bundles.
 - Add or remove user assignments and device links through searchable pickers.
 - Preserve or clear a deployment; use the Deployment map for new placements.

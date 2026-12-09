@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { deviceLabel } from "@/features/shared/utils/device-label";
 import { X } from "lucide-react";
 import { AppDialog } from "@/components/ui/app-dialog";
@@ -20,6 +21,7 @@ import type { DeploymentType } from "@/features/deployment/lib/types";
 import { useDeployment } from "@/features/deployment/context/use-deployment";
 
 export const ModalEditDeployment = () => {
+  const router = useRouter();
   const {
     deploymentData,
     isBusy,
@@ -79,6 +81,10 @@ export const ModalEditDeployment = () => {
     placementDraft.name.trim() !== bundle.name ||
     !hasSameIds(placementDraft.user_ids, savedUserIds) ||
     !hasSameIds(placementDraft.device_ids, savedDeviceIds);
+
+  const navigateToRecord = (path: string) => {
+    router.push(path);
+  };
 
   const availableUsers = deploymentData.users.filter(
     (user) => !placementDraft.user_ids.includes(user.id),
@@ -222,6 +228,12 @@ export const ModalEditDeployment = () => {
                         <X />
                       </Button>
                     }
+                    isDisabled={isBusy}
+                    onClick={() =>
+                      navigateToRecord(
+                        `/users?selected_id=${encodeURIComponent(user.id)}`,
+                      )
+                    }
                   />
                 ))}
                 <AddTile
@@ -271,6 +283,12 @@ export const ModalEditDeployment = () => {
                       >
                         <X />
                       </Button>
+                    }
+                    isDisabled={isBusy}
+                    onClick={() =>
+                      navigateToRecord(
+                        `/devices?selected_id=${encodeURIComponent(device.id)}`,
+                      )
                     }
                   />
                 ))}

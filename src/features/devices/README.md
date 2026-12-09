@@ -4,6 +4,7 @@ Devices uses persisted Supabase inventory for manager-only listing, search, deta
 
 - Active IT/Executive access is verified for every action. Reads also use manager-scoped RLS; mutations use service-only RPCs that recheck the verified manager.
 - Search covers ID, type, brand, model, and serial number across the dataset. Filters and immutable-ID cursors return 25 records per page; the UI reports loaded counts.
+- `/devices?selected_id=<id>` opens and highlights that device in view mode, loading it by ID regardless of current filters or pagination.
 - Export groups every device matching the active filters into Deployed, Unutilized, For Disposal, and Disposed CSV columns without depending on loaded pages.
 - Asset IDs are supplied at creation and remain immutable. Serial uniqueness is case-insensitive. New devices are unassigned; detail edits preserve current assignments.
 - Updates/deletes lock the device and compare its original fields and assignment. Conflicts preserve drafts or deletion confirmation and require refreshed details before retrying. Reloading details replaces the draft with current saved values.

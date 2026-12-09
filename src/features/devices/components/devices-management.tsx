@@ -1,4 +1,5 @@
 "use client";
+import { useEffect } from "react";
 import { deviceLabel } from "@/features/shared/utils/device-label";
 import { Loading } from "@/components/ui/loading";
 import { Monitor } from "lucide-react";
@@ -16,7 +17,26 @@ const DevicesManagement = () => {
     close,
     isDetailLoading,
     detailError,
+    selectedId,
+    selectedIdFromUrl,
+    selectDeviceById,
   } = useDevices();
+
+  useEffect(() => {
+    if (!selectedIdFromUrl) return;
+    if (
+      selectedId === selectedIdFromUrl &&
+      (selected || isDetailLoading || detailError)
+    ) return;
+    selectDeviceById(selectedIdFromUrl);
+  }, [
+    detailError,
+    isDetailLoading,
+    selectDeviceById,
+    selected,
+    selectedId,
+    selectedIdFromUrl,
+  ]);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">

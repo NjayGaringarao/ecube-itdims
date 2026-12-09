@@ -39,11 +39,13 @@ export type DevicesContextValue = {
   refreshDetail: () => void;
   isDeleting: boolean;
   draft: DeviceDraft;
+  selectedIdFromUrl: string | null;
   setQuery: (value: string) => void;
   setType: (value: string) => void;
   setIsDeleting: (value: boolean) => void;
   updateDraft: (values: Partial<DeviceDraft>) => void;
   selectDevice: (device: Device) => void;
+  selectDeviceById: (id: string) => void;
   openCreate: () => void;
   openEdit: () => void;
   close: () => void;

@@ -7,6 +7,7 @@ Provides an administration workspace for finding users and managing their profil
 ## Capabilities
 
 - Browse, search, and filter persisted users with cursor pagination.
+- `/users?selected_id=<id>` opens and highlights that profile in view mode, loading it by ID regardless of current filters or pagination.
 - View profiles and create or edit user accounts.
 - Show private picture thumbnails in the user list, user pickers, and user assignment lists; show full pictures in profile view. IT and Executive administrators can add or replace a picture in Edit.
 - Assign enum roles and manage user activation status.
