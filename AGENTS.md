@@ -47,34 +47,13 @@ These standards are intended for reuse across projects. Keep business rules, rol
 - Database audit writes must be transactional, ignore no-op changes, and exclude passwords and other secrets. Use the authentication system's credential APIs rather than storing passwords in application records.
 - Keep actor attribution and operation IDs justified and confined to the layers that need them; do not expose internal bookkeeping as domain fields.
 
-## SQL organization
+## Repository context
 
-| Prefix | Responsibility |
-| --- | --- |
-| `000_` | Extensions |
-| `1xx_` | Enums |
-| `2xx_` | Core tables |
-| `3xx_` | Constraints |
-| `4xx_` | Indexes/read models |
-| `5xx_` before `550_` | Storage |
-| `550_` through `559_` | Policy access predicates/assertions |
-| `6xx_` | RLS/access |
-| `7xx_` | Trigger functions and bindings |
-| `8xx_` | Internal database helpers |
-| `9xx_` | Public RPCs called by applications/scripts |
+- Before changing a directory, read its `README.md` and use the closest README as the source of context for that directory's purpose, responsibilities, conventions, and workflows. Read parent-directory READMEs when broader context is needed.
+- Keep this file focused on cross-project engineering principles. Put directory-specific rules in that directory's README and feature/domain decisions in their approved contracts or plans.
 
-- Separate public and private table definitions. Split constraints by entity using `3xx_constraint_<entity>.sql`.
-- Give each public RPC its own migration. Split independent internal helpers into separate migrations. Internal helpers belong in `private`; external RPCs belong in `public`.
-- Keep trigger functions and their bindings together by responsibility. Keep function permissions with their owning definition where appropriate.
-- Add a top-of-file comment describing each RPC or trigger and its purpose.
-- Use names that describe responsibility and avoid redundant qualifiers. Renames must update migration filenames, SQL function names, callers, tests, and documentation together.
-- During initial schema development, modify the original migrations instead of adding corrective amendments. After shared deployment, append migrations rather than rewriting applied history. Do not reset a database or reconcile its history without authorization.
-- Keep migration versions unique and dependencies valid. Avoid migration-time data writes until required helpers are installed.
+## Documentation and scope
 
-## Scripts, documentation, and scope
-
-- Operational scripts belong in `scripts/`. Commit example configuration and ignore real configuration containing credentials or private input data. Never print secrets while inspecting these files.
-- Bootstrap scripts should have an explicit trusted execution boundary and should not require a pre-existing application account when their purpose is initial provisioning. Keep privileged credentials out of client code.
 - Keep feature READMEs concise and focused on stable responsibilities, capabilities, decomposition rules, and data flow rather than details that frequently change.
-- Write implementation plans into `docs/`, repair links when documents are renamed, and keep deferred UI work in a separate backlog.
+- Write implementation plans in the project's designated planning documentation, repair links when documents are renamed, and keep deferred UI work in a separate backlog.
 - Preserve user edits and staging. Follow established patterns without imposing a new architecture or expanding the agreed scope.
