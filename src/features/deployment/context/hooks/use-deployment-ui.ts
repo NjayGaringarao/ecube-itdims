@@ -22,8 +22,6 @@ export const useDeploymentUI = () => {
   >(null);
   const [placementDraft, setPlacementDraft] =
     useState<PlacementDraft>(createEmptyPlacementDraft);
-  const [isRemoveDeploymentDialogOpen, setIsRemoveDeploymentDialogOpen] =
-    useState(false);
   const [isUserPickerOpen, setIsUserPickerOpen] = useState(false);
   const [isDevicePickerOpen, setIsDevicePickerOpen] = useState(false);
   const [userPickerSearchQuery, setUserPickerSearchQuery] = useState("");
@@ -36,7 +34,6 @@ export const useDeploymentUI = () => {
     setSelectedCell(null);
     setSelectedDeploymentId(null);
     setPlacementDraft(createEmptyPlacementDraft());
-    setIsRemoveDeploymentDialogOpen(false);
     setIsUserPickerOpen(false);
     setIsDevicePickerOpen(false);
     setUserPickerSearchQuery("");
@@ -66,8 +63,6 @@ export const useDeploymentUI = () => {
     setPlacementDraft,
     updatePlacementDraft,
     setPlacementDraftError,
-    isRemoveDeploymentDialogOpen,
-    setIsRemoveDeploymentDialogOpen,
     isUserPickerOpen,
     setIsUserPickerOpen,
     isDevicePickerOpen,

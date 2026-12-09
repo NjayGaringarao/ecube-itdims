@@ -10,6 +10,7 @@ Provides active IT/Executive users with a persisted, read-only history of system
 - Search stored identifiers, titles, types, and metadata; filter by User, Device, Borrow, Bundling, Deployment, Maintenance, or Exports activity.
 - Maintenance groups application restore events; Exports groups sticker-batch, successful Devices/Bundles/System Logs CSV exports, and successful local application backup events.
 - Interpret aggregate `SYSTEM_RESTORED` events with restored entity and relationship counts.
+- Display reasons recorded for bundle and deployment changes.
 - Read event details independently of the loaded page and inspect technical metadata when needed.
 - Interpret event metadata as readable English while retaining technical JSON in a collapsed diagnostic view.
 - Export all records matching the active search/activity/sort and optional Manila date range as a manager-authorized CSV.

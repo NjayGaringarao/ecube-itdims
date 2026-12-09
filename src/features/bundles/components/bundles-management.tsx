@@ -6,10 +6,19 @@ import { useBundles } from "@/features/bundles/context/use-bundles";
 import { BundlesList } from "./bundles-list";
 import { BundleProfile } from "./bundle-profile";
 import { BundleForm } from "./bundle-form";
-import { BundleDeleteDialog } from "./bundle-delete-dialog";
+import { ActionReasonDialog } from "@/features/shared/components/action-reason-dialog";
 
 const BundlesManagement = () => {
-  const { selected, mode, cancelForm, close } = useBundles();
+  const {
+    selected,
+    mode,
+    cancelForm,
+    close,
+    isReasonDialogOpen,
+    cancelReason,
+    confirmReason,
+    isPending,
+  } = useBundles();
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -49,7 +58,12 @@ const BundlesManagement = () => {
             ) : null,
         }}
       />
-      <BundleDeleteDialog />
+      <ActionReasonDialog
+        open={isReasonDialogOpen}
+        isPending={isPending}
+        onCancel={cancelReason}
+        onConfirm={confirmReason}
+      />
     </div>
   );
 };

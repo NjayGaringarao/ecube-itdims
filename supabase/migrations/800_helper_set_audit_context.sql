@@ -1,4 +1,4 @@
--- Establish verified manager or system attribution for trusted RPC writes.
+-- Establish audit attribution and validate optional bundle-change reasons.
 create function private.set_audit_context(
   p_actor text,
   p_operation uuid,
@@ -43,7 +43,8 @@ begin
     'actor_id', context.actor_id,
     'actor_name', context.actor_name,
     'operation_id', context.operation_id,
-    'source', context.source
+    'source', context.source,
+    'reason', context.reason
   ) into previous
   from private.user_audit_context context
   where transaction_id = txid_current()
@@ -65,6 +66,40 @@ end
 $$;
 
 revoke all on function private.set_audit_context(text, uuid, text)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+create function private.set_audit_reason(p_reason jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  normalized text;
+begin
+  if jsonb_typeof(p_reason) is distinct from 'string' then
+    raise exception 'A change reason is required' using errcode = '22023';
+  end if;
+
+  normalized := btrim(p_reason #>> '{}', E' \t\n\r');
+  if normalized = '' or length(normalized) > 1000 then
+    raise exception 'A change reason must contain 1 to 1000 characters'
+      using errcode = '22023';
+  end if;
+
+  update private.user_audit_context
+  set reason = normalized
+  where transaction_id = txid_current()
+    and backend_id = pg_backend_pid();
+
+  if not found then
+    raise exception 'Audit context required for a change reason'
+      using errcode = '42501';
+  end if;
+end
+$$;
+
+revoke all on function private.set_audit_reason(jsonb)
 from
   public,
   anon,

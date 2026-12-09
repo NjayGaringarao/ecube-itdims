@@ -83,5 +83,3 @@ from
     public,
     anon,
     authenticated;
-
-grant execute on function public.move_deployment(text, jsonb) to service_role;

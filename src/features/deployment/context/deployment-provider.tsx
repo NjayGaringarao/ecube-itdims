@@ -36,8 +36,6 @@ export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
     setPlacementDraft,
     updatePlacementDraft,
     setPlacementDraftError,
-    isRemoveDeploymentDialogOpen,
-    setIsRemoveDeploymentDialogOpen,
     isUserPickerOpen,
     setIsUserPickerOpen,
     isDevicePickerOpen,
@@ -64,6 +62,9 @@ export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
     isPending: isCommitPending,
     isInProgress: isDeploymentCommitInProgress,
     startDeploymentCommit,
+    isReasonDialogOpen,
+    cancelReason,
+    confirmReason,
     captureExpectedBundleVersion,
     clearExpectedBundleVersion,
   } = useDeploymentCommit({
@@ -75,7 +76,7 @@ export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
     setPlacementDraftError,
   });
 
-  const isBusy = isLoading || isCommitPending;
+  const isBusy = isLoading || isCommitPending || isReasonDialogOpen;
 
   const reloadDeploymentMap = useCallback(() => {
     if (!isDeploymentCommitInProgress()) void refreshDeploymentData();
@@ -390,6 +391,7 @@ export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
     <DeploymentContext.Provider
       value={{
         isBusy,
+        isPending: isCommitPending,
         mapError,
         reloadDeploymentMap,
         deploymentData,
@@ -404,9 +406,10 @@ export const DeploymentProvider = ({ children }: { children: ReactNode }) => {
         closeDeploymentEditor,
         saveDeploymentChanges,
         moveDeploymentPlacement,
-        isRemoveDeploymentDialogOpen,
-        setIsRemoveDeploymentDialogOpen,
         removeDeploymentPlacement,
+        isReasonDialogOpen,
+        cancelReason,
+        confirmReason,
         deploymentNotification,
         dismissDeploymentNotification,
         isUserPickerOpen,

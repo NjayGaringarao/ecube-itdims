@@ -11,10 +11,11 @@ Groups devices and user assignments into named inventory bundles.
 - Add or remove user assignments and device links through searchable pickers.
 - Preserve or clear a deployment; use the Deployment map for new placements.
 - Export every bundle matching the active search and deployment filter as a manager-authorized CSV of users and official device assignments.
+- Require a reason for bundle creation, edits, and deletion; record it in System Logs.
 
 ## Decomposition Rules
 
-- Management composes the list, profile, form, and deletion dialog.
+- Management composes the list, profile, form, and shared change-reason dialog.
 - The provider owns workspace state, drafts, picker state, and relationship actions.
 - Feature components access state through the feature hook.
 - Shared pickers accept data and callbacks; they do not depend on bundle context.

@@ -55,5 +55,3 @@ from
     public,
     anon,
     authenticated;
-
-grant execute on function public.place_bundle(text, jsonb) to service_role;

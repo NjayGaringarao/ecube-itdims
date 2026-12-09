@@ -18,6 +18,7 @@ export type DeploymentNotification = {
 };
 export type DeploymentContextValue = {
   isBusy: boolean;
+  isPending: boolean;
   mapError: string;
   reloadDeploymentMap: () => void;
   deploymentData: DeploymentState;
@@ -32,9 +33,10 @@ export type DeploymentContextValue = {
   closeDeploymentEditor: () => void;
   saveDeploymentChanges: () => void;
   moveDeploymentPlacement: (deploymentId: string, cell: Cell) => void;
-  isRemoveDeploymentDialogOpen: boolean;
-  setIsRemoveDeploymentDialogOpen: (value: boolean) => void;
   removeDeploymentPlacement: () => void;
+  isReasonDialogOpen: boolean;
+  cancelReason: () => void;
+  confirmReason: (reason: string) => void;
   deploymentNotification: DeploymentNotification | null;
   dismissDeploymentNotification: (id: number) => void;
   isUserPickerOpen: boolean;

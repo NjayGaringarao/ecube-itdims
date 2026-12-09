@@ -11,6 +11,7 @@ Provides a room-specific grid map for placing equipment bundles, inspecting thei
 - Relocate or swap bundles using long-press dragging.
 - Navigate maps through pan, pointer-centered zoom, pinch gestures, and keyboard cell selection.
 - Mark one or more cells with labeled, colored focus rings in read-only maps and frame them together initially.
+- Require a reason for placement, edit, move, swap, and removal actions; record it in System Logs.
 
 ## Decomposition Rules
 

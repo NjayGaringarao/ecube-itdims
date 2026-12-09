@@ -17,7 +17,10 @@ begin
     'actor_name', context_row.actor_name,
     'operation_id', context_row.operation_id,
     'source', context_row.source
-  ) into context
+  ) || case
+    when context_row.reason is null then '{}'::jsonb
+    else jsonb_build_object('reason', context_row.reason)
+  end into context
   from private.user_audit_context context_row
   where transaction_id = txid_current() and backend_id = pg_backend_pid();
 

@@ -5,6 +5,10 @@ import { canManage } from "@/features/app-shell/lib/access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Json } from "@/types/database";
 import type { DeploymentState } from "@/features/deployment/lib/deployment-state";
+import {
+  auditReasonMaxLength,
+  normalizeAuditReason,
+} from "@/features/shared/lib/audit-reason";
 export const inventoryManager = async () => {
   const actor = await getActor();
   return actor && canManage(actor.role) ? actor : null;
@@ -81,10 +85,25 @@ export const mutateInventory = async (
 ): Promise<InventoryResult> => {
   const actor = await inventoryManager();
   if (!actor) return { ok: false, error: "Management access required." };
-  const { data, error } = await createAdminClient().rpc(operation, {
-    p_actor: actor.id,
-    p_values: values,
-  });
+  const record =
+    values && typeof values === "object" && !Array.isArray(values)
+      ? values
+      : null;
+  const reason = normalizeAuditReason(record?.reason);
+  if (!record || !reason)
+    return {
+      ok: false,
+      error: `Enter a reason of 1 to ${auditReasonMaxLength} characters.`,
+    };
+
+  const { data, error } = await createAdminClient().rpc(
+    "mutate_bundle_with_reason",
+    {
+      p_actor: actor.id,
+      p_operation: operation,
+      p_values: { ...record, reason },
+    },
+  );
   if (error) {
     if (operation === "delete_bundle" && error.code === "23503" && error.message?.includes("device_borrow_"))
       return { ok: false, error: "This bundle has active borrows and cannot be deleted." };

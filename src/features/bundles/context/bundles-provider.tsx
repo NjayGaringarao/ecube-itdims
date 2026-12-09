@@ -19,6 +19,7 @@ import { loadBundles } from "../actions/load-bundles";
 import { saveBundle } from "../actions/save-bundle";
 import { deleteBundle as removeBundle } from "../actions/delete-bundle";
 import { BundlesContext } from "./bundles-context";
+import { useActionReason } from "@/features/shared/hooks/use-action-reason";
 const emptyDraft = (): BundleDraft => ({
   id: "",
   name: "",
@@ -57,6 +58,12 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
   const [loadingPage, setLoadingPage] = useState<"first" | "more" | null>("first");
   const [error, setError] = useState("");
   const [isPending, setIsPending] = useState(false);
+  const {
+    isReasonDialogOpen,
+    requestReason,
+    cancelReason,
+    confirmReason,
+  } = useActionReason();
   const isBusy = useRef(false);
   const isReconciliationRequired = useRef(false);
   const expected = useRef<string | null>(null);
@@ -115,9 +122,11 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
   );
   useEffect(() => {
     const requests = request;
-    const timer = setTimeout(() => void reload(), 250);
+    const timer = setTimeout(() => {
+      if (!isReasonDialogOpen) void reload();
+    }, 250);
     const focus = () => {
-      if (!isBusy.current) void reload();
+      if (!isBusy.current && !isReasonDialogOpen) void reload();
     };
     window.addEventListener("focus", focus);
     return () => {
@@ -125,7 +134,7 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
       requests.current++;
       window.removeEventListener("focus", focus);
     };
-  }, [reload]);
+  }, [isReasonDialogOpen, reload]);
   const bundlesWithRelations = bundles.map((bundle) => ({
     ...bundle,
     deployment:
@@ -141,7 +150,6 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
   const [userFilter, setUserFilter] = useState("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mode, setMode] = useState<"view" | "edit" | "create" | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
   const [notice, setNotice] = useState("");
   const selected =
     bundlesWithRelations.find((bundle) => bundle.id === selectedId) ?? null;
@@ -169,12 +177,16 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
         .includes(query.trim().toLowerCase())
     );
   });
-  const persist = async (values: BundleDraft) => {
+  const persist = async (
+    values: BundleDraft,
+    expectedVersion: string | null,
+    reason: string,
+  ) => {
     if (isBusy.current || isReconciliationRequired.current) return;
     isBusy.current = true;
     setIsPending(true);
     try {
-      const result = await saveBundle(values, expected.current);
+      const result = await saveBundle(values, expectedVersion, reason);
       if (!result.ok) {
         isReconciliationRequired.current = !!result.uncertain;
         setDraft((d) => ({ ...d, error: result.error }));
@@ -214,17 +226,20 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
       setIsPending(false);
     }
   };
-  const deleteBundle = async () => {
-    if (!selected || isBusy.current || !expected.current) return;
+  const performDeleteBundle = async (
+    bundleId: string,
+    expectedVersion: string,
+    reason: string,
+  ) => {
+    if (isBusy.current) return;
     isBusy.current = true;
     setIsPending(true);
     try {
-      const result = await removeBundle(selected.id, expected.current);
+      const result = await removeBundle(bundleId, expectedVersion, reason);
       if (!result.ok) {
         setError(result.error);
         return;
       }
-      setIsDeleting(false);
       setMode(null);
       setSelectedId(null);
       selectedRef.current = null;
@@ -268,19 +283,26 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
           (id) => !originalDevices.some((device) => device.id === id),
         )));
   const close = () => {
-    if (isBusy.current) return;
+    if (isBusy.current || isReasonDialogOpen) return;
     resetDraft();
     setMode(null);
     setSelectedId(null);
     selectedRef.current = null;
   };
   const save = () => {
-    if (mode !== "create" && mode !== "edit") return;
+    if (
+      (mode !== "create" && mode !== "edit") ||
+      isBusy.current ||
+      isReasonDialogOpen
+    )
+      return;
     if (!draft.name.trim()) {
       setDraft((d) => ({ ...d, error: "Enter a bundle name." }));
       return;
     }
-    void persist(draft);
+    const values = { ...draft };
+    const expectedVersion = expected.current;
+    requestReason((reason) => void persist(values, expectedVersion, reason));
   };
   return (
     <BundlesContext.Provider
@@ -303,7 +325,9 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
         deploymentFilter,
         setDeploymentFilter,
         notice,
-        isDeleting,
+        isReasonDialogOpen,
+        cancelReason,
+        confirmReason,
         draft,
         isDirty,
         selectedId: mode !== null && mode !== "create" ? selectedId : null,
@@ -318,7 +342,6 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
         deviceQuery,
         deviceType,
         setQuery,
-        setIsDeleting,
         setIsChoosingUser,
         setIsChoosingDevice,
         setUserQuery,
@@ -406,18 +429,20 @@ export const BundlesProvider = ({ children }: { children: ReactNode }) => {
           setUserFilter("all");
         },
         requestDelete: () => {
-          if (selected && !isBusy.current) {
-            expected.current = selected.updated_at;
-            setIsDeleting(true);
-          }
+          if (!selected || isBusy.current || isReasonDialogOpen) return;
+          const bundle = selected;
+          expected.current = bundle.updated_at;
+          requestReason((reason) =>
+            void performDeleteBundle(bundle.id, bundle.updated_at, reason),
+          );
         },
         cancelForm: () => {
+          if (isReasonDialogOpen) return;
           resetDraft();
           setMode(mode === "edit" ? "view" : null);
         },
         close,
         save,
-        deleteBundle,
       }}
     >
       {children}

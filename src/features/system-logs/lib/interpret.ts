@@ -401,6 +401,8 @@ export function interpretSystemLog(log: SystemLog): InterpretedSystemLog {
       summary = `${bundle} was updated by ${actor}.`;
       details = bundleDetails(oldValue, newValue);
     }
+    const reason = text(metadata.reason);
+    if (reason) details.push(`Reason: ${reason}`);
   } else if (log.type === "STICKER_BATCH_PRINTED") {
     targetId = text(metadata.batch_id);
     const deviceCount =
@@ -545,6 +547,8 @@ export function interpretSystemLog(log: SystemLog): InterpretedSystemLog {
           details.push(`Type changed from ${readable(oldValue.type)} to ${readable(newValue.type)}.`);
       }
     }
+    const reason = text(metadata.reason);
+    if (reason) details.push(`Reason: ${reason}`);
   }
 
   if (!complete && !details.includes("Some event details are unavailable."))

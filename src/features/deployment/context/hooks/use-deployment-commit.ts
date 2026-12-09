@@ -4,7 +4,6 @@ import {
   startTransition,
   useActionState,
   useCallback,
-  useEffect,
   useRef,
 } from "react";
 import { placeBundle } from "@/features/deployment/actions/place-bundle";
@@ -18,12 +17,17 @@ import type {
   DeploymentState,
 } from "@/features/deployment/lib/deployment-state";
 import type { DeploymentRefreshResult } from "./use-deployment-data";
+import { useActionReason } from "@/features/shared/hooks/use-action-reason";
 
 export type DeploymentCommitRequest = {
   action: DeploymentAction;
   successMessage: string;
   closeOnSuccess: boolean;
   draftError: boolean;
+};
+
+type ConfirmedDeploymentCommitRequest = DeploymentCommitRequest & {
+  reason: string;
 };
 
 type DeploymentCommitResult = {
@@ -56,8 +60,17 @@ export const useDeploymentCommit = ({
   const isDeploymentCommitInProgress = useRef(false);
   const reconciliationRefreshVersion = useRef<number | null>(null);
   const expectedBundleVersion = useRef<string | null>(null);
+  const {
+    isReasonDialogOpen,
+    requestReason,
+    cancelReason: dismissReason,
+    confirmReason,
+  } = useActionReason();
 
-  const performDeploymentCommit = async (action: DeploymentAction) => {
+  const performDeploymentCommit = async (
+    action: DeploymentAction,
+    reason: string,
+  ) => {
     if (reconciliationRefreshVersion.current !== null) {
       if (refreshVersion <= reconciliationRefreshVersion.current)
         return {
@@ -93,6 +106,7 @@ export const useDeploymentCommit = ({
           y: action.deployment.coordinate_y,
           deploymentName: action.deployment.name,
           deploymentType: action.deployment.type,
+          reason,
         });
       } else if (action.type === "editPlacement") {
         result = await savePlacement({
@@ -101,6 +115,7 @@ export const useDeploymentCommit = ({
           deployment_id: action.deployment.id,
           deploymentName: action.deployment.name,
           deploymentType: action.deployment.type,
+          reason,
         });
       } else if (action.type === "removePlacement") {
         const bundle = data.bundles.find(
@@ -110,6 +125,7 @@ export const useDeploymentCommit = ({
         result = await removePlacement({
           id: bundle.id,
           expected: expectedBundleVersion.current,
+          reason,
         });
       } else if (action.type === "move") {
         const bundle = data.bundles.find(
@@ -133,6 +149,7 @@ export const useDeploymentCommit = ({
             expected: bundle.updated_at,
             other_id: otherBundle.id,
             other_expected: otherBundle.updated_at,
+            reason,
           });
         } else {
           result = await moveDeployment({
@@ -142,6 +159,7 @@ export const useDeploymentCommit = ({
             room_id: action.roomId,
             x: action.x,
             y: action.y,
+            reason,
           });
         }
       } else {
@@ -179,20 +197,27 @@ export const useDeploymentCommit = ({
   const [, dispatchDeploymentCommit, isPending] = useActionState(
     async (
       _previous: DeploymentCommitResult,
-      request: DeploymentCommitRequest,
+      request: ConfirmedDeploymentCommitRequest,
     ): Promise<DeploymentCommitResult> => {
-      const commit = await performDeploymentCommit(request.action);
-      if (commit.error) {
-        notify(commit.error, "error");
-        if (request.draftError)
-          startTransition(() => setPlacementDraftError(commit.error!));
-      } else {
-        notify(request.successMessage);
-        expectedBundleVersion.current = null;
-        if (request.closeOnSuccess)
-          startTransition(() => closeDeploymentEditor());
+      try {
+        const commit = await performDeploymentCommit(
+          request.action,
+          request.reason,
+        );
+        if (commit.error) {
+          notify(commit.error, "error");
+          if (request.draftError)
+            startTransition(() => setPlacementDraftError(commit.error!));
+        } else {
+          notify(request.successMessage);
+          expectedBundleVersion.current = null;
+          if (request.closeOnSuccess)
+            startTransition(() => closeDeploymentEditor());
+        }
+        return { error: commit.error };
+      } finally {
+        isDeploymentCommitInProgress.current = false;
       }
-      return { error: commit.error };
     },
     initialCommitResult,
   );
@@ -201,10 +226,19 @@ export const useDeploymentCommit = ({
     (request: DeploymentCommitRequest) => {
       if (isDeploymentCommitInProgress.current || isPending) return;
       isDeploymentCommitInProgress.current = true;
-      startTransition(() => dispatchDeploymentCommit(request));
+      requestReason((reason) => {
+        startTransition(() =>
+          dispatchDeploymentCommit({ ...request, reason }),
+        );
+      });
     },
-    [dispatchDeploymentCommit, isPending],
+    [dispatchDeploymentCommit, isPending, requestReason],
   );
+
+  const cancelReason = useCallback(() => {
+    dismissReason();
+    isDeploymentCommitInProgress.current = false;
+  }, [dismissReason]);
 
   const isInProgress = useCallback(
     () => isDeploymentCommitInProgress.current,
@@ -219,14 +253,13 @@ export const useDeploymentCommit = ({
     expectedBundleVersion.current = null;
   }, []);
 
-  useEffect(() => {
-    if (!isPending) isDeploymentCommitInProgress.current = false;
-  }, [isPending]);
-
   return {
     isPending,
     isInProgress,
     startDeploymentCommit,
+    isReasonDialogOpen,
+    cancelReason,
+    confirmReason,
     captureExpectedBundleVersion,
     clearExpectedBundleVersion,
   };

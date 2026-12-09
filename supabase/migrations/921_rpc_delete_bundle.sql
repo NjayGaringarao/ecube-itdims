@@ -41,5 +41,3 @@ from
     public,
     anon,
     authenticated;
-
-grant execute on function public.delete_bundle(text, jsonb) to service_role;

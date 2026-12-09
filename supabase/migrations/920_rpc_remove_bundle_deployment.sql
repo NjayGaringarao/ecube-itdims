@@ -48,5 +48,3 @@ from
     public,
     anon,
     authenticated;
-
-grant execute on function public.remove_bundle_deployment(text, jsonb) to service_role;

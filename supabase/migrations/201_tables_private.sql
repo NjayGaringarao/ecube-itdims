@@ -15,6 +15,14 @@ create table private.user_audit_context (
   actor_name text,
   operation_id uuid,
   source text not null,
+  reason text check (
+    reason is null
+    or (
+      reason = btrim(reason, E' \t\n\r')
+      and reason <> ''
+      and length(reason) <= 1000
+    )
+  ),
   primary key (transaction_id, backend_id)
 );
 

@@ -567,6 +567,10 @@ export type Database = {
         Returns: undefined;
       };
       move_deployment: { Args: { p_actor: string; p_values: Json }; Returns: string };
+      mutate_bundle_with_reason: {
+        Args: { p_actor: string; p_operation: string; p_values: Json };
+        Returns: string;
+      };
       place_bundle: { Args: { p_actor: string; p_values: Json }; Returns: string };
       prepare_file_upload: {
         Args: {

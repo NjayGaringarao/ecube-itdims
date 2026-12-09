@@ -3,12 +3,10 @@
 import { deviceLabel } from "@/features/shared/utils/device-label";
 import { X } from "lucide-react";
 import { AppDialog } from "@/components/ui/app-dialog";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
-import FieldView from "@/components/ui/field-view";
 import ListItem from "@/components/ui/list-item";
 import { AddTile } from "@/components/ui/add-tile";
 import { ModalUserPicker } from "@/features/shared/components/modal-user-picker";
@@ -33,8 +31,6 @@ export const ModalEditDeployment = () => {
     openDeploymentCellEditor,
     closeDeploymentEditor,
     saveDeploymentChanges,
-    isRemoveDeploymentDialogOpen,
-    setIsRemoveDeploymentDialogOpen,
     removeDeploymentPlacement,
     isUserPickerOpen,
     isDevicePickerOpen,
@@ -336,7 +332,7 @@ export const ModalEditDeployment = () => {
                 <Button
                   type="button"
                   variant="destructive"
-                  onClick={() => setIsRemoveDeploymentDialogOpen(true)}
+                  onClick={removeDeploymentPlacement}
                 >
                   Remove Deployment
                 </Button>
@@ -374,18 +370,6 @@ export const ModalEditDeployment = () => {
             });
             setIsDevicePickerOpen(false);
           }}
-        />
-        <ConfirmDialog
-          open={isRemoveDeploymentDialogOpen}
-          onOpenChange={setIsRemoveDeploymentDialogOpen}
-          title="Remove Deployment?"
-          confirmLabel="Continue"
-          confirmVariant="destructive"
-          isLoading={isBusy}
-          description={
-            "Remove this bundle from the map while preserving its contents?"
-          }
-          onConfirm={removeDeploymentPlacement}
         />
       </AppDialog>
     </>

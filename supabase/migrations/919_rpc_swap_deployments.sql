@@ -100,5 +100,3 @@ from
     public,
     anon,
     authenticated;
-
-grant execute on function public.swap_deployments(text, jsonb) to service_role;

@@ -6,6 +6,7 @@ import { ModalEditDeployment } from "./modal-edit-deployment";
 import { Toast } from "@/components/ui/toast";
 import { useDeployment } from "../context/use-deployment";
 import { roomMapPlacements } from "../lib/room-map-placements";
+import { ActionReasonDialog } from "@/features/shared/components/action-reason-dialog";
 
 const DeploymentWorkspace = () => {
   const {
@@ -17,8 +18,12 @@ const DeploymentWorkspace = () => {
     openDeploymentCellEditor,
     moveDeploymentPlacement,
     isBusy,
+    isPending,
     mapError,
     reloadDeploymentMap,
+    isReasonDialogOpen,
+    cancelReason,
+    confirmReason,
   } = useDeployment();
   const placements = roomMapPlacements(deploymentData, selectedRoomId);
   return (
@@ -37,6 +42,12 @@ const DeploymentWorkspace = () => {
       />
       <ModalCreateDeployment />
       <ModalEditDeployment />
+      <ActionReasonDialog
+        open={isReasonDialogOpen}
+        isPending={isPending}
+        onCancel={cancelReason}
+        onConfirm={confirmReason}
+      />
       {deploymentNotification && (
         <Toast
           key={deploymentNotification.id}

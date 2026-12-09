@@ -5,6 +5,7 @@ import type { BundleDraft } from "../lib/types";
 export const saveBundle = async (
   values: BundleDraft,
   expected: string | null,
+  reason: string,
 ) => {
   if (
     !values ||
@@ -24,5 +25,6 @@ export const saveBundle = async (
     deployment_id: values.deployment_id,
     user_ids: values.user_ids,
     device_ids: values.device_ids,
+    reason,
   });
 };

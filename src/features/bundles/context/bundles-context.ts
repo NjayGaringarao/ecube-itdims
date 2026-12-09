@@ -27,7 +27,9 @@ export type BundlesContextValue = {
   deploymentFilter: "all" | "deployed" | "undeployed";
   setDeploymentFilter: (value: "all" | "deployed" | "undeployed") => void;
   notice: string;
-  isDeleting: boolean;
+  isReasonDialogOpen: boolean;
+  cancelReason: () => void;
+  confirmReason: (reason: string) => void;
   draft: BundleDraft;
   isDirty: boolean;
   linkedUsers: BundleUser[];
@@ -41,7 +43,6 @@ export type BundlesContextValue = {
   deviceQuery: string;
   deviceType: string;
   setQuery: (value: string) => void;
-  setIsDeleting: (value: boolean) => void;
   setIsChoosingUser: (value: boolean) => void;
   setIsChoosingDevice: (value: boolean) => void;
   setUserQuery: (value: string) => void;
@@ -63,7 +64,6 @@ export type BundlesContextValue = {
   cancelForm: () => void;
   close: () => void;
   save: () => void;
-  deleteBundle: () => void;
 };
 
 export const BundlesContext = createContext<BundlesContextValue | null>(null);

@@ -4,6 +4,7 @@ import type { DeploymentType } from "./types";
 export type BundleRevision = {
   id: string;
   expected: string | null;
+  reason: string;
 };
 
 export type PlaceBundleInput = BundleRevision & {

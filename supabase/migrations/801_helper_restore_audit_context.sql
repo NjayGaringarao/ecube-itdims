@@ -16,7 +16,8 @@ insert into
     actor_id,
     actor_name,
     operation_id,
-    source
+    source,
+    reason
   )
 values
   (
@@ -25,7 +26,8 @@ values
     p_previous ->> 'actor_id',
     p_previous ->> 'actor_name',
     (p_previous ->> 'operation_id') :: uuid,
-    p_previous ->> 'source'
+    p_previous ->> 'source',
+    p_previous ->> 'reason'
   );
 
 end if;

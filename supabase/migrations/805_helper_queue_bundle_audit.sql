@@ -20,7 +20,10 @@ select
         context_row.operation_id,
         'source',
         context_row.source
-    ) into context
+    ) || case
+        when context_row.reason is null then '{}'::jsonb
+        else jsonb_build_object('reason', context_row.reason)
+    end into context
 from
     private.user_audit_context context_row
 where
