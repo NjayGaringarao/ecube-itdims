@@ -1,13 +1,15 @@
 "use client";
 
-import { User } from "lucide-react";
 import { AppDialog } from "@/components/ui/app-dialog";
 import { Input } from "@/components/ui/input";
 import ListItem from "@/components/ui/list-item";
 import { enumLabel } from "@/features/shared/utils/enum-label";
+import { UserPictureThumbnail } from "@/features/shared/components/user-picture-thumbnail";
 import type { User as UserRecord } from "@/features/users/lib/types";
 
-type PickerUser = Pick<UserRecord, "id" | "name" | "username" | "role">;
+type PickerUser = Pick<UserRecord, "id" | "name" | "username" | "role"> & {
+  picture_file_id?: string | null;
+};
 type Props<T> = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -52,7 +54,12 @@ export function ModalUserPicker<T extends PickerUser>({
               key={user.id}
               title={user.name}
               subtitle={[enumLabel(user.role)]}
-              icon={<User className="size-6 text-background" />}
+              icon={
+                <UserPictureThumbnail
+                  key={user.picture_file_id}
+                  fileId={user.picture_file_id ?? null}
+                />
+              }
               onClick={() => onSelect(user)}
               listType="modal"
             />

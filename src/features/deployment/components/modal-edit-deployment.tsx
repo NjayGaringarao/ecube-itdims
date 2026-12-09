@@ -1,7 +1,7 @@
 "use client";
 
 import { deviceLabel } from "@/features/shared/utils/device-label";
-import { User, X } from "lucide-react";
+import { X } from "lucide-react";
 import { AppDialog } from "@/components/ui/app-dialog";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import { AddTile } from "@/components/ui/add-tile";
 import { ModalUserPicker } from "@/features/shared/components/modal-user-picker";
 import { ModalDevicePicker } from "@/features/shared/components/modal-device-picker";
 import { DeviceIcon } from "@/features/shared/utils/device-icon";
+import { UserPictureThumbnail } from "@/features/shared/components/user-picture-thumbnail";
 import { enumLabel } from "@/features/shared/utils/enum-label";
 import { deviceTypes } from "@/features/devices/constant/devices";
 import { deploymentTypes } from "@/features/deployment/constant/deployment";
@@ -202,7 +203,12 @@ export const ModalEditDeployment = () => {
                     key={user.id}
                     title={user.name}
                     subtitle={[user.role]}
-                    icon={<User className="size-6 text-background" />}
+                    icon={
+                      <UserPictureThumbnail
+                        key={user.picture_file_id}
+                        fileId={user.picture_file_id}
+                      />
+                    }
                     annotations={
                       <Button
                         type="button"

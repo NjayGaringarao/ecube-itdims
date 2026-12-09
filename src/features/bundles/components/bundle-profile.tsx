@@ -1,11 +1,11 @@
 "use client";
 
 import { deviceLabel } from "@/features/shared/utils/device-label";
-import { User } from "lucide-react";
 import { DeviceIcon } from "@/features/shared/utils/device-icon";
 import FieldView from "@/components/ui/field-view";
 import { Button } from "@/components/ui/button";
 import ListItem from "@/components/ui/list-item";
+import { UserPictureThumbnail } from "@/features/shared/components/user-picture-thumbnail";
 import { useBundles } from "@/features/bundles/context/use-bundles";
 import { BundleDeploymentMap } from "./bundle-deployment-map";
 import { Label } from "@/components/ui/label";
@@ -52,7 +52,12 @@ export const BundleProfile = () => {
               key={user.id}
               title={user.name}
               subtitle={[user.username]}
-              icon={<User className="size-6 text-background" />}
+              icon={
+                <UserPictureThumbnail
+                  key={user.picture_file_id}
+                  fileId={user.picture_file_id}
+                />
+              }
             />
           ))}
           {!selectedUsers.length && (

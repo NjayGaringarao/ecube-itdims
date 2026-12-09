@@ -10,7 +10,7 @@ import { userStatuses } from "@/features/users/constant/users";
 import { enumLabel } from "@/features/shared/utils/enum-label";
 import { Input } from "@/components/ui/input";
 import { useUsers } from "@/features/users/context/use-users";
-import { UserPictureThumbnail } from "./user-picture-thumbnail";
+import { UserPictureThumbnail } from "@/features/shared/components/user-picture-thumbnail";
 import { cn } from "@/utils/style";
 
 export function UsersList() {

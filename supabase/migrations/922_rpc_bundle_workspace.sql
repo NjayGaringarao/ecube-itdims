@@ -111,7 +111,9 @@ return (
                                 'status',
                                 u.status,
                                 'username',
-                                split_part(a.email, '@', 1)
+                                split_part(a.email, '@', 1),
+                                'picture_file_id',
+                                u.picture_file_id
                             )
                             order by
                                 u.id

@@ -8,7 +8,7 @@ Provides an administration workspace for finding users and managing their profil
 
 - Browse, search, and filter persisted users with cursor pagination.
 - View profiles and create or edit user accounts.
-- Show private picture thumbnails in the user list and full pictures in profile view. IT and Executive administrators can add or replace a picture in Edit.
+- Show private picture thumbnails in the user list, user pickers, and user assignment lists; show full pictures in profile view. IT and Executive administrators can add or replace a picture in Edit.
 - Assign enum roles and manage user activation status.
 
 ## Decomposition Rules

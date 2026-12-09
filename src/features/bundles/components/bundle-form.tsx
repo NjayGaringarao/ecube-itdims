@@ -1,13 +1,14 @@
 "use client";
 
 import { deviceLabel } from "@/features/shared/utils/device-label";
-import { User, X } from "lucide-react";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { AddTile } from "@/components/ui/add-tile";
 import ListItem from "@/components/ui/list-item";
+import { UserPictureThumbnail } from "@/features/shared/components/user-picture-thumbnail";
 import { DeviceIcon } from "@/features/shared/utils/device-icon";
 import { ModalUserPicker } from "@/features/shared/components/modal-user-picker";
 import { ModalDevicePicker } from "@/features/shared/components/modal-device-picker";
@@ -102,7 +103,12 @@ export const BundleForm = () => {
                 key={user.id}
                 title={user.name}
                 subtitle={[user.username]}
-                icon={<User className="size-6 text-background" />}
+                icon={
+                  <UserPictureThumbnail
+                    key={user.picture_file_id}
+                    fileId={user.picture_file_id}
+                  />
+                }
                 annotations={
                   <Button
                     type="button"
