@@ -1,4 +1,4 @@
--- Define public application tables and their initial access restrictions.
+-- Define public application tables.
 create table public."user" (
   id text primary key,
   auth_id uuid not null unique,
@@ -83,25 +83,3 @@ create table public.system_log (
   metadata jsonb not null default '{}' :: jsonb,
   created_at timestamptz not null default now()
 );
-
--- Fail closed from the moment tables exist; approved policies follow separately.
-do $$ declare table_name text;
-
-begin foreach table_name in array array ['user','file','room','deployment','bundle','user_bundle','device','sticker_print_candidate','device_borrow','system_log'] loop execute format(
-  'alter table public.%I enable row level security',
-  table_name
-);
-
-execute format(
-  'revoke all on public.%I from public, anon, authenticated',
-  table_name
-);
-
-execute format(
-  'grant all on public.%I to service_role',
-  table_name
-);
-
-end loop;
-
-end $$;

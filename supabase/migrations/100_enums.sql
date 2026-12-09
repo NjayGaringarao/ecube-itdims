@@ -41,5 +41,6 @@ create type public.system_log_type_enum as enum (
     'SYSTEM_LOGS_EXPORTED',
     'DEVICES_EXPORTED',
     'BUNDLES_EXPORTED',
-    'APPLICATION_BACKED_UP'
+    'APPLICATION_BACKED_UP',
+    'SYSTEM_RESTORED'
 );
