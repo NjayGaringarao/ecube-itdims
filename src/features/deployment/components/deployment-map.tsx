@@ -447,7 +447,7 @@ export const DeploymentMap = (props: Props) => {
           <div
             className={cn(
               "font-semibold pointer-events-none",
-              "absolute left-4 top-4 rounded-mdpx-2 py-1 border border-border",
+              "absolute left-4 top-4 rounded-sm px-2 py-1 border border-border",
               "bg-background/30 backdrop-blur-xs",
             )}
           >
