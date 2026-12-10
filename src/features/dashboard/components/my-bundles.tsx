@@ -61,9 +61,11 @@ function BundleBorrowSection({
             key={device.id}
             device={device}
             onSelect={onSelectDevice}
-            borrowLabel={title === "Borrow In"
-              ? `From ${counterpart ?? "unallocated inventory"}`
-              : `To ${counterpart}`}
+            borrowLabel={
+              title === "Borrow In"
+                ? `From ${counterpart ?? "unallocated inventory"}`
+                : `To ${counterpart}`
+            }
           />
         ))}
       </div>
@@ -190,41 +192,46 @@ export const MyBundles = () => {
           if (!open) closeDeviceDetails();
         }}
         title={
-          selectedDevice
-            ? deviceLabel(selectedDevice.device)
-            : "Device details"
+          selectedDevice ? deviceLabel(selectedDevice.device) : "Device details"
         }
-        description="Read-only device information."
         variant="floating-medium"
       >
         {selectedDevice && (
-          <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2">
-            <FieldView label="Device ID" value={selectedDevice.device.id} />
-            <FieldView
-              label="Type"
-              value={enumLabel(selectedDevice.device.type)}
-            />
-            <FieldView
-              label="Brand"
-              value={selectedDevice.device.brand ?? "Not specified"}
-            />
-            <FieldView
-              label="Model"
-              value={selectedDevice.device.model ?? "Not specified"}
-            />
-            <FieldView
-              label="Serial number"
-              value={selectedDevice.device.serial_no ?? "Not specified"}
-            />
-            <FieldView
-              label="Condition"
-              value={enumLabel(selectedDevice.device.condition)}
-            />
-            <FieldView
-              label="Status"
-              value={enumLabel(selectedDevice.device.status)}
-            />
-            <div className="col-span-full space-y-1">
+          <>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 p-4">
+              <FieldView label="Device ID" value={selectedDevice.device.id} />
+              <FieldView
+                label="Type"
+                value={enumLabel(selectedDevice.device.type)}
+              />
+              <FieldView
+                label="Brand"
+                value={selectedDevice.device.brand ?? "Not specified"}
+              />
+              <FieldView
+                label="Model"
+                value={selectedDevice.device.model ?? "Not specified"}
+              />
+              <FieldView
+                label="Serial number"
+                value={selectedDevice.device.serial_no ?? "Not specified"}
+              />
+              <FieldView
+                label="Condition"
+                value={enumLabel(selectedDevice.device.condition)}
+              />
+              <FieldView
+                label="Status"
+                value={enumLabel(selectedDevice.device.status)}
+              />
+              {selectedDevice.borrowLabel && (
+                <FieldView
+                  label="Temporary borrow"
+                  value={selectedDevice.borrowLabel}
+                />
+              )}
+            </div>
+            <div className="col-span-full space-y-1 p-4 pt-0">
               <p className="text-xs uppercase tracking-wide text-foreground/60">
                 Remarks
               </p>
@@ -232,13 +239,7 @@ export const MyBundles = () => {
                 {selectedDevice.device.remarks ?? "No remarks"}
               </p>
             </div>
-            {selectedDevice.borrowLabel && (
-              <FieldView
-                label="Temporary borrow"
-                value={selectedDevice.borrowLabel}
-              />
-            )}
-          </div>
+          </>
         )}
       </AppDialog>
     </section>
