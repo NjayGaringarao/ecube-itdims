@@ -9,6 +9,7 @@ import { enumLabel } from "@/features/shared/utils/enum-label";
 import { useDashboard } from "@/features/dashboard/context/use-dashboard";
 import { Loading } from "@/components/ui/loading";
 import { LoadMoreButton } from "@/components/ui/load-more-button";
+import { useRouter } from "next/navigation";
 
 export const ModalAvailableDevices = () => {
   const {
@@ -24,6 +25,7 @@ export const ModalAvailableDevices = () => {
     close,
     restoreFocus,
   } = useDashboard();
+  const router = useRouter();
   const label = selectedType ? enumLabel(selectedType) : "Device";
   return (
     <AppDialog
@@ -60,6 +62,11 @@ export const ModalAvailableDevices = () => {
                 </span>
               }
               listType="modal"
+              onClick={() =>
+                router.push(
+                  `/devices?selected_id=${encodeURIComponent(device.id)}`,
+                )
+              }
             />
           ))}
           {isMoreDevicesAvailable && (
